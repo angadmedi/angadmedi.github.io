@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#131417">
+<title>Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#131417;--ink:#f1efe9;--card:#1c1e22;--line:#2d3036;--mut:#a2a5ad;--acc:#ff5a1f;--good:#4cc47f;--warn:#ffb547}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,.big,.exn{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+h1{font-size:30px}
+.week{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}.dot.on{background:var(--acc);border-color:var(--acc)}
+.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;width:100%;margin:0 auto}
+@media(min-width:700px){.stage{aspect-ratio:4/3}}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mir video,.mir canvas{transform:scaleX(-1)}
+.hud{position:absolute;left:0;right:0;padding:14px;pointer-events:none}
+.top{top:0;background:linear-gradient(#000c,#0000)}
+.bot{bottom:0;background:linear-gradient(#0000,#000d);text-align:center}
+.exn{font-size:clamp(26px,6vw,40px)}
+.sub{font-size:15px;color:#ddd;font-weight:600}
+.big{font-size:clamp(72px,20vw,120px);color:#fff;text-shadow:0 2px 12px #000a}
+.big small{font-size:.4em;color:#ccc}
+.lab{font-weight:700;font-size:16px;letter-spacing:.02em;color:var(--acc)}
+.msg{min-height:28px;margin-top:4px;font-size:20px;font-weight:700;color:#fff}
+.msg.warn{color:var(--warn)}.msg.good{color:var(--good)}
+.bar{height:6px;background:#ffffff26;border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.intro{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;gap:10px;background:radial-gradient(circle at 50% 30%,#2a2d33,#111)}
+.intro p{margin:0;color:var(--mut);max-width:34ch}
+.intro .big{font-size:44px}
+.ctrls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.btn{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,system-ui,sans-serif;cursor:pointer;padding:0 6px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;grid-column:span 2}
+.btn:focus-visible,nav button:focus-visible,.q button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn[aria-pressed=false]{opacity:.55}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px 0 12px}
+nav button{flex:none;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}
+nav button small{display:block;font-weight:500;font-size:11px;opacity:.7;margin-top:-3px}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h2{font:700 24px "Barlow Condensed",system-ui,sans-serif;margin:0}
+.note{font-size:14px;color:var(--mut);margin:4px 0 8px}
+.q{list-style:none;margin:0;padding:0}
+.q button{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left;padding:10px 4px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 16px Barlow,system-ui,sans-serif;cursor:pointer}
+.q .p{color:var(--mut);font-size:14px;white-space:nowrap}
+.q .cur{color:var(--acc);font-weight:700}.q .dn{text-decoration:line-through;opacity:.5}
+.tag{font-size:11px;font-weight:700;color:var(--good);margin-left:6px;vertical-align:2px}
+.cues{margin:8px 0 0;padding-left:20px;color:#ddd}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Coach</h1><div class="week" id="week"></div></header>
+<nav id="days" aria-label="Day of week"></nav>
+
+<div class="stage mir" id="stage">
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="cv"></canvas>
+  <div class="hud top"><div class="exn" id="exn"></div><div class="sub" id="sub"></div></div>
+  <div class="hud bot">
+    <div class="lab" id="lab"></div>
+    <div class="big" id="big"></div>
+    <div class="msg" id="msg" aria-live="assertive"></div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <div class="intro" id="intro">
+    <div class="big" id="itl">Ready?</div>
+    <p id="ip">Prop your phone 6–8 feet away so your whole body is in frame. Turn your volume up. The camera counts your reps and the coach talks you through sets and rest.</p>
+  </div>
+</div>
+
+<div class="ctrls">
+  <button class="btn pri" id="go">Start workout</button>
+  <button class="btn" id="done">Done set</button>
+  <button class="btn" id="skip">Skip</button>
+  <button class="btn" id="voice" aria-pressed="true">Voice on</button>
+  <button class="btn" id="flip">Flip camera</button>
+  <button class="btn" id="cam" aria-pressed="true">Camera on</button>
+  <button class="btn" id="pause">Pause</button>
+</div>
+
+<section class="panel">
+  <h2 id="qt"></h2>
+  <p class="note" id="qn"></p>
+  <ul class="q" id="queue"></ul>
+  <ul class="cues" id="cues"></ul>
+  <p class="note">Moves marked <span class="tag" style="margin:0">AUTO</span> are counted by the camera, best filmed from the side. Others are paced by voice. Stop any move that hurts. Video stays on your phone.</p>
+</section>
+</div>
+
+<script type="module">
+const P={
+ gbm:{n:"Glute bridge march",cues:["Hips up in a straight line","Keep hips level as each foot lifts"]},
+ clam:{n:"Clamshell",cues:["Hips stacked","Lift the top knee from the hip, feet together"]},
+ gs:{n:"Goblet squat",m:"squat",cues:["Weight at chest, elbows down","Sit between your heels, chest tall","Knees track over toes"]},
+ rdl:{n:"Dumbbell RDL",m:"hinge",cues:["Soft knees, push hips back","Flat back, weights slide down thighs"]},
+ row:{n:"Single-arm row",m:"row",cues:["Flat back","Pull elbow toward hip"]},
+ pu:{n:"Push-up",m:"push",cues:["Body in one straight line","Chest near the floor, full lockout"]},
+ pike:{n:"Plank to pike",m:"pike",cues:["Strong plank","Lift hips with your abs, arms straight"]},
+ carry:{n:"Single-arm carry",cues:["Heavy weight, stand tall","Don't lean"]},
+ ss:{n:"Split squat",m:"lunge",cues:["Long stance, torso tall","Back knee straight down"]},
+ wgb:{n:"Weighted glute bridge",m:"bridge",cues:["Drive through heels","Pause at the top"]},
+ sp:{n:"Dumbbell shoulder press",m:"press",cues:["Brace abs","Press all the way up"]},
+ pull:{n:"Dumbbell pullover",m:"pull",cues:["Arms slightly bent","Lower behind your head slowly"]},
+ spl:{n:"Side plank + leg lift",cues:["Hips high","Lift top leg without dropping hips"]},
+ ws:{n:"Wall sit",hold:"wall",cues:["Back flat on wall","Thighs parallel to floor"]},
+ core:{n:"Dead bug",cues:["Low back pressed down","Exhale as you reach"]},
+ str:{n:"Hip flexor stretch",cues:["Half-kneel, tuck pelvis","Switch sides halfway"]},
+ wu:{n:"Warm-up",cues:["Easy to moderate pace"]},
+ hard:{n:"Hard interval",cues:["8 out of 10 effort"]},
+ cool:{n:"Cool-down",cues:["Easy pace"]},
+ walk:{n:"Brisk walk",cues:["Talk but not sing pace","Aim for 8–10K steps"]},
+ sat:{n:"Long walk, hike or ride",cues:["Do it together","Keep moving"]},
+ tr:{n:"Trainer session",cues:["Tell your trainer your weights","Ask for a squat and RDL check"]}
+};
+const D=[
+ {t:"Strength A",m:"About 45 min. Last 2 reps of each set should be hard.",b:[{k:"gbm",s:2,r:"10 / side",z:30},{k:"clam",s:2,r:"10 / side",z:30},{k:"gs",s:4,r:"10",z:75},{k:"rdl",s:3,r:"10",z:75},{k:"row",s:3,r:"10 / side",z:60},{k:"pu",s:3,r:"10",z:60},{k:"pike",s:2,r:"10",z:45},{k:"carry",s:3,x:40,z:45},{k:"str",s:1,x:60,z:0}]},
+ {t:"Easy walk",m:"Low effort, all about steps.",b:[{k:"walk",s:1,x:2400,z:0}]},
+ {t:"Intervals",m:"About 26 min. 10 rounds of 30 s hard, 90 s easy.",b:[{k:"wu",s:1,x:180,z:0},{k:"hard",s:10,x:30,z:90,easy:1},{k:"cool",s:1,x:180,z:0}]},
+ {t:"Strength B",m:"About 45 min. Add a little weight from last week.",b:[{k:"clam",s:2,r:"10 / side",z:30},{k:"ss",s:3,r:"10 / side",z:75},{k:"wgb",s:3,r:"12",z:60},{k:"sp",s:3,r:"10",z:60},{k:"pull",s:2,r:"10",z:45},{k:"spl",s:2,r:"10 / side",z:45},{k:"ws",s:3,x:30,z:45},{k:"core",s:2,r:"10 / side",z:30},{k:"str",s:1,x:60,z:0}]},
+ {t:"Walk",m:"45 minutes, brisk.",b:[{k:"walk",s:1,x:2700,z:0}]},
+ {t:"Trainer day",m:"Training with your trainer today.",b:[{k:"tr",s:1,r:"Full session",z:0,manual:1}]},
+ {t:"Active together",m:"60 minutes of something you both enjoy.",b:[{k:"sat",s:1,x:3600,z:0}]}
+];
+D.forEach(d=>d.b.forEach(b=>{if(b.r){const m=b.r.match(/\d+/);b.n=m?+m[0]:0;b.side=/side/.test(b.r)}}));
+const DN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+// joint triplets [left,right]: angle at middle joint
+const J={knee:[[23,25,27],[24,26,28]],hip:[[11,23,25],[12,24,26]],elb:[[11,13,15],[12,14,16]],sh:[[23,11,13],[24,12,14]]};
+const M={
+ squat:{j:"knee",rest:"hi",R:160,K:115,cue:"Sit a little deeper"},
+ lunge:{j:"knee",agg:"min",rest:"hi",R:155,K:110,cue:"Drop the back knee lower"},
+ hinge:{j:"hip",rest:"hi",R:160,K:125,cue:"Push your hips further back"},
+ row:{j:"elb",agg:"min",rest:"hi",R:140,K:95,cue:"Pull your elbow all the way back"},
+ push:{j:"elb",rest:"hi",R:150,K:100,cue:"Lower your chest a bit more"},
+ pike:{j:"hip",rest:"hi",R:155,K:115,cue:"Lift your hips higher"},
+ bridge:{j:"hip",rest:"lo",R:140,K:160,cue:"Squeeze, hips higher"},
+ press:{j:"elb",rest:"lo",R:100,K:150,cue:"Press all the way up"},
+ pull:{j:"sh",rest:"lo",R:110,K:145,cue:"Reach a little further back"}
+};
+const $=id=>document.getElementById(id);
+const now=new Date();
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let log=ls.get("coach-log",[]),voiceOn=ls.get("coach-voice",true),camOn=ls.get("coach-cam",true),facing="user";
+let S={d:now.getDay(),i:0,set:1,ph:"idle",end:0,dur:0,left:0,paused:false,reps:0,beat:0,lastSec:-1,doneB:{}};
+let pl=null,stream=null,lastVid=-1,trk=null,lostSince=0;
+
+/* ---------- voice ---------- */
+let voice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/Samantha|Ava|Google US English|Alex/.test(v.name)&&/en/.test(v.lang))||vs.find(v=>/^en(-|_)US/.test(v.lang))||vs.find(v=>/^en/.test(v.lang))||null}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t,cut){if(!voiceOn||!("speechSynthesis" in window))return;if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.rate=1.05;speechSynthesis.speak(u)}
+const cueT={};
+function cue(t,key,gap=7000,cls="warn"){const n=performance.now();if(cueT[key]&&n-cueT[key]<gap)return;cueT[key]=n;msg(t,cls);say(t)}
+let msgT=0;function msg(t,cls=""){const m=$("msg");m.textContent=t;m.className="msg "+cls;clearTimeout(msgT);if(t)msgT=setTimeout(()=>{m.textContent=""},3500)}
+let ac=null;function beep(f=880,len=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}}
+
+/* ---------- plan UI ---------- */
+const L=()=>D[S.d].b,B=()=>L()[S.i],E=()=>P[B().k];
+const auto=b=>!!(P[b.k].m&&camOn&&pl);
+const mins=x=>x>=120?Math.round(x/60)+" min":x+" s";
+const rxT=b=>b.x?(b.s>1?b.s+" × ":"")+mins(b.x):(b.s>1?b.s+" × ":"")+b.r;
+const rxSay=b=>b.x?(b.s>1?b.s+" rounds of ":"")+(b.x>=120?Math.round(b.x/60)+" minutes":b.x+" seconds"):(b.s>1?b.s+" sets of ":"")+b.r.replace("/ side","per side");
+const target=b=>b.n*(b.side?2:1);
+function week(){const s=new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay());let h="",n=0;for(let k=0;k<7;k++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+k),on=log.includes(ymd(d));n+=on;h+=`<span class="dot${on?" on":""}" title="${DN[k]}"></span>`}$("week").innerHTML=h+` ${n}/7`}
+function nav(){$("days").innerHTML=DN.map((n,k)=>`<button data-d="${k}" aria-current="${k===S.d}">${n.slice(0,3)}<small>${D[k].t}</small></button>`).join("")}
+function queue(){
+ $("qt").textContent=DN[S.d]+": "+D[S.d].t;$("qn").textContent=D[S.d].m;
+ $("queue").innerHTML=L().map((b,k)=>{const st=S.ph==="done"||S.doneB[k]?"dn":k===S.i&&S.ph!=="idle"?"cur":"";return `<li><button data-i="${k}"><span class="${st}">${P[b.k].n}${P[b.k].m?'<span class="tag">AUTO</span>':""}</span><span class="p">${rxT(b)}</span></button></li>`}).join("");
+ $("cues").innerHTML=S.ph==="done"?"":E().cues.map(c=>`<li>${c}</li>`).join("");
+}
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60);return m+":"+String(s%60).padStart(2,"0")};
+function hud(){
+ const b=B(),e=E();
+ if(S.ph==="done"){$("exn").textContent="Workout complete";$("sub").textContent="Logged for today";$("lab").textContent="";$("big").textContent="✓";$("bar").style.width="100%";return}
+ $("exn").textContent=e.n;
+ $("sub").textContent=(b.s>1?(b.easy?"Round ":"Set ")+S.set+" of "+b.s+" · ":"")+rxT(b);
+ let lab="",big="",pct=0;
+ if(S.ph==="rest"){lab=S.nextNew?"Rest · next: "+P[L()[S.ni].k].n:(b.easy?"Easy pace":"Rest");big=fmt(S.left);pct=1-S.left/S.dur}
+ else if(S.ph==="work"&&b.x){lab=e.hold?"Hold":"Go";big=fmt(S.left);pct=1-S.left/S.dur}
+ else if(S.ph==="work"&&b.n){const t=target(b),r=Math.min(S.reps,t);lab=(auto(b)?"Camera counting":"Follow the count")+(b.side?" · side "+(r<b.n?1:2):"");big=(b.side?(r%b.n||(r?b.n:0)):r)+"<small>/"+b.n+"</small>";if(b.side&&r===b.n)big="0<small>/"+b.n+"</small>";pct=r/t}
+ else if(S.ph==="work"){lab="In progress";big="";pct=0}
+ else{lab="";big=""}
+ if(S.paused)lab="Paused";
+ $("lab").textContent=lab;$("big").innerHTML=big;$("bar").style.width=Math.round(pct*100)+"%";
+}
+
+/* ---------- flow ---------- */
+function startSet(){
+ const b=B(),e=E();S.ph="work";S.reps=0;S.lastSec=-1;trk=null;
+ if(b.x){S.dur=b.x;S.end=performance.now()+b.x*1000;say((b.s>1?(b.easy?"Round ":"Set ")+S.set+". ":"")+(b.x>=120?e.n+", "+Math.round(b.x/60)+" minutes":(e.hold?"Hold "+b.x+" seconds":b.x+" seconds"))+". Go.",true)}
+ else if(b.manual){say("Have a great session.",true)}
+ else{S.beat=performance.now()+2500;say((b.s>1?"Set "+S.set+". ":"")+b.r.replace("/ side","per side")+". Go.",true)}
+ beep(660);queue();hud();
+}
+function finishSet(){
+ const b=B(),lastBlock=S.i>=L().length-1,lastSet=S.set>=b.s;
+ S.doneB[S.i]=lastSet?1:S.doneB[S.i];
+ if(lastSet&&lastBlock){S.ph="done";if(!log.includes(ymd(now))&&S.d===now.getDay()){log.push(ymd(now));ls.set("coach-log",log)}week();say("Workout complete. Nice work.",true);beep(990);queue();hud();return}
+ const ni=lastSet?S.i+1:S.i,nb=L()[ni];
+ S.ni=ni;S.nextNew=lastSet;
+ let r=b.z;if(lastSet)r=Math.max(b.z,nb.x?10:20);
+ S.ph="rest";S.dur=r;S.end=performance.now()+r*1000;S.lastSec=-1;
+ say(lastSet?`Nice. Rest ${r} seconds. Next up: ${P[nb.k].n}, ${rxSay(nb)}.`:(b.easy?`Easy pace, ${r} seconds.`:`Good set. Rest ${r} seconds.`),true);
+ beep(880);queue();hud();
+}
+function nextFromRest(){if(S.nextNew){S.i=S.ni;S.set=1}else S.set++;startSet()}
+function tick(t){
+ if(S.paused||(S.ph!=="work"&&S.ph!=="rest"))return;
+ const b=B();
+ if(S.ph==="rest"||(S.ph==="work"&&b.x)){
+  S.left=(S.end-t)/1000;const sec=Math.ceil(S.left);
+  if(sec!==S.lastSec){S.lastSec=sec;
+   if(S.ph==="rest"){if(sec===10&&S.dur>15)say("10 seconds. Get ready.");if(sec<=3&&sec>0)say(String(sec),true)}
+   else{if(S.dur>=60&&sec===Math.round(S.dur/2)&&S.dur<600)say("Halfway.");if(S.dur>=600&&sec%300===0&&sec>0&&sec<S.dur)say(Math.round(sec/60)+" minutes left. Keep the pace up.");if(sec===10&&S.dur>=20)say("10 seconds left.");if(sec<=3&&sec>0)beep(660,.1);
+    if(E().hold==="wall")wallCheck()}
+  }
+  if(S.left<=0){S.ph==="rest"?nextFromRest():finishSet()}
+ }else if(S.ph==="work"&&b.n&&!auto(b)){
+  if(t>=S.beat){S.reps++;S.beat=t+3000;if(b.side&&S.reps===b.n+1){}say(b.side&&S.reps>b.n?String(S.reps-b.n):String(S.reps),true);
+   if(b.side&&S.reps===b.n){S.beat=t+4000;setTimeout(()=>say("Switch sides."),900)}
+   if(S.reps>=target(b))setTimeout(finishSet,1200),S.beat=Infinity}
+ }
+ hud();
+}
+
+/* ---------- pose tracking ---------- */
+let LM=null,W=1,H=1;
+const pt=i=>({x:LM[i].x*W,y:LM[i].y*H,v:LM[i].visibility??1});
+function ang(a,b,c){const A=pt(a),Bp=pt(b),C=pt(c);const v1=[A.x-Bp.x,A.y-Bp.y],v2=[C.x-Bp.x,C.y-Bp.y];const d=Math.hypot(...v1)*Math.hypot(...v2)||1;return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/d)))*180/Math.PI}
+const vis=tr=>Math.min(...tr.map(i=>LM[i].visibility??1));
+function metric(spec){
+ const sides=J[spec.j].map(tr=>({v:vis(tr),a:ang(...tr)})).filter(s=>s.v>.5);
+ if(!sides.length)return null;
+ if(spec.agg==="min")return Math.min(...sides.map(s=>s.a));
+ return sides.sort((a,b)=>b.v-a.v)[0].a;
+}
+function track(t){
+ const b=B(),spec=M[E().m];if(!spec)return;
+ let v=LM?metric(spec):null;
+ if(v===null){if(!lostSince)lostSince=t;if(t-lostSince>2000)cue("Step back so I can see your whole body","lost",8000);return}
+ lostSince=0;
+ trk=trk||{v,st:"rest",t0:0,ext:v};
+ trk.v=trk.v*.5+v*.5;v=trk.v;
+ const hi=spec.rest==="hi",away=x=>hi?spec.R-x:x-spec.R,span=Math.abs(spec.K-spec.R);
+ const atRest=away(v)<=0,atPeak=hi?v<=spec.K:v>=spec.K,moved=away(v)>span*.35;
+ if(trk.st==="rest"){if(moved){trk.st="out";trk.t0=t;trk.ext=v}}
+ else{
+  trk.ext=hi?Math.min(trk.ext,v):Math.max(trk.ext,v);
+  if(atPeak&&trk.st==="out"){trk.st="peak";peakChecks()}
+  if(atRest){
+   const dt=(t-trk.t0)/1000;
+   if(trk.st==="peak"){
+    S.reps++;const r=S.reps;
+    say(b.side&&r>b.n?String(r-b.n):String(r),true);
+    if(dt<1.5)cue("Slow down. Two seconds on the way down.","fast",9000);
+    else if(r===3||r===Math.ceil(target(b)*.7))msg("Good pace","good");
+    if(b.side&&r===b.n)setTimeout(()=>say("Switch sides."),700);
+    if(r>=target(b))setTimeout(finishSet,900);
+   }else cue(spec.cue,"part",6000);
+   trk.st="rest";
+  }
+ }
+}
+function peakChecks(){
+ const m=E().m;
+ if(m==="squat"){const lk=pt(25),rk=pt(26),la=pt(27),rh=pt(28);if(Math.min(lk.v,rk.v,la.v,rh.v)>.6){const kd=Math.abs(lk.x-rk.x),ad=Math.abs(la.x-rh.x);if(ad>W*.08&&kd<ad*.75)cue("Push your knees out","knee",8000)}}
+ if(m==="push"){const s=J.hip.map((tr,k)=>({v:vis([11+k,23+k,27+k]),a:ang(11+k,23+k,27+k)})).sort((a,b)=>b.v-a.v)[0];if(s.v>.5&&s.a<150)cue("Keep your hips in line with your body","hips",8000)}
+ if(m==="hinge"){const s=J.knee.map(tr=>({v:vis(tr),a:ang(...tr)})).sort((a,b)=>b.v-a.v)[0];if(s.v>.5&&s.a<125)cue("Less knee bend. Hinge from the hips.","rdlk",9000)}
+}
+function wallCheck(){if(!LM)return;const s=J.knee.map(tr=>({v:vis(tr),a:ang(...tr)})).sort((a,b)=>b.v-a.v)[0];if(s.v>.5&&s.a>120)cue("Sit lower, thighs parallel","wall",8000)}
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function draw(){
+ const cv=$("cv"),c=cv.getContext("2d");c.clearRect(0,0,cv.width,cv.height);if(!LM)return;
+ c.lineWidth=Math.max(3,W/160);c.strokeStyle="#ff5a1f";c.lineCap="round";
+ for(const[a,b]of BONES){if((LM[a].visibility??1)<.5||(LM[b].visibility??1)<.5)continue;c.beginPath();c.moveTo(LM[a].x*W,LM[a].y*H);c.lineTo(LM[b].x*W,LM[b].y*H);c.stroke()}
+ c.fillStyle="#fff";for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){if((LM[i].visibility??1)<.5)continue;c.beginPath();c.arc(LM[i].x*W,LM[i].y*H,c.lineWidth*1.3,0,7);c.fill()}
+}
+function loop(){
+ const t=performance.now(),v=$("vid");
+ if(pl&&stream&&v.readyState>=2&&v.currentTime!==lastVid){
+  lastVid=v.currentTime;W=v.videoWidth;H=v.videoHeight;const cv=$("cv");if(cv.width!==W){cv.width=W;cv.height=H}
+  try{const r=pl.detectForVideo(v,t);LM=r.landmarks&&r.landmarks[0]||null}catch(e){LM=null}
+  draw();
+  if(S.ph==="work"&&!S.paused&&B().n&&auto(B()))track(t);
+ }
+ tick(t);
+ requestAnimationFrame(loop);
+}
+
+/* ---------- camera + model ---------- */
+async function startCam(){
+ stopCam();
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});$("vid").srcObject=stream;await $("vid").play().catch(()=>{});$("stage").classList.toggle("mir",facing==="user");return true}
+ catch(e){stream=null;msg("Camera blocked. Using voice pacing instead.","warn");return false}
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("vid").srcObject=null;LM=null;draw()}
+async function loadModel(){
+ if(pl)return true;
+ try{
+  const V="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  const {PoseLandmarker,FilesetResolver}=await import(V+"/vision_bundle.mjs");
+  const fs=await FilesetResolver.forVisionTasks(V+"/wasm");
+  const opts=d=>({baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:d},runningMode:"VIDEO",numPoses:1});
+  try{pl=await PoseLandmarker.createFromOptions(fs,opts("GPU"))}catch(e){pl=await PoseLandmarker.createFromOptions(fs,opts("CPU"))}
+  return true;
+ }catch(e){console.error(e);msg("Tracker didn't load. Using voice pacing.","warn");return false}
+}
+let wake=null;async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.ph!=="idle"&&S.ph!=="done")keepAwake()});
+
+/* ---------- controls ---------- */
+function reset(d){S={...S,d,i:0,set:1,ph:"idle",paused:false,reps:0,doneB:{}};$("intro").hidden=false;$("itl").textContent=D[d].t;nav();queue();hud();setGo()}
+function setGo(){$("go").textContent=S.ph==="idle"?(L()[0].manual?"Log session":"Start workout"):S.ph==="done"?"Restart":S.ph==="rest"?"Skip rest":"Next set";$("pause").textContent=S.paused?"Resume":"Pause"}
+$("go").addEventListener("click",async()=>{
+ try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+ if(S.ph==="idle"){
+  if(L()[0].manual){S.ph="done";if(!log.includes(ymd(now))){log.push(ymd(now));ls.set("coach-log",log)}week();say("Logged. Have a great session.",true);$("intro").hidden=true;hud();setGo();return}
+  say("Let's go.",true);
+  $("intro").hidden=true;keepAwake();
+  if(camOn&&L().some(b=>P[b.k].m)){$("big").textContent="";$("lab").textContent="Loading camera tracker…";await startCam();if(stream)await loadModel()}
+  const b0=L()[0];S.i=0;S.set=1;S.ni=0;S.nextNew=true;S.ph="rest";S.dur=10;S.end=performance.now()+10000;S.lastSec=-1;
+  say(`First up: ${P[b0.k].n}, ${rxSay(b0)}. Get in position.`);hud();queue();setGo();return;
+ }
+ if(S.ph==="done"){reset(S.d);return}
+ if(S.ph==="rest"){nextFromRest();setGo();return}
+ if(S.ph==="work"){finishSet();setGo()}
+});
+$("done").addEventListener("click",()=>{if(S.ph==="work"){finishSet();setGo()}else if(S.ph==="rest"){nextFromRest();setGo()}});
+$("skip").addEventListener("click",()=>{if(S.ph==="idle"||S.ph==="done")return;S.doneB[S.i]=1;if(S.i>=L().length-1){S.set=B().s;finishSet()}else{S.ni=S.i+1;S.nextNew=true;S.ph="rest";S.dur=10;S.end=performance.now()+10000;S.lastSec=-1;say("Skipping. Next up: "+P[L()[S.ni].k].n+".",true)}queue();hud();setGo()});
+$("pause").addEventListener("click",()=>{if(S.ph!=="work"&&S.ph!=="rest")return;if(S.paused){S.paused=false;S.end=performance.now()+S.left*1000;S.beat=performance.now()+1500;say("Resuming.",true)}else{S.left=(S.end-performance.now())/1000;S.paused=true;say("Paused.",true)}hud();setGo()});
+$("voice").addEventListener("click",()=>{voiceOn=!voiceOn;ls.set("coach-voice",voiceOn);if(!voiceOn&&"speechSynthesis" in window)speechSynthesis.cancel();vbtn()});
+$("cam").addEventListener("click",async()=>{camOn=!camOn;ls.set("coach-cam",camOn);if(!camOn)stopCam();else if(S.ph!=="idle"){await startCam();if(stream)await loadModel()}trk=null;vbtn();hud()});
+$("flip").addEventListener("click",async()=>{facing=facing==="user"?"environment":"user";if(stream)await startCam()});
+function vbtn(){$("voice").setAttribute("aria-pressed",voiceOn);$("voice").textContent="Voice "+(voiceOn?"on":"off");$("cam").setAttribute("aria-pressed",camOn);$("cam").textContent="Camera "+(camOn?"on":"off")}
+$("days").addEventListener("click",e=>{const b=e.target.closest("button");if(b){if(S.ph==="work"||S.ph==="rest"){if("speechSynthesis" in window)speechSynthesis.cancel()}reset(+b.dataset.d)}});
+$("queue").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||S.ph==="idle"||S.ph==="done")return;S.ni=+b.dataset.i;S.nextNew=true;S.ph="rest";S.dur=10;S.end=performance.now()+10000;S.lastSec=-1;say("Next up: "+P[L()[S.ni].k].n+". Get in position.",true);queue();hud();setGo()});
+new MutationObserver(setGo).observe($("big"),{childList:true,characterData:true,subtree:true});
+
+week();vbtn();reset(S.d);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
