@@ -6,17 +6,17 @@
 <title>Federer v Nadal, Wimbledon 2019</title>
 <meta name="claude:search" content="A floating glassy grass tennis court hanging in a dark void, drawn with a light trail for every shot of the Federer v Nadal 2019 Wimbledon semifinal, inside a faint wireframe of the stadium,, gold for Federer and white for Nadal, styled like a sci-fi interface with hairline callouts and ring markers. View the whole match as an abstract field of overlapping arcs, or step through the match point by point, one rally at a time or building up shot on shot. Like a long-exposure photograph, a film HUD or a sports data visualization.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Spectral:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Oxanium:wght@400;500&family=Share+Tech+Mono&family=Spectral:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a film interface readout: quiet, cold, precise; the match is the only warm thing on screen.
    IDEA: the court as a floating island over a void, read through a HUD of hairlines, ring nodes and numbered callouts.
    PICTURE: full-bleed 3D: textured grass slab with a light rim, a gradient skirt and falling mist below, 1,186 light trails above.
-   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Michroma for type and numerals, Share Tech Mono only for running score and shot text; Wimbledon purple for special moments.
+   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Michroma for hero type and numerals, Oxanium for interface labels, Spectral italic for secondary copy, Share Tech Mono only for running score and shot text; Wimbledon purple for special moments.
    LAYOUT: canvas fills the screen; title and big readout top-left, mode switch top-right, filters bottom; point panel right (bottom sheet on phones). */
 :root{color-scheme:dark;--wim:#8a5ce0;--wimdeep:#54008b;--bg:#050908;--ink:#dce9e3;--dim:#7f948b;--line:rgba(220,233,227,.18);--fed:#f4c25b;--nad:#f6f8fa;--panel:rgba(5,10,8,.55)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:11px/1.6 Michroma,"Share Tech Mono",system-ui,sans-serif;overflow:hidden;letter-spacing:.06em}
+body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.6 Oxanium,"Share Tech Mono",system-ui,sans-serif;overflow:hidden;letter-spacing:.08em}
 .mono,.tl .live,.bar .row.cap,.mbox p,.about{font-family:"Share Tech Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -80,7 +80,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
-  <p class="sub"><span class="br">{</span>Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019<span class="br">}</span></p>
+  <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
   <div class="score" aria-label="Final score">
     <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span>
     <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span>
@@ -108,9 +108,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
 #top{grid-template-columns:minmax(0,1.5fr) repeat(10,minmax(0,1fr))}
-#top .rlab{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 16px;border-right:1px solid var(--line);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
-#top .rlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;color:#a9bab2}
-@media(max-width:1250px){#top{grid-template-columns:repeat(5,minmax(0,1fr))}#top .rlab{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:12px;height:34px;border-right:0;border-bottom:1px solid var(--line)}}
+#top .rlab{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding:15px 16px 0;border-right:1px solid var(--line);font-size:9px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#top .rlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;line-height:1.1;color:#a9bab2}
+@media(max-width:1250px){#top{grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr));grid-auto-flow:row}#top .rlab{grid-row:span 2}}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
@@ -135,7 +135,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar input[type=range]::-moz-range-progress{height:1px;background:rgba(220,233,227,.85)}
 .bar input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#eef5f1;box-shadow:0 0 6px 1px rgba(220,233,227,.55),0 0 16px 4px rgba(220,233,227,.18)}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
-.chip.rk{flex-direction:column;justify-content:center;gap:5px;height:58px}
+.chip.rk{flex-direction:column;justify-content:flex-start;gap:7px;height:58px;padding-top:14px}
 .chip.rk .l1{display:flex;align-items:baseline;gap:5px}
 .chip.rk .n{font:400 16px/1 Michroma,system-ui,sans-serif;letter-spacing:0;color:var(--dim)}
 .chip.rk:hover .n,.chip.rk[aria-current=true] .n{color:var(--ink)}
