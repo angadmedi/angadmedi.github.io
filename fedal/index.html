@@ -122,7 +122,6 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @keyframes bFade{to{opacity:1}}
 #boot .enter{position:absolute;left:50%;bottom:clamp(40px,9vh,96px);transform:translateX(-50%);height:44px;padding:0 26px;border:1px solid var(--line);border-radius:3px;background:rgba(5,10,8,.4);color:var(--ink);font:13px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;opacity:0;overflow:hidden;animation:bFade .6s ease 1.8s forwards;transition:border-color .2s,color .2s}
 #boot .enter:hover{border-color:rgba(220,233,227,.5)}
-#boot .enter::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 28.2s linear 1.8s forwards}
 #boot .enter .k{color:var(--dim);margin-left:12px;font-family:Strait,system-ui,sans-serif;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){#boot *,#boot{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.3s!important}#boot.open .half{transform:none!important}#boot.open{opacity:0;transition:opacity .4s}}
 </style>
@@ -135,7 +134,6 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
       <h2><span>Federer</span><i>VS</i><span>Nadal</span></h2>
       <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
       <div class="data bot"><span><b>243</b> points</span><span><b>1,103</b> shots</span></div>
-      <div class="bar2"></div>
     </div>
   </div>
   <button class="enter hud" id="bootGo">Enter the match<span class="k">↵</span></button>
