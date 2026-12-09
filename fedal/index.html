@@ -65,7 +65,8 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .br{color:var(--dim);font-style:normal;font-weight:300;margin:0 .3em}
 .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
 .score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em) 3.4em;gap:3px 6px;font-size:13px;width:max-content}
-.score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
+.score span{text-align:right;position:relative}
+.score sup{position:absolute;left:calc(100% + 1px);top:-.3em;font-size:.62em;line-height:1;vertical-align:baseline}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
 .score .pt{color:var(--wim);border-left:1px solid var(--line);padding-left:10px;margin-left:6px;text-align:left}
 .read{position:fixed;right:clamp(16px,3vw,38px);top:150px;display:grid;grid-template-columns:auto 176px;align-items:center;column-gap:16px;pointer-events:none;z-index:2}
@@ -88,7 +89,15 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 
 <style>
 #boot{position:fixed;inset:0;z-index:20;pointer-events:auto;cursor:pointer;font-family:Strait,system-ui,sans-serif}
-#boot .half{position:absolute;left:0;right:0;height:50.5%;background:var(--bg);transition:transform 1s cubic-bezier(.7,0,.2,1)}
+#boot .half{position:absolute;left:0;right:0;height:50.5%;transition:transform 1s cubic-bezier(.7,0,.2,1);
+  /* Centre Court mowing: alternating light/dark lawn bands, sunk into a dark vignette */
+  background:
+    radial-gradient(120% 90% at 50% 50%,rgba(5,9,7,.2) 0%,rgba(5,9,7,.7) 62%,#050907 100%) fixed,
+    linear-gradient(180deg,rgba(255,255,255,.012),transparent 40%,rgba(0,0,0,.25)) fixed,
+    repeating-linear-gradient(90deg,#0f2618 0 calc(100vw/14),#07140c calc(100vw/14) calc(100vw/7)) fixed,
+    var(--bg)}
+#boot .dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s}
+#boot.open .dust{opacity:0}
 #boot .half.t{top:0}#boot .half.b{bottom:0}
 #boot .half::after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--wim) 20%,#c9b3ff 50%,var(--wim) 80%,transparent);box-shadow:0 0 18px 2px rgba(138,92,224,.6);opacity:0;transition:opacity .3s}
 #boot .half.t::after{bottom:0}#boot .half.b::after{top:0}
@@ -128,6 +137,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <div id="boot" aria-label="Federer versus Nadal, Wimbledon semifinal, 12 July 2019" role="img">
   <div class="half t"></div><div class="half b"></div>
+  <canvas class="dust" id="bootDust" aria-hidden="true"></canvas>
   <div class="core"><div class="hl"></div>
     <div class="frame">
       <img id="bootLogo" alt="" hidden>
@@ -274,7 +284,8 @@ canvas.hov{cursor:pointer}
 @media(max-width:1100px){.bar .chip{padding:0 4px}.mode button,.chip{letter-spacing:.1em}}
 @media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
 #foot{position:fixed;right:calc(50% - min(540px, 50vw - 32px) + 17px);bottom:7px;z-index:3;display:flex;gap:22px;align-items:center}
-#foot .about{position:static}
+#foot .about{position:static;display:inline-flex;align-items:center;gap:7px}
+#foot .spk{width:14px;height:11px}
 .about{border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
@@ -885,7 +896,7 @@ const markMat=[0,1,2].map(i=>new THREE.MeshBasicMaterial({color:i===2?RED:COL[i]
 let hlMarks=[];
 function showMark(m,now,animate=true){
   if(m.visible)return; m.visible=true;
-  if(animate&&!reduce){m.userData.t0=now;m.scale.setScalar(0.15);m.userData.rip.visible=true}
+  if(animate&&!reduce){m.userData.t0=now;m.scale.setScalar(0.15);m.userData.rip.visible=true;if(play&&!play.paused&&mode==='pt')SFX.bounce(m.rotation.x!==0)}
 }
 function hideMark(m){m.visible=false;m.userData.t0=null;if(m.userData.rip)m.userData.rip.visible=false}
 function tickMarks(now){
@@ -1247,7 +1258,10 @@ function applySlot(k,tx){
   else setPlayerTex(k==='fed'?0:1,tx?tx.t:null,tx?tx.aspect:1);
 }
 // logos saved earlier in this browser load on start; there is no on-page control to change them
-['court','fed','nad'].forEach(k=>{try{const u=localStorage.getItem(KEY+k);if(u)loadImageTex(u).then(tx=>applySlot(k,tx)).catch(()=>{})}catch(e){}});
+// logos: your browser's saved copy first; otherwise an image file sitting next to this page (court-logo.png, federer-logo.png, nadal-logo.png), if you've put one there
+{const FILES={court:'court-logo.png',fed:'federer-logo.png',nad:'nadal-logo.png'};
+ ['court','fed','nad'].forEach(k=>{let u=null;try{u=localStorage.getItem(KEY+k)}catch(e){}
+   (u?loadImageTex(u):Promise.reject()).catch(()=>loadImageTex(FILES[k])).then(tx=>applySlot(k,tx)).catch(()=>{})})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('about').hidden)openAbout(false)});
 function openAbout(v){$('about').hidden=!v; if(v)$('aboutX').focus(); else $('aboutBtn').focus()}
 $('aboutBtn').onclick=()=>openAbout(true);
@@ -1264,7 +1278,7 @@ fetch('points.json').then(r=>r.json()).then(d=>{
 // ---------- sound: tiny synthesized HUD blips and tennis sounds (no audio files); starts only after a click ----------
 const SFX=(()=>{
   let ctx=null, out=null, on=true; try{on=localStorage.getItem('fedal.sound')!=='off'}catch(e){}
-  const btn=$('sndBtn'); const paint=()=>{btn.textContent=on?'Sound on':'Sound off';btn.setAttribute('aria-pressed',on)}; paint();
+  const btn=$('sndBtn'); const paint=()=>{btn.innerHTML=(on?'<svg class="spk" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z" fill="currentColor"/><path d="M11 3.5c1.2 1.4 1.2 3.6 0 5M13 1.5c2.2 2.6 2.2 6.4 0 9" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Sound effects on':'<svg class="spk" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z" fill="currentColor"/><path d="M11 4l4 4M15 4l-4 4" stroke="currentColor" stroke-width="1.2"/></svg>Sound effects off');btn.setAttribute('aria-pressed',on);btn.title='Toggle sound effects (M)'}; paint();
   function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();out=ctx.createGain();out.gain.value=.5;
       const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination)}
     if(ctx.state==='suspended')ctx.resume();return ctx}
@@ -1289,7 +1303,9 @@ const SFX=(()=>{
       for(let i=0;i<7;i++)grain(t+i*.014+Math.random()*.004,[880,1760,3520,2637,440][Math.floor(Math.random()*5)],.008,.045);crush(t,.11,.12,2600);tick(t+.11,6000,.25,.004,10)},
     pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime;   // ball off strings: a sharp transient into a short resonant knock
       tick(t,err?1400:3800,.5*power,.004,3);burst(t+.001,.045,.3*power,'bandpass',err?520:1150,14);if(!err)tick(t+.002,8000,.12*power,.003,10)},
-    bounce(){if(!ok())return;const t=ctx.currentTime;burst(t,.03,.14,'bandpass',700,10)},
+    bounce(net=false){if(!ok())return;const t=ctx.currentTime;   // ball on grass: a soft low thud with a dry tick on top; the net is a duller rattle
+      if(net){burst(t,.09,.25,'bandpass',260,3);crush(t,.06,.08,900);return}
+      burst(t,.05,.32,'lowpass',320,1);burst(t,.035,.18,'bandpass',900,6);tick(t+.001,3400,.12,.003,6)},
     enter(){if(!ok())return;const t=ctx.currentTime;   // boot: data stream rising, then a servo lock and a short sub hit
       burst(t,1.5,.16,'bandpass',300,6,5200);crush(t+.2,.9,.09,1800);
       for(let i=0;i<18;i++)grain(t+.1+i*.06*(1-i/30),900+i*140+Math.random()*300,.01,.03);
@@ -1301,6 +1317,7 @@ const SFX=(()=>{
   };
 })();
 $('sndBtn').onclick=()=>SFX.toggle();
+addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))SFX.toggle()});
 // buttons: a soft blip on hover, a crisp HUD tick on press
 addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,#boot .enter');if(b&&!b.contains(e.relatedTarget))SFX.hover()});
 addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,.about:not(#sndBtn)');if(b){SFX.unlock();(b.closest('.mode')?SFX.glitch:SFX.click)()}},true);
@@ -1313,6 +1330,19 @@ addEventListener('pointerdown',e=>{
   d.dataset.t=String(Math.round(r.left)).padStart(4,'0')+'.'+String(Math.round(r.top)).padStart(3,'0');
   document.body.appendChild(d);setTimeout(()=>d.remove(),520);
 },true);
+// opening screen: a few motes drifting over the lawn, some sharp, most soft and far
+{
+  const c=$('bootDust'), g=c.getContext('2d'); let W,H,run=true; const dpr=Math.min(devicePixelRatio,2);
+  const fit=()=>{W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}; fit(); addEventListener('resize',fit);
+  const P=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:Math.random(),ph:Math.random()*6.28,sp:.4+Math.random()*.8}));
+  const draw=t=>{if(!run||!document.body.contains(c))return; g.clearRect(0,0,W,H);
+    for(const p of P){const blur=Math.abs(p.z-.5)*2, r=.6+blur*2.2, a=(.55-blur*.4)*(.6+.4*Math.sin(t/1600*p.sp+p.ph));
+      const x=((p.x+Math.sin(t/9000*p.sp+p.ph)*.02+t/260000*p.sp)%1)*W, y=((p.y+Math.cos(t/11000*p.sp+p.ph)*.025-t/320000*p.sp+1)%1)*H;
+      const gr=g.createRadialGradient(x,y,0,x,y,r*(1+blur*2));gr.addColorStop(0,`rgba(214,236,222,${a})`);gr.addColorStop(blur>.5?.2:.5,`rgba(214,236,222,${a*.5})`);gr.addColorStop(1,'rgba(214,236,222,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(x,y,r*(1+blur*2),0,6.283);g.fill()}
+    if(!reduce)requestAnimationFrame(draw)};
+  requestAnimationFrame(draw);
+}
 // opening HUD layer: holds until the data is in and the title has played, then splits open from the centre
 {
   const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
