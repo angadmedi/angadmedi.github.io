@@ -97,7 +97,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
 #top{grid-template-columns:repeat(10,minmax(0,1fr)) minmax(0,1.9fr)}
-#top #cta{border-left:1px solid var(--line);white-space:nowrap}
+#top #cta{border-left:1px solid var(--line);white-space:nowrap;height:58px}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
@@ -107,8 +107,10 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .tl .ib,.tl .pp{width:40px;height:44px;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
 .tl .ib:hover,.tl .pp:hover{color:var(--ink)}
 .tl .pp{color:var(--ink)}
-.tl .live{flex:none;width:36ch;text-align:right;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
-.tl .live b{color:var(--ink);font-weight:400}
+.tl .live{flex:none;display:grid;grid-template-columns:7ch 7ch 5ch 8ch;column-gap:14px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl .live .c{text-align:left;overflow:hidden}
+.tl .live .c3,.tl .live .c4{color:var(--ink)}
+@media(max-width:700px){.tl .live{grid-template-columns:6ch 5ch 7ch;column-gap:8px}.tl .live .c1{display:none}}
 /* the slider: a hairline with a softly glowing dot */
 .bar input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%}
 .bar input[type=range]:focus{outline:none}
@@ -119,15 +121,20 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar input[type=range]::-moz-range-progress{height:1px;background:rgba(220,233,227,.85)}
 .bar input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#eef5f1;box-shadow:0 0 6px 1px rgba(220,233,227,.55),0 0 16px 4px rgba(220,233,227,.18)}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
-.chip .r{color:var(--dim);font-size:10px}
-.chip .n{font:300 16px/1 Saira,system-ui,sans-serif;color:inherit;letter-spacing:0}
-.chip .node{margin:0}.chip .plogo{margin:0;height:16px;max-width:26px}
+.chip.rk{flex-direction:column;justify-content:center;gap:5px;height:58px}
+.chip.rk .l1{display:flex;align-items:baseline;gap:5px}
+.chip.rk .n{font:300 18px/1 Saira,system-ui,sans-serif;letter-spacing:0;color:var(--ink)}
+.chip.rk .u{font-size:9px;letter-spacing:.14em;color:var(--dim)}
+.chip.rk .l2{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.12em;color:var(--dim)}
+.chip.rk .node{width:9px;height:9px;margin:0}.chip.rk .node::after{width:3px;height:3px}
+.chip.rk .plogo{height:10px;max-width:16px;margin:0}
+.chip.rk[aria-current=true] .u,.chip.rk[aria-current=true] .l2{color:var(--ink)}
 .score .plogo{width:20px;height:16px;object-fit:contain;margin-right:10px;vertical-align:-3px}
 .score .nm .node{margin:0 14px 0 4px}
 .plogo{height:20px;width:auto;max-width:34px;object-fit:contain;margin-right:10px;flex:none}
 .sep{display:none}
 @media(max-width:1100px){#artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:700px){#top{grid-template-columns:repeat(6,1fr)}#top #cta{grid-column:span 2}.bar{width:calc(100vw - 24px);bottom:12px}.tl .live{width:auto;max-width:42%}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
+@media(max-width:700px){#top{grid-template-columns:repeat(6,1fr)}#top #cta{grid-column:span 2}.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
 .about{position:fixed;left:clamp(16px,3vw,38px);bottom:clamp(14px,3vw,30px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
@@ -142,9 +149,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <div class="bar" id="artBar">
   <div class="tl">
-    <button class="pp" id="pp" aria-label="Pause" title="Play / pause"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
+    <button class="pp" id="pp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
     <input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline">
-    <span class="live" id="live" aria-live="off"></span>
+    <span class="live" id="live" aria-live="off"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span></span>
   </div>
   <div class="grp" role="group" aria-label="Player">
     <button class="chip" data-p="both" aria-pressed="true">Both</button>
@@ -179,10 +186,11 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   <div class="row cap"><span class="i" id="nowI"></span><span class="node" id="nowN"></span><span class="t" id="nowT"></span></div>
   <div class="tl">
     <button class="ib" id="prev" aria-label="Previous rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="ib pp" id="rpp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="rppI"></g></svg></button>
     <button class="ib" id="replay" aria-label="Replay" title="Replay"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.07" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M14.4 2.6v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ib" id="next" aria-label="Next rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <input type="range" id="slider" min="0" max="1000" value="0" aria-label="Rally progress">
-    <span class="live" id="pLive"></span>
+    <span class="live" id="pLive"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span></span>
   </div>
   <div class="row chips" id="top" role="group" aria-label="Ten longest rallies"></div>
   <div class="row chips" id="jump" role="group" aria-label="Every point" hidden></div>
@@ -642,14 +650,14 @@ function setScoreboard(p){
 function setTlPlaying(v){tl.playing=v;$('pp').setAttribute('aria-label',v?'Pause':'Play');
   $('ppI').innerHTML=v?'<rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/>':'<path d="M6 4 16 10 6 16Z" fill="currentColor"/>'}
 function renderTl(){
-  const n=vis.length; if(!n){$('live').textContent='';return}
+  const n=vis.length; if(!n){setLive($('live'),'','','','');return}
   const W=Math.max(1,n*0.03), pos=tl.t*(n+W);
   for(let j=0;j<n;j++){const l=vis[j],k=Math.min(1,Math.max(0,(pos-j)/W));l.geometry.setDrawRange(0,Math.floor(k*l.userData.n))}
   const drawn=Math.min(n,Math.max(0,Math.floor(pos))), li=Math.min(n-1,Math.max(0,drawn-1)), p=points[vis[li].userData.pi];
   setRange($('tl'),tl.t);
   $('rNum').textContent=drawn.toLocaleString();
-  if(tl.t>=1){setScoreboard(null);$('live').innerHTML=`Final · <b>7–6 1–6 6–3 6–4</b>`;$('rCap').innerHTML=filterCap}
-  else{setScoreboard(p);const sc=scoreText(p);$('live').innerHTML=`${esc(sc.set)} · <b>${esc(sc.line)}</b>`;$('rCap').innerHTML=`Shots so far · point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
+  if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap}
+  else{setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far · point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
   setEnds(fedEndOf(p));
 }
 function startIntro(){vis=lines.filter(l=>l.visible);tl.t=reduce?1:0;setTlPlaying(!reduce);renderTl()}
@@ -721,7 +729,7 @@ function buildTop(){
 function renderChips(){
   if(!top10.length)return;
   $('top').innerHTML=top10.map((pi,r)=>{const p=points[pi];
-    return `<button class="chip" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="r">${pad(r+1)}</span><span class="n">${rallyLen(p)}</span>${plIcon(p.win)}</button>`}).join('')
+    return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="l1"><span class="n">${rallyLen(p)}</span><span class="u">shots</span></span><span class="l2"><span class="r">No.${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
     +`<button class="chip" id="cta">Every point →</button>`;
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
   $('cta').onclick=()=>setTopView(false);
@@ -746,12 +754,22 @@ function readout(p){
   const r=top10.indexOf(cur);$('rNum').textContent=pad(rallyLen(p));
   $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally · `:`Point ${cur+1} of ${points.length} · `)+`point to <b>${esc(NAMES[p.win])}</b>`;
 }
+function scoreParts(p){let [a,b]=p.pts.split('-'); if(p.srv===1)[a,b]=[b,a]; return {set:`Set ${pad(p.set)}`,games:`${p.games[0]}–${p.games[1]}`,pts:`${p.tb?'TB ':''}${a}–${b}`}}
+function setLive(el,c1,c2,c3,c4){const k=el.children;k[0].textContent=c1;k[1].textContent=c2;k[2].textContent=c3;k[3].textContent=c4}
+const ICON_PAUSE='<rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/>', ICON_PLAY='<path d="M6 4 16 10 6 16Z" fill="currentColor"/>';
+function setRallyIcon(){const on=play&&!play.paused;$('rppI').innerHTML=on?ICON_PAUSE:ICON_PLAY;$('rpp').setAttribute('aria-label',on?'Pause':'Play')}
+function toggleRally(){
+  if(!play)return; const now=performance.now();
+  if(play.paused){ if(play.pt>=play.total-1){showPoint(cur);return} play.t0=now-play.pt; play.paused=false }
+  else { play.pt=Math.min(play.total,now-play.t0); play.paused=true; renderRally(play.pt,now,true) }
+  setRallyIcon();
+}
 function setRange(el,f){el.value=Math.round(f*1000);el.style.setProperty('--p',(f*100).toFixed(2)+'%')}
 function showPoint(i,animate=true){
   cur=Math.max(0,Math.min(points.length-1,i));
   updateBase();
   const p=points[cur], sc=scoreText(p);
-  $('pLive').innerHTML=`Pt ${pad(cur+1)} · ${esc(sc.set)} · <b>${esc(sc.line)}</b>`;
+  { const q=scoreParts(p); setLive($('pLive'),`Pt ${cur+1}`,q.set,q.games,q.pts); }
   readout(p); markTop(); setEnds(fedEndOf(p));
   { // marks start where each player first strikes the ball in this point (or, shown still, where he last struck it)
     const order=animate&&!reduce?p.shots:[...p.shots].reverse();
@@ -804,6 +822,7 @@ function showPoint(i,animate=true){
   play={t0:performance.now(),paused:!anim,pt:anim?0:total,total,shots}; lastK=-1;
   ball.visible=false; tail.visible=false;
   if(!anim){renderRally(total,performance.now(),true);setRange($('slider'),1)}else{setRange($('slider'),0);markShot(0)}
+  setRallyIcon();
 }
 let lastK=-1;
 function showNow(k){
@@ -843,15 +862,18 @@ function tickPoint(now){
   if(!play||!hl||play.paused)return;
   const t=now-play.t0, done=renderRally(t,now,false);
   setRange($('slider'),Math.min(1,t/play.total));
-  if(done&&t>=play.total){play.paused=true;play.pt=play.total;
+  if(done&&t>=play.total){play.paused=true;play.pt=play.total;setRallyIcon();
     if(auto){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(auto&&cur<points.length-1)showPoint(cur+1);else setAuto(false)},1100)}}
 }
 function setAuto(v){auto=v;clearTimeout(autoTimer);const b=$('auto');if(b){b.setAttribute('aria-pressed',v);b.textContent=v?'Pause':'Play match'}if(v&&(!play||play.paused))showPoint(cur<points.length-1?cur+1:0)}
 $('prev').onclick=()=>stepPoint(-1);
 $('next').onclick=()=>stepPoint(1);
 $('replay').onclick=()=>showPoint(cur);
-$('slider').oninput=e=>{if(!play)return;setAuto(false);const f=+e.target.value/1000;play.paused=true;play.pt=f*play.total;setRange(e.target,f);renderRally(play.pt,performance.now(),true)};
-addEventListener('keydown',e=>{if(mode!=='pt'||e.target.tagName==='INPUT')return;
+$('rpp').onclick=toggleRally;
+$('slider').oninput=e=>{if(!play)return;setAuto(false);const f=+e.target.value/1000;play.paused=true;play.pt=f*play.total;setRange(e.target,f);renderRally(play.pt,performance.now(),true);setRallyIcon()};
+addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!e.repeat&&$('about').hidden&&!/TEXTAREA/.test(e.target.tagName)){e.preventDefault(); if(mode==='art')$('pp').click(); else toggleRally(); return}
+  if(mode!=='pt'||e.target.tagName==='INPUT')return;
   if(e.key==='ArrowRight'){stepPoint(1);e.preventDefault()}
   if(e.key==='ArrowLeft'){stepPoint(-1);e.preventDefault()}});
 
