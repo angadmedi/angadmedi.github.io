@@ -117,12 +117,12 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @keyframes bCorner{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 #boot .c1{left:0;top:0}#boot .c2{right:0;top:0}#boot .c3{left:0;bottom:0}#boot .c4{right:0;bottom:0}
 #boot .bar2{position:absolute;left:50%;bottom:-34px;width:120px;height:1px;background:rgba(220,233,227,.15);transform:translateX(-50%);opacity:0;animation:bFade .4s ease 1.6s forwards;overflow:hidden}
-#boot .bar2::after{content:"";position:absolute;inset:0;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 4.4s cubic-bezier(.4,0,.6,1) 1.6s forwards}
+#boot .bar2::after{content:"";position:absolute;inset:0;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 28.4s linear 1.6s forwards}
 @keyframes bLoad{to{transform:scaleX(1)}}
 @keyframes bFade{to{opacity:1}}
 #boot .enter{position:absolute;left:50%;bottom:clamp(40px,9vh,96px);transform:translateX(-50%);height:44px;padding:0 26px;border:1px solid var(--line);border-radius:3px;background:rgba(5,10,8,.4);color:var(--ink);font:13px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;opacity:0;overflow:hidden;animation:bFade .6s ease 1.8s forwards;transition:border-color .2s,color .2s}
 #boot .enter:hover{border-color:rgba(220,233,227,.5)}
-#boot .enter::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 4.2s linear 1.8s forwards}
+#boot .enter::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 28.2s linear 1.8s forwards}
 #boot .enter .k{color:var(--dim);margin-left:12px;font-family:Strait,system-ui,sans-serif;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){#boot *,#boot{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.3s!important}#boot.open .half{transform:none!important}#boot.open{opacity:0;transition:opacity .4s}}
 </style>
@@ -1251,7 +1251,7 @@ addEventListener('pointerdown',e=>{
 {
   const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
   const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');setTimeout(()=>$('legend').classList.add('on'),2600);setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
-  window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:6000)-(performance.now()-t0)))};
+  window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:30000)-(performance.now()-t0)))};
   boot.addEventListener('click',()=>{if(ready)open()});
   $('bootGo').addEventListener('click',e=>{e.stopPropagation();ready=true;open()});
   addEventListener('keydown',e=>{if(!done&&ready&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopImmediatePropagation();open()}},true);
