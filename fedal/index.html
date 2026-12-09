@@ -287,7 +287,7 @@ camera.position.set(26,15,22).multiplyScalar(1.55);
 if(innerWidth<700)camera.position.multiplyScalar(1.1);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.target.set(0,-1.2,0);
-controls.minDistance = 10; controls.maxDistance = 140; controls.maxPolarAngle = Math.PI*0.62;
+controls.minDistance = 10; controls.maxDistance = 140; controls.maxPolarAngle = Math.PI*0.47;
 controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.35;
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
@@ -432,29 +432,39 @@ function floorText(txt,w,h,x,z,rot,size=0.9){
 
 // the underside: a tapering skirt that fades into nothing
 {
-  const g=new THREE.CylinderGeometry(1,0.28,1,4,24,true); g.rotateY(Math.PI/4);
+  const g=new THREE.CylinderGeometry(1,1,1,4,24,true); g.rotateY(Math.PI/4);
   g.scale(AW/Math.SQRT2,18,AL/Math.SQRT2); g.translate(0,-9.02-TH,0);
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:true,side:THREE.DoubleSide,
     uniforms:{rim:{value:new THREE.Color(0x1d3a2b)},deep:{value:new THREE.Color(0x000000)}},
     vertexShader:`varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform vec3 rim,deep;varying float v;void main(){float w=clamp(v,0.,1.);float a=pow(w+1e-6,2.2);vec3 c=mix(deep,rim,pow(w+1e-6,3.5));c+=vec3(.06,.12,.09)*smoothstep(.985,1.,w);gl_FragColor=vec4(c,a*.95);}`});
   const skirt=new THREE.Mesh(g,m); skirt.renderOrder=-2; court.add(skirt);
 }
-// mist falling off every edge into the void
-const mistU={t:{value:0}};
+// motes drifting in the air around the court, with a soft depth of field
+const mistU={t:{value:0},focus:{value:40},pr:{value:Math.min(devicePixelRatio,2)}};
 {
-  const n=1400, pos=new Float32Array(n*3), ph=new Float32Array(n), sp=new Float32Array(n);
+  const n=1100, pos=new Float32Array(n*3), ph=new Float32Array(n), sp=new Float32Array(n);
   for(let i=0;i<n;i++){
-    const e=Math.random()*(2*AW+2*AL); let x,z;
-    if(e<AW){x=e-AW/2;z=-AL/2}else if(e<2*AW){x=e-AW*1.5;z=AL/2}else if(e<2*AW+AL){x=-AW/2;z=e-2*AW-AL/2}else{x=AW/2;z=e-2*AW-AL*1.5}
-    pos.set([x,0,z],i*3); ph[i]=Math.random(); sp[i]=0.025+Math.random()*0.05;
+    const r=Math.pow(Math.random(),0.7), a=Math.random()*Math.PI*2;
+    const x=Math.cos(a)*r*46, z=Math.sin(a)*r*58, y=-16+Math.pow(Math.random(),1.4)*30;
+    pos.set([x,y,z],i*3); ph[i]=Math.random(); sp[i]=0.5+Math.random();
   }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('ph',new THREE.BufferAttribute(ph,1)); g.setAttribute('sp',new THREE.BufferAttribute(sp,1));
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:mistU,
-    vertexShader:`uniform float t;attribute float ph,sp;varying float a;void main(){float k=fract(ph+t*sp);vec3 p=position;p.y=-1.1-k*16.;p.xz*=1.+k*.05;a=(1.-k)*smoothstep(0.,.04,k);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(90./-mv.z,1.,3.);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`varying float a;void main(){vec2 d=gl_PointCoord-.5;float r=1.-smoothstep(.2,.5,length(d));gl_FragColor=vec4(vec3(.62,.86,.74)*r,1.)*a*.55;}`});
-  const mist=new THREE.Points(g,m); mist.frustumCulled=false; court.add(mist);
+    vertexShader:`uniform float t,focus,pr;attribute float ph,sp;varying float a,bl;
+    void main(){float w=t*.05*sp, q=ph*6.2832;vec3 p=position;
+      p+=vec3(sin(w+q)*1.6+sin(w*.37+q*2.)*.9, sin(w*.8+q*1.7)*.9, cos(w*.9+q)*1.6);
+      p.y+=sin(t*.03*sp+q)*1.2;
+      vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;
+      bl=clamp(abs(d-focus)/(focus*.55),0.,1.);
+      float sz=(2.+bl*bl*26.)*pr;gl_PointSize=sz;
+      a=(.85/(1.+bl*bl*30.))*smoothstep(150.,60.,d)*(.55+.45*sin(t*.4*sp+q));
+      gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying float a,bl;void main(){float d=length(gl_PointCoord-.5)*2.;
+      float hard=mix(.35,.0,bl);float r=1.-smoothstep(hard,1.,d);r*=mix(1.,.75+.25*smoothstep(.55,.9,d),bl*.6);
+      gl_FragColor=vec4(vec3(.7,.9,.8)*r*a,1.);}`});
+  const mist=new THREE.Points(g,m); mist.frustumCulled=false; scene.add(mist);
 }
 // court lines: true cut-outs that look straight through to the void
 const L = 11.885, D = 5.485, S = 4.115, SB = 6.4;
@@ -482,7 +492,7 @@ net.position.y = 0.457; court.add(net);
     pts.push(new THREE.Vector3(a*Math.sign(c)*Math.abs(c)**(2/n),y,b*Math.sign(s)*Math.abs(s)**(2/n)))}return pts};
   const add=(pts,m)=>stad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m));
   // tiers: [inner half-width, inner half-length, base height, rows, rise per row, run per row]
-  const tiers=[[12.5,21.5,-1.1,9,0.55,0.95],[22.6,31.6,6.2,7,0.62,0.9],[30.4,39.4,12.4,9,0.7,0.85]];
+  const tiers=[[12.5,21.5,-0.1,9,0.55,0.95],[22.6,31.6,6.2,7,0.62,0.9],[30.4,39.4,12.4,9,0.7,0.85]];
   const prof=[];  // outer edge of each tier, for the raking ribs
   tiers.forEach(([a,b,y0,rows,rise,run],ti)=>{
     for(let r=0;r<=rows;r++){const y=y0+r*rise, a1=a+r*run, b1=b+r*run; add(ring(a1,b1,y),r===0||r===rows?mEdge:mRow)}
@@ -1027,7 +1037,7 @@ const ro=new ResizeObserver(resize); ro.observe(stage);
 let lastNow=0;
 function loop(now){
   const dt=Math.min(0.1,(now-lastNow)/1000||0); lastNow=now;
-  mistU.t.value=reduce?0:now/1000; glassU.t.value=reduce?0:now/1000; tickPlayers(reduce?1:dt);
+  mistU.t.value=reduce?0:now/1000; mistU.focus.value=camera.position.distanceTo(controls.target); glassU.t.value=reduce?0:now/1000; tickPlayers(reduce?1:dt);
   tickIntro(now);burst.tick(now);tickPoint(now);tickMarks(now);controls.update();composer.render();tickHud();
   requestAnimationFrame(loop);
 }
