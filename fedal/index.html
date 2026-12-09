@@ -492,7 +492,7 @@ function floorText(txt,w,h,x,z,rot,size=0.9){
 // motes drifting in the air around the court, with a soft depth of field
 const mistU={t:{value:0},focus:{value:40},pr:{value:Math.min(devicePixelRatio,2)}};
 {
-  const n=1100, pos=new Float32Array(n*3), ph=new Float32Array(n), sp=new Float32Array(n);
+  const n=550, pos=new Float32Array(n*3), ph=new Float32Array(n), sp=new Float32Array(n);
   for(let i=0;i<n;i++){
     const r=Math.pow(Math.random(),0.7), a=Math.random()*Math.PI*2;
     const x=Math.cos(a)*r*46, z=Math.sin(a)*r*58, y=-16+Math.pow(Math.random(),1.4)*30;
