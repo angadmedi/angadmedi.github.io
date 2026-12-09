@@ -82,6 +82,7 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .mode button[aria-pressed=true],.chip[aria-pressed=true],.chip[aria-current=true]{color:var(--ink);background:none;box-shadow:inset 0 -2px 0 var(--wim)}
 button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="tbc"><circle cx="10" cy="10" r="8.2"/></clipPath><radialGradient id="tbg" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs></svg>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -227,7 +228,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .pop .go:hover{border-color:var(--ink)}
 .pop .gm{display:grid;grid-template-columns:7.5em 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(220,233,227,.07)}
 .pop .gl{font-size:11px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.pop .gl .node{width:9px;height:9px}.pop .gl .node::after{width:3px;height:3px}
+.pop .gl .ball{width:14px;height:14px;margin-right:6px;filter:drop-shadow(0 0 3px currentColor)}.pop .gl .ball svg{width:14px;height:14px}
 .pop .pts{display:flex;flex-wrap:wrap;gap:4px}
 .pop .pt{min-width:44px;height:30px;padding:0 6px;border:1px solid rgba(220,233,227,.12);background:none;color:var(--dim);cursor:pointer;font:12px/1 "Share Tech Mono",ui-monospace,monospace;letter-spacing:.02em;position:relative}
 .pop .pt:hover{color:var(--ink);border-color:rgba(220,233,227,.4)}
@@ -236,7 +237,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <div class="pop" id="setPop" role="dialog" aria-label="Points in set"></div>
 <div class="bar" id="ptBar" style="display:none">
-  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><defs><clipPath id="tbc"><circle cx="10" cy="10" r="8.2"/></clipPath><radialGradient id="tbg" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg></span><span class="t" id="nowT"></span></div>
+  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg></span><span class="t" id="nowT"></span></div>
   <div class="tl">
     <button class="ib" id="prev" aria-label="Previous rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <button class="ib pp" id="rpp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="rppI"></g></svg></button>
@@ -811,6 +812,7 @@ function placeRead(){const r=$('read'),sc=document.querySelector('.score .nm'),a
   r.style.top=Math.max(nav.getBoundingClientRect().bottom+12,want-have)+'px';
 }
 addEventListener('resize',placeRead);document.fonts.ready.then(placeRead);requestAnimationFrame(placeRead);
+const BALL='<svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg>';
 function renderChips(){
   if(!top10.length)return;
   $('top').innerHTML=`<div class="rlab"><span>Longest rallies</span></div>`+top10.map((pi,r)=>{const p=points[pi];
@@ -841,7 +843,7 @@ function openSetPop(btn){
   idx.forEach(i=>{const p=points[i],k=p.games.join('-');if(k!==key){games.push({k,srv:p.srv,g:p.games,tb:p.tb,pts:[]});key=k}games[games.length-1].pts.push(i)});
   const el=$('setPop');
   el.innerHTML=`<div class="ph2"><div><b>Set ${pad(st)}</b> <span class="serif">points ${idx[0]+1}–${idx[idx.length-1]+1}</span></div><button class="go" data-go="${idx[0]}">Start of set</button></div>`+
-    games.map((G,gi)=>`<div class="gm"><span class="gl"><span class="node ${G.srv?'nd':'fd'}" title="${NAMES[G.srv]} serving"></span>${G.tb?'Tiebreak':'Game '+(gi+1)} · ${G.g[0]}–${G.g[1]}</span><span class="pts">`+
+    games.map((G,gi)=>`<div class="gm"><span class="gl"><span class="ball ${G.srv?'nd':'fd'}" title="${NAMES[G.srv]} serving">${BALL}</span>${G.tb?'Tiebreak':'Game '+(gi+1)} · ${G.g[0]}–${G.g[1]}</span><span class="pts">`+
       G.pts.map(i=>{const q=scoreParts(points[i]);return `<button class="pt" data-go="${i}" style="--c:${points[i].win?'var(--nad)':'var(--fed)'}" aria-current="${i===cur}" aria-label="Point ${i+1}, ${q.pts}, won by ${NAMES[points[i].win]}" title="Point ${i+1} · won by ${NAMES[points[i].win]}">${q.pts.replace('TB ','')}</button>`}).join('')+`</span></div>`).join('');
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeSetPop();showPoint(+b.dataset.go)});
   el.classList.add('on'); pop.open=btn;
