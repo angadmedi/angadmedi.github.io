@@ -66,7 +66,9 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em);gap:3px 6px;font-size:13px;width:max-content}
 .score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
-.read{position:fixed;right:clamp(16px,3vw,38px);top:150px;display:flex;align-items:center;gap:14px;pointer-events:none;z-index:2}
+.read{position:fixed;right:clamp(16px,3vw,38px);top:150px;display:grid;grid-template-columns:auto 176px;align-items:center;column-gap:16px;pointer-events:none;z-index:2}
+.read .num{width:4.36em;text-align:right}
+.read .cap{white-space:nowrap;max-width:none!important}
 .read .num{font:400 clamp(30px,3.6vw,46px)/1 Michroma,system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
 .read .num .d{display:inline-block;width:.98em;text-align:center}.read .num .k{display:inline-block;width:.42em;text-align:center}
 .read .lz{opacity:.28}
@@ -167,7 +169,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .sep{display:none}
 @media(max-width:1100px){.bar .chip{padding:0 4px}.mode button,.chip{letter-spacing:.1em}}
 @media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
-.about{position:fixed;right:clamp(16px,3vw,38px);top:calc(clamp(16px,3vw,34px) + 50px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
+.about{position:fixed;left:50%;transform:translateX(-50%);bottom:7px;border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
 .modal[hidden]{display:none}
@@ -177,7 +179,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .mbox p{margin:0}.mbox a{color:var(--ink)}
 .mbox .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:24px;line-height:1;cursor:pointer}
 .mbox .x:hover{color:var(--ink)}
-@media(max-width:700px){.about{top:12px;left:12px;right:auto}.read{left:clamp(16px,3vw,38px);right:auto}}
+@media(max-width:700px){.about{top:12px;bottom:auto;left:12px;right:auto;transform:none}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
   <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
@@ -804,10 +806,10 @@ addEventListener('resize',alignRallyLabel);document.fonts.ready.then(alignRallyL
 // big counter: right column, cap-top aligned with the Federer row of the scoreboard; About the data sits under it
 function placeRead(){const r=$('read'),sc=document.querySelector('.score .nm'),ab=$('aboutBtn'),nav=document.querySelector('.mode');if(!r||!sc)return;
   const narrow=innerWidth<=700, d=r.querySelector('.num .d');
-  if(narrow){const h=document.querySelector('.head').getBoundingClientRect();r.style.top=(h.bottom+18)+'px';ab.style.top='';return}
+  if(narrow){const h=document.querySelector('.head').getBoundingClientRect();r.style.top=(h.bottom+18)+'px';return}
   r.style.top='0px';const want=capTop(sc,'FEDERER'),have=capTop(d,'0');
   r.style.top=Math.max(nav.getBoundingClientRect().bottom+12,want-have)+'px';
-  ab.style.top=(r.getBoundingClientRect().bottom+14)+'px'}
+}
 addEventListener('resize',placeRead);document.fonts.ready.then(placeRead);requestAnimationFrame(placeRead);
 function renderChips(){
   if(!top10.length)return;
