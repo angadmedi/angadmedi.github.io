@@ -83,6 +83,55 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="tbc"><circle cx="10" cy="10" r="8.2"/></clipPath><radialGradient id="tbg" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs></svg>
+
+<style>
+#boot{position:fixed;inset:0;z-index:20;pointer-events:auto;cursor:pointer;font-family:Strait,system-ui,sans-serif}
+#boot .half{position:absolute;left:0;right:0;height:50.5%;background:var(--bg);transition:transform 1s cubic-bezier(.7,0,.2,1)}
+#boot .half.t{top:0}#boot .half.b{bottom:0}
+#boot .half::after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--wim) 20%,#c9b3ff 50%,var(--wim) 80%,transparent);box-shadow:0 0 18px 2px rgba(138,92,224,.6);opacity:0;transition:opacity .3s}
+#boot .half.t::after{bottom:0}#boot .half.b::after{top:0}
+#boot.open .half::after{opacity:1}
+#boot.open .half.t{transform:translateY(-101%)}#boot.open .half.b{transform:translateY(101%)}
+#boot .core{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .45s,transform 1s cubic-bezier(.7,0,.2,1),filter .6s}
+#boot.open .core{opacity:0;transform:scale(1.06);filter:blur(6px)}
+#boot .frame{position:relative;padding:clamp(28px,5vw,56px) clamp(28px,6vw,80px);text-align:center}
+#boot .hl{position:absolute;left:50%;top:50%;width:min(72vw,900px);height:1px;background:linear-gradient(90deg,transparent,rgba(220,233,227,.5) 30%,rgba(220,233,227,.5) 70%,transparent);transform:translate(-50%,-50%) scaleX(0);animation:bHL .7s cubic-bezier(.6,0,.2,1) .15s forwards,bHLout .4s ease 1.15s forwards}
+@keyframes bHL{to{transform:translate(-50%,-50%) scaleX(1)}}
+@keyframes bHLout{to{opacity:0}}
+#boot h2{margin:0;font:400 clamp(34px,6.2vw,86px)/1 Michroma,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:.36em;clip-path:inset(50% 0 50% 0);animation:bOpen .8s cubic-bezier(.6,0,.2,1) .75s forwards}
+#boot h2 i{font-style:normal;color:var(--wim);font-size:.58em;letter-spacing:.1em;text-shadow:0 0 18px rgba(138,92,224,.6)}
+@keyframes bOpen{to{clip-path:inset(-20% 0 -20% 0)}}
+#boot .sub{margin-top:18px;font:italic 300 clamp(15px,1.6vw,20px)/1 Spectral,Georgia,serif;color:#a9bab2;letter-spacing:.07em;word-spacing:.12em;opacity:0;animation:bFade .6s ease 1.35s forwards}
+#boot .sub .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
+#boot .data{position:absolute;left:26px;right:26px;font:11px/1 "Share Tech Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;opacity:0;animation:bFade .5s ease 1.6s forwards}
+#boot .data.top{top:3px}#boot .data.bot{bottom:3px}
+#boot .data b{color:var(--ink);font-weight:400}
+#boot .c{position:absolute;width:16px;height:16px;border:0 solid rgba(220,233,227,.55);opacity:0;animation:bCorner .7s cubic-bezier(.6,0,.2,1) .7s forwards}
+#boot .c1{border-left-width:1px;border-top-width:1px}#boot .c2{border-right-width:1px;border-top-width:1px}
+#boot .c3{border-left-width:1px;border-bottom-width:1px}#boot .c4{border-right-width:1px;border-bottom-width:1px}
+@keyframes bCorner{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+#boot .c1{left:0;top:0}#boot .c2{right:0;top:0}#boot .c3{left:0;bottom:0}#boot .c4{right:0;bottom:0}
+#boot .bar2{position:absolute;left:50%;bottom:-34px;width:120px;height:1px;background:rgba(220,233,227,.15);transform:translateX(-50%);opacity:0;animation:bFade .4s ease 1.6s forwards;overflow:hidden}
+#boot .bar2::after{content:"";position:absolute;inset:0;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 1.4s cubic-bezier(.5,0,.3,1) 1.6s forwards}
+@keyframes bLoad{to{transform:scaleX(1)}}
+@keyframes bFade{to{opacity:1}}
+#boot .skip{position:absolute;bottom:clamp(16px,3vw,34px);left:50%;transform:translateX(-50%);font:11px/1 "Share Tech Mono",monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);opacity:0;animation:bFade .5s ease 2.2s forwards}
+@media (prefers-reduced-motion:reduce){#boot *,#boot{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.3s!important}#boot.open .half{transform:none!important}#boot.open{opacity:0;transition:opacity .4s}}
+</style>
+<div id="boot" aria-label="Federer versus Nadal, Wimbledon semifinal, 12 July 2019" role="img">
+  <div class="half t"></div><div class="half b"></div>
+  <div class="core"><div class="hl"></div>
+    <div class="frame">
+      <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
+      <div class="data top"><span>SW19 · Centre Court</span><span>Gentlemen's singles</span></div>
+      <h2><span>Federer</span><i>VS</i><span>Nadal</span></h2>
+      <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
+      <div class="data bot"><span><b>243</b> points</span><span><b>1,103</b> shots</span></div>
+      <div class="bar2"></div>
+    </div>
+  </div>
+  <div class="skip">Click to enter</div>
+</div>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -1065,10 +1114,19 @@ fetch('points.json').then(r=>r.json()).then(d=>{
   let c=0; cum=points.map(p=>c+=p.shots.filter(s=>!isFault(s)).length);
   $('jump').innerHTML=[1,2,3,4].map(s=>{const i=points.findIndex(p=>p.set===s);return `<button data-j="${i}">Set ${pad(s)}</button>`}).join('')+`<button data-j="${points.length-1}">Match point</button>`;
   $('jump').querySelectorAll('button').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
-  build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); startIntro();
+  build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); vis=lines.filter(l=>l.visible); tl.t=0; renderTl(); bootReady();
 }).catch(()=>{status.textContent='The match data could not load. Reload the page to try again.'});
+// opening HUD layer: holds until the data is in and the title has played, then splits open from the centre
+{
+  const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
+  const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
+  window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:3100)-(performance.now()-t0)))};
+  boot.addEventListener('click',()=>{if(ready)open()});
+  addEventListener('keydown',e=>{if(!done&&ready&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopImmediatePropagation();open()}},true);
+}
 resize(); requestAnimationFrame(loop);
 }
+
 </script>
 </body>
 </html>
