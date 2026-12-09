@@ -6,18 +6,19 @@
 <title>Federer v Nadal, Wimbledon 2019</title>
 <meta name="claude:search" content="A floating glassy grass tennis court hanging in a dark void, drawn with a light trail for every shot of the Federer v Nadal 2019 Wimbledon semifinal, inside a faint wireframe of the stadium,, gold for Federer and white for Nadal, styled like a sci-fi interface with hairline callouts and ring markers. View the whole match as an abstract field of overlapping arcs, or step through the match point by point, one rally at a time or building up shot on shot. Like a long-exposure photograph, a film HUD or a sports data visualization.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Strait&family=Share+Tech+Mono&family=Spectral:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Strait&family=Spectral:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a film interface readout: quiet, cold, precise; the match is the only warm thing on screen.
    IDEA: the court as a floating island over a void, read through a HUD of hairlines, ring nodes and numbered callouts.
    PICTURE: full-bleed 3D: textured grass slab with a light rim, a gradient skirt and falling mist below, 1,186 light trails above.
-   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Michroma for hero type and numerals, Strait for interface labels, Spectral italic for secondary copy, Share Tech Mono only for running score and shot text; Wimbledon purple for special moments.
+   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Michroma for hero type and numerals, Strait for interface labels, Spectral italic for secondary copy, (no fourth face); Wimbledon purple for special moments.
    LAYOUT: canvas fills the screen; title and big readout top-left, mode switch top-right, filters bottom; point panel right (bottom sheet on phones). */
-:root{color-scheme:dark;--wim:#8a5ce0;--wimdeep:#54008b;--bg:#050908;--ink:#dce9e3;--dim:#7f948b;--line:rgba(220,233,227,.18);--fed:#f4c25b;--nad:#f6f8fa;--panel:rgba(5,10,8,.55)}
+:root{color-scheme:dark;--wim:#8a5ce0;--wimdeep:#54008b;--bg:#050908;--ink:#dce9e3;--dim:#93a79e;--line:rgba(220,233,227,.18);--fed:#f4c25b;--nad:#f6f8fa;--panel:rgba(5,10,8,.55)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 Strait,"Share Tech Mono",system-ui,sans-serif;overflow:hidden;letter-spacing:.1em}
-.mono,.tl .live,.bar .row.cap,.mbox p,.about{font-family:"Share Tech Mono",ui-monospace,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 Strait,system-ui,sans-serif;overflow:hidden;letter-spacing:.1em}
+.mono,.tl .live,.bar .row.cap,.about{font-family:Strait,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.mbox p{font-family:Spectral,Georgia,serif;font-style:normal;font-weight:300;letter-spacing:.01em;font-size:15px;line-height:1.55}
 button{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -33,7 +34,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
 #hud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 #hud line,#hud polyline{stroke:var(--ink);stroke-width:1;fill:none;opacity:.55}
-#hud text{font:11px "Share Tech Mono",monospace;fill:var(--ink);letter-spacing:.08em}
+#hud text{font:11px Strait,system-ui,sans-serif;fill:var(--ink);letter-spacing:.08em}
 #hud .big text{font-size:12px}
 #hud g:not(.big) text{font-size:9.5px;letter-spacing:.02em;font-weight:600}
 #hud .p0 text{fill:var(--fed)}#hud .p1 text{fill:var(--nad)}
@@ -63,9 +64,10 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .head .sub{margin:8px 0 0;color:#a9bab2;font-size:15px;letter-spacing:.07em;word-spacing:.12em}
 .br{color:var(--dim);font-style:normal;font-weight:300;margin:0 .3em}
 .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
-.score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em);gap:3px 6px;font-size:13px;width:max-content}
+.score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em) 3.4em;gap:3px 6px;font-size:13px;width:max-content}
 .score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
+.score .pt{color:var(--wim);border-left:1px solid var(--line);padding-left:10px;margin-left:6px;text-align:left}
 .read{position:fixed;right:clamp(16px,3vw,38px);top:150px;display:grid;grid-template-columns:auto 176px;align-items:center;column-gap:16px;pointer-events:none;z-index:2}
 .read .num{width:4.36em;text-align:right}
 .read .cap{white-space:nowrap;max-width:none!important}
@@ -106,7 +108,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #boot .sub .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
 #boot #bootLogo{display:block;margin:0 auto clamp(18px,2.4vw,30px);height:clamp(56px,7vw,96px);width:auto;opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25));animation:bLogo 1.6s cubic-bezier(.4,0,.2,1) .35s forwards}
 @keyframes bLogo{0%{opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25))}40%{opacity:.9;filter:blur(1px) drop-shadow(0 0 18px rgba(220,233,227,.25))}55%{filter:blur(4px) drop-shadow(0 0 18px rgba(220,233,227,.25))}100%{opacity:.92;filter:blur(0) drop-shadow(0 0 14px rgba(220,233,227,.2))}}
-#boot .data{position:absolute;left:26px;right:26px;font:11px/1 "Share Tech Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;opacity:0;animation:bFade .5s ease 1.6s forwards}
+#boot .data{position:absolute;left:26px;right:26px;font:11px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;opacity:0;animation:bFade .5s ease 1.6s forwards}
 #boot .data.top{top:3px}#boot .data.bot{bottom:3px}
 #boot .data b{color:var(--ink);font-weight:400}
 #boot .c{position:absolute;width:16px;height:16px;border:0 solid rgba(220,233,227,.55);opacity:0;animation:bCorner .7s cubic-bezier(.6,0,.2,1) .7s forwards}
@@ -121,7 +123,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #boot .enter{position:absolute;left:50%;bottom:clamp(40px,9vh,96px);transform:translateX(-50%);height:44px;padding:0 26px;border:1px solid var(--line);border-radius:3px;background:rgba(5,10,8,.4);color:var(--ink);font:13px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;opacity:0;overflow:hidden;animation:bFade .6s ease 1.8s forwards;transition:border-color .2s,color .2s}
 #boot .enter:hover{border-color:rgba(220,233,227,.5)}
 #boot .enter::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 4.2s linear 1.8s forwards}
-#boot .enter .k{color:var(--dim);margin-left:12px;font-family:"Share Tech Mono",monospace;letter-spacing:.1em}
+#boot .enter .k{color:var(--dim);margin-left:12px;font-family:Strait,system-ui,sans-serif;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){#boot *,#boot{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.3s!important}#boot.open .half{transform:none!important}#boot.open{opacity:0;transition:opacity .4s}}
 </style>
 <div id="boot" aria-label="Federer versus Nadal, Wimbledon semifinal, 12 July 2019" role="img">
@@ -154,18 +156,45 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @keyframes hudPing{0%{--k:16px;--hc:#c9b3ff}35%{--k:3px;--hc:#8a5ce0}100%{--k:5px;--hc:rgba(220,233,227,.7)}}
 .hud-scan{position:fixed;pointer-events:none;z-index:30;border:1px solid rgba(138,92,224,.0);overflow:hidden}
 .hud-scan::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#c9b3ff,transparent);box-shadow:0 0 8px #8a5ce0;animation:hudScan .38s cubic-bezier(.4,0,.2,1) forwards}
-.hud-scan::after{content:attr(data-t);position:absolute;right:3px;top:2px;font:8px/1 "Share Tech Mono",monospace;letter-spacing:.12em;color:#b49cf0;opacity:0;animation:hudTag .5s ease forwards}
+.hud-scan::after{content:attr(data-t);position:absolute;right:3px;top:2px;font:8px/1 Strait,system-ui,sans-serif;letter-spacing:.12em;color:#b49cf0;opacity:0;animation:hudTag .5s ease forwards}
 @keyframes hudScan{from{transform:translateY(0);opacity:1}to{transform:translateY(var(--h));opacity:0}}
 @keyframes hudTag{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.hud-ping{animation:none}.hud-scan{display:none}}
 </style>
+
+<style>
+.legend{list-style:none;margin:18px 0 0;padding:0;display:flex;gap:16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);opacity:0;transform:translateY(4px);transition:opacity .8s ease,transform .8s ease}
+.legend.on{opacity:1;transform:none}
+.legend li{display:flex;align-items:center;gap:7px}
+.legend .sw{width:16px;height:1px;display:inline-block;background:currentColor;box-shadow:0 0 4px currentColor}
+.legend .sw.fd{color:var(--fed)}.legend .sw.nd{color:var(--nad)}.legend .sw.er{color:#ff5a52}
+.legend .rg{width:9px;height:9px;border:1px solid var(--ink);border-radius:50%;display:inline-block;opacity:.8}
+body.art .legend .rg,body.art .legend li:has(.rg){display:none}
+.flab{position:fixed;left:0;top:0;z-index:2;pointer-events:none;transform:translate(-50%,-100%);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);white-space:nowrap;opacity:0;transition:opacity .35s;padding-bottom:16px}
+.flab::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:12px;background:linear-gradient(var(--wim),transparent)}
+.flab b{color:var(--wim);font-weight:400}
+.flab.on{opacity:1}
+canvas.hov{cursor:pointer}
+@media(max-width:700px){.read,.legend,#artCap,.flab{display:none!important}
+  .mode{left:12px;right:12px;top:12px}.mode button{flex:1;padding:0 6px;font-size:12px;letter-spacing:.08em}
+  .head{top:68px;left:12px}
+  #artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0}#artBar .chip{height:48px;font-size:12px;letter-spacing:.08em;padding:0 4px}
+  #artBar .chip .node,#artBar .chip .plogo{display:none}
+  .tl .live{grid-template-columns:auto auto!important}.tl .live .c{overflow:visible!important}
+  #top{grid-template-columns:repeat(10,minmax(0,1fr))}#top .rlab{display:none}
+  #jump{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto 42px 42px}#jump #auto{grid-row:3;grid-column:1/-1;height:42px;border-right:0;border-top:1px solid var(--line)}#jump .jlab{grid-column:1/-1}#jump .jlab .sub2{display:none}#jump [data-j]{padding:0 6px;font-size:11px}
+}
+</style>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
-  <div class="score" aria-label="Final score">
-    <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span>
-    <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span>
+  <div class="score" aria-label="Score">
+    <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span><span id="gp0" class="pt"></span>
+    <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span><span id="gp1" class="pt"></span>
   </div>
+  <ul class="legend" id="legend" aria-label="Key">
+    <li><i class="sw fd"></i>Federer</li><li><i class="sw nd"></i>Nadal</li><li><i class="sw er"></i>Error</li><li><i class="rg"></i>Bounce</li>
+  </ul>
 </header>
 
 
@@ -173,6 +202,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
     <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
     <div class="cap" id="rCap">Shots across<span class="lab"><b>243</b> points</span></div>
   </div>
+<div class="flab" id="flab" aria-live="polite"></div>
 <nav class="mode" aria-label="View">
   <button id="mArt" aria-pressed="true">The match</button>
   <button id="mPt" aria-pressed="false">Top 10 rallies</button>
@@ -190,9 +220,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
 #top{grid-template-columns:minmax(0,1.5fr) repeat(10,minmax(0,1fr))}
-#jump{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr));grid-template-rows:24px 42px;grid-auto-flow:row}
+#jump{grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));grid-template-rows:24px 42px;grid-auto-flow:row}
 #jump #auto{grid-row:1/3;grid-column:1;height:66px;border-right:1px solid var(--line)}
-#jump .jlab{grid-row:1;grid-column:3/-1;display:flex;align-items:baseline;gap:12px;padding:8px 16px 0;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+#jump .jlab{grid-row:1;grid-column:2/-1;display:flex;align-items:baseline;gap:12px;padding:8px 16px 0;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
 #jump .jlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;color:#a9bab2}
 #jump [data-j]{grid-row:2;height:42px;justify-content:flex-start;text-align:left;padding:0 16px}
 #jump .mp{grid-row:1/3;grid-column:2;height:66px;border-right:1px solid var(--line);justify-content:center;text-align:center;padding:0}
@@ -214,11 +244,11 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .tl .ib,.tl .pp{width:40px;height:44px;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
 .tl .ib:hover,.tl .pp:hover{color:var(--ink)}
 .tl .pp{color:var(--ink)}
-.tl .live{flex:none;display:grid;grid-template-columns:7ch 7ch 5ch 8ch;column-gap:14px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl .live{flex:none;display:grid;grid-template-columns:5ch 3.2ch 4.6ch;column-gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tl .live .c{text-align:left;overflow:hidden}
-.tl .live .c3,.tl .live .c4{color:var(--ink)}
+.tl .live .c1{text-align:right}.tl .live .c2{color:var(--ink);text-align:right}
 .tl .live.final .c1{color:var(--wim)}
-@media(max-width:700px){.tl .live{grid-template-columns:6ch 5ch 7ch;column-gap:8px}.tl .live .c1{display:none}}
+@media(max-width:700px){.tl .live .c1{display:none}}
 /* the slider: a hairline with a softly glowing dot */
 .bar input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%}
 .bar input[type=range]:focus{outline:none}
@@ -256,14 +286,14 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .mbox p{margin:0}.mbox a{color:var(--ink)}
 .mbox .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:24px;line-height:1;cursor:pointer}
 .mbox .x:hover{color:var(--ink)}
-@media(max-width:700px){.about{top:12px;bottom:auto;left:12px;right:auto;transform:none}.read{left:clamp(16px,3vw,38px);right:auto}}
+@media(max-width:700px){.about{top:auto;bottom:0;right:16px;left:auto;transform:none}.bar{bottom:30px!important}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
   <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
   <div class="tl">
     <button class="pp" id="pp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
     <input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline">
-    <span class="live" id="live" aria-live="off"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span></span>
+    <span class="live" id="live" aria-live="off"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span></span>
   </div>
   <div class="grp" role="group" aria-label="Player">
     <button class="chip" data-p="both" aria-pressed="true">Both</button>
@@ -306,7 +336,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .pop .gl{font-size:11px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .pop .gl .ball{width:14px;height:14px;margin-right:6px;filter:drop-shadow(0 0 3px currentColor)}.pop .gl .ball svg{width:14px;height:14px}
 .pop .pts{display:flex;flex-wrap:wrap;gap:4px}
-.pop .pt{min-width:44px;height:30px;padding:0 6px;border:1px solid rgba(220,233,227,.12);background:none;color:var(--dim);cursor:pointer;font:12px/1 "Share Tech Mono",ui-monospace,monospace;letter-spacing:.02em;position:relative}
+.pop .pt{min-width:44px;height:30px;padding:0 6px;border:1px solid rgba(220,233,227,.12);background:none;color:var(--dim);cursor:pointer;font:12px/1 Strait,system-ui,sans-serif;letter-spacing:.02em;position:relative}
 .pop .pt:hover{color:var(--ink);border-color:rgba(220,233,227,.4)}
 .pop .pt::after{content:"";position:absolute;left:4px;right:4px;bottom:3px;height:1px;background:var(--c)}
 .pop .pt[aria-current=true]{color:var(--ink);border-color:var(--wim);box-shadow:inset 0 -2px 0 var(--wim)}
@@ -320,7 +350,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
     <button class="ib" id="replay" aria-label="Replay" title="Replay"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.07" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M14.4 2.6v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ib" id="next" aria-label="Next rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <input type="range" id="slider" min="0" max="1000" value="0" aria-label="Rally progress">
-    <span class="live" id="pLive"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span></span>
+    <span class="live" id="pLive"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span></span>
   </div>
   <div class="row chips" id="top" role="group" aria-label="Ten longest rallies"></div>
   <div class="row chips" id="jump" role="group" aria-label="Every point" hidden></div>
@@ -479,7 +509,7 @@ for(let i=1;i<=7;i++){const y=-TH-0.32*i, sx=AW/2*(1-0.04*i), sz=AL/2*(1-0.04*i)
 // ---------- court measurements (regulation dimensions), as drafting-style dimension lines ----------
 function dimLabel(txt,x,y,z,rotZ,upright){
   const c=document.createElement('canvas');c.width=512;c.height=80;const g=c.getContext('2d');
-  g.font='50px "Share Tech Mono", monospace';g.letterSpacing='7px';g.textAlign='center';g.textBaseline='middle';
+  g.font='50px Strait, sans-serif';g.letterSpacing='7px';g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='#e4f4ec';g.fillText(txt,256,42);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
   const w=3.4, m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*80/512),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));
@@ -499,7 +529,7 @@ function dim(x1,z1,x2,z2,txt,side){
 
 function floorText(txt,w,h,x,z,rot,size=0.9){
   const c=document.createElement('canvas');c.width=1024;c.height=96;const g=c.getContext('2d');
-  g.font='52px "Share Tech Mono", monospace';g.fillStyle='rgba(200,236,218,.85)';g.textBaseline='middle';
+  g.font='52px Strait, sans-serif';g.fillStyle='rgba(200,236,218,.85)';g.textBaseline='middle';
   g.letterSpacing='10px';g.fillText(txt,6,48);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*96/1024),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:size,blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -735,7 +765,7 @@ function build(){
     if(isFault(s))return;
     const pts=pathPts(s,p.shots[si+1]), g=new THREE.BufferGeometry().setFromPoints(pts);
     const ln=new THREE.Line(g,baseMat[s.p]);
-    ln.userData={p:s.p,set:p.set,pi,n:pts.length,pts};
+    ln.userData={p:s.p,set:p.set,pi,si,n:pts.length,pts};
     shotGroup.add(ln); lines.push(ln);
   }));
 }
@@ -781,6 +811,7 @@ let vis=[];   // visible lines in match order
 const FINAL=[[7,1,6,6],[6,6,3,4]], TBS=[[7],[3]];
 function setScoreboard(p){
   // p: the point being drawn, or null for the final score
+  {const q=p?scoreParts(p).pts.replace('TB ','').split('–'):['',''];$('gp0').textContent=q[0]||'';$('gp1').textContent=q[1]||''}
   for(let pl=0;pl<2;pl++)for(let st=1;st<=4;st++){
     const el=$(`g${pl}${st}`); let v='', cls='l';
     if(!p||st<p.set){v=String(FINAL[pl][st-1]);cls=FINAL[pl][st-1]>FINAL[1-pl][st-1]?'w':'l';el.innerHTML=st===1?`${v}<sup>${TBS[pl][0]}</sup>`:v;el.className=cls;continue}
@@ -791,17 +822,18 @@ function setScoreboard(p){
 function setTlPlaying(v){tl.playing=v;$('pp').setAttribute('aria-label',v?'Pause':'Play');
   $('ppI').innerHTML=v?'<rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/>':'<path d="M6 4 16 10 6 16Z" fill="currentColor"/>'}
 function renderTl(){
-  const n=vis.length; if(!n){setLive($('live'),'','','','');return}
+  const n=vis.length; if(!n){setLive($('live'),'','','');return}
   const W=Math.max(1,n*0.03), pos=tl.t*(n+W);
   for(let j=0;j<n;j++){const l=vis[j],k=Math.min(1,Math.max(0,(pos-j)/W));l.geometry.setDrawRange(0,Math.floor(k*l.userData.n))}
   const drawn=Math.min(n,Math.max(0,Math.floor(pos))), li=Math.min(n-1,Math.max(0,drawn-1)), p=points[vis[li].userData.pi];
   setRange($('tl'),tl.t);
   setCount(drawn);
   $('live').classList.toggle('final',tl.t>=1);
-  if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap;$('aI').textContent='';$('aT').textContent=`Every shot${fP==='both'?'':' by '+NAMES[+fP]}${fS?' in set '+fS:' of the match'} · ${n.toLocaleString()} shots`}
+  if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final',String(points.length),'/ '+points.length);$('rCap').innerHTML=filterCap;$('aI').textContent='';$('aT').textContent=`Every shot${fP==='both'?'':' by '+NAMES[+fP]}${fS?' in set '+fS:' of the match'} · ${n.toLocaleString()} shots`}
   else{const pp=points[vis[li].userData.pi];$('aI').textContent=pad(vis[li].userData.pi+1);$('aT').textContent=`Drawing point ${vis[li].userData.pi+1} · ${NAMES[pp.srv]} serving · point to ${NAMES[pp.win]}`;
-    setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far<span class="lab">Point <b>${vis[li].userData.pi+1}</b> of ${points.length}</span>`}
+    setScoreboard(p);setLive($('live'),'Pt',String(vis[li].userData.pi+1),'/ '+points.length);$('rCap').innerHTML=`Shots so far<span class="lab">of <b>${n.toLocaleString()}</b>${fP==='both'&&!fS?'':' in view'}</span>`}
   setEnds(fedEndOf(p));
+  if(typeof hov!=='undefined'&&hov.line){const l=hov.line,sh=points[l.userData.pi].shots[l.userData.si];$('aI').textContent=pad(l.userData.pi+1);$('aT').textContent=`${sh.l} · click to open point ${l.userData.pi+1}`}
 }
 // the finish: the court glows softly for a moment when the whole match has drawn in
 const burst=(()=>{
@@ -908,7 +940,7 @@ function renderChips(){
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
   requestAnimationFrame(alignRallyLabel);
   const sets=[1,2,3,4].map(st=>`<button class="chip" data-set="${st}" data-j="${points.findIndex(p=>p.set===st)}" aria-haspopup="dialog">Set ${pad(st)}</button>`).join('');
-  $('jump').innerHTML=`<button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button><button class="chip mp" data-j="${points.length-1}">Match point</button><div class="jlab"><span>Single points</span><span class="sub2">Review any point by hovering over a set</span></div>${sets}`;
+  $('jump').innerHTML=`<button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button><div class="jlab"><span>Single points</span><span class="sub2">Review any point by hovering over a set</span></div>${sets}<button class="chip" data-j="${points.length-1}">Match point</button>`;
   $('jump').querySelectorAll('[data-j]').forEach(b=>b.onclick=e=>{
     if(b.dataset.set&&e.pointerType&&e.pointerType!=='mouse'&&!(pop.open===b)){openSetPop(b);return}   // touch: first tap opens the picker
     closeSetPop(); showPoint(+b.dataset.j)});
@@ -943,6 +975,21 @@ $('setPop').addEventListener('pointerenter',()=>clearTimeout(pop.t));
 $('setPop').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')schedClose()});
 addEventListener('pointerdown',e=>{if(pop.open&&!$('setPop').contains(e.target)&&!pop.open.contains(e.target))closeSetPop()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pop.open){const b=pop.open;closeSetPop();b.focus()}});
+// keyboard: ArrowUp on a set opens its points; arrows move between them; Enter opens one
+addEventListener('keydown',e=>{
+  const setB=e.target.closest&&e.target.closest('#jump [data-set]');
+  if(setB&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();e.stopImmediatePropagation();openSetPop(setB);const f=$('setPop').querySelector('.pt[aria-current=true]')||$('setPop').querySelector('.pt');f&&f.focus();return}
+  if(!pop.open||!$('setPop').contains(e.target))return;
+  const all=[...$('setPop').querySelectorAll('.pt')], i=all.indexOf(e.target);
+  if(e.code==='Space'){e.stopImmediatePropagation();return}
+  if(i<0)return;
+  let j=null;
+  if(e.key==='ArrowRight')j=i+1; else if(e.key==='ArrowLeft')j=i-1;
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const row=e.target.closest('.gm'),rows=[...$('setPop').querySelectorAll('.gm')],ri=rows.indexOf(row)+(e.key==='ArrowDown'?1:-1);
+    if(rows[ri]){const pts=[...rows[ri].querySelectorAll('.pt')],ci=[...row.querySelectorAll('.pt')].indexOf(e.target);pts[Math.min(ci,pts.length-1)].focus()}}
+  if(j!==null&&all[j])all[j].focus();
+  if(/Arrow/.test(e.key)){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 function markTop(){const r=top10.indexOf(cur);$('top').querySelectorAll('[data-r]').forEach((b,i)=>b.setAttribute('aria-current',i===r))}
 function stepPoint(d){
   if(topView){const r=top10.indexOf(cur), nr=r<0?0:Math.max(0,Math.min(9,r+d)); showPoint(top10[nr])}
@@ -956,10 +1003,10 @@ function setTopView(v){
 }
 function readout(p){
   const r=top10.indexOf(cur);$('rNum').innerHTML=[...pad(rallyLen(p))].map(ch=>`<span class="d">${ch}</span>`).join('');
-  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally`:`Point ${cur+1} of ${points.length}`)+`<span class="lab">Point to <b>${esc(NAMES[p.win])}</b></span>`;
+  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally`:`Shots in this rally`)+`<span class="lab">Point to <b>${esc(NAMES[p.win])}</b></span>`;
 }
 function scoreParts(p){let [a,b]=p.pts.split('-'); if(p.srv===1)[a,b]=[b,a]; return {set:`Set ${pad(p.set)}`,games:`${p.games[0]}–${p.games[1]}`,pts:`${p.tb?'TB ':''}${a}–${b}`}}
-function setLive(el,c1,c2,c3,c4){const k=el.children;k[0].textContent=c1;k[1].textContent=c2;k[2].textContent=c3;k[3].textContent=c4}
+function setLive(el,c1,c2,c3){const k=el.children;k[0].textContent=c1;k[1].textContent=c2;k[2].textContent=c3}
 const ICON_PAUSE='<rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/>', ICON_PLAY='<path d="M6 4 16 10 6 16Z" fill="currentColor"/>';
 function setRallyIcon(){const on=play&&!play.paused;$('rppI').innerHTML=on?ICON_PAUSE:ICON_PLAY;$('rpp').setAttribute('aria-label',on?'Pause':'Play')}
 function toggleRally(){
@@ -978,7 +1025,7 @@ function showPoint(i,animate=true){
   cur=Math.max(0,Math.min(points.length-1,i));
   updateBase();
   const p=points[cur], sc=scoreText(p);
-  { const q=scoreParts(p); setLive($('pLive'),`Pt ${cur+1}`,q.set,q.games,q.pts); }
+  setLive($('pLive'),'Pt',String(cur+1),'/ '+points.length); setScoreboard(p);
   readout(p); markTop(); setEnds(fedEndOf(p));
   { // marks start where each player first strikes the ball in this point (or, shown still, where he last struck it)
     const order=animate&&!reduce?p.shots:[...p.shots].reverse();
@@ -1094,7 +1141,7 @@ function setMode(m){requestAnimationFrame(()=>requestAnimationFrame(alignRallyLa
   if(m==='art')baseMat.forEach(mt=>mt.opacity=.062);
   // the court turns slowly in every view: a touch quicker over the whole match, gentler while a rally plays
   controls.autoRotate=!reduce; controls.autoRotateSpeed=m==='art'?0.35:0.22;
-  if(m==='pt'){setTlPlaying(false);setScoreboard(null);showPoint(topView&&!top10.includes(cur)?top10[0]:cur)}
+  if(m==='pt'){setTlPlaying(false);showPoint(topView&&!top10.includes(cur)?top10[0]:cur)}
   else{setAuto(false);if(hl){shotGroup.remove(hl);hl=null}hlMarks=[];clearCallouts();ball.visible=false;tail.visible=false;applyFilter();vis=lines.filter(l=>l.visible);renderTl()}
   resize();
 }
@@ -1102,10 +1149,59 @@ $('mArt').onclick=()=>setMode('art');
 $('mPt').onclick=()=>{if(mode!=='pt'){topView=true;$('top').hidden=false;$('jump').hidden=true;setMode('pt')}else setTopView(true)};
 $('mAll').onclick=()=>{if(mode==='pt'&&!topView)return; if(mode!=='pt')setMode('pt'); setTopView(false)};
 
+// ---------- explore the artwork: hover a trail to read it, click to open that point; rotation rests while you work ----------
+const rot={t:0};
+function holdRotate(ms=4000){controls.autoRotate=false;clearTimeout(rot.t);rot.t=setTimeout(()=>{controls.autoRotate=!reduce},ms)}
+controls.addEventListener('start',()=>holdRotate(1e9));
+controls.addEventListener('end',()=>holdRotate(4000));
+$('tl').addEventListener('pointerdown',()=>holdRotate(1e9));$('tl').addEventListener('pointerup',()=>holdRotate(4000));
+$('slider').addEventListener('pointerdown',()=>holdRotate(1e9));$('slider').addEventListener('pointerup',()=>holdRotate(4000));
+const hov={x:-1,y:-1,inside:false,line:null,dirty:false,down:null,drag:false,mesh:null};
+const hovMat=[0,1].map(i=>new LineMaterial({color:COL[i],linewidth:2.4,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));
+const cv=renderer.domElement;
+cv.addEventListener('pointermove',e=>{hov.x=e.clientX;hov.y=e.clientY;hov.inside=true;hov.dirty=true;if(hov.down&&Math.hypot(e.clientX-hov.down[0],e.clientY-hov.down[1])>4)hov.drag=true});
+cv.addEventListener('pointerleave',()=>{hov.inside=false;hov.dirty=true});
+cv.addEventListener('pointerdown',e=>{hov.down=[e.clientX,e.clientY];hov.drag=false});
+cv.addEventListener('pointerup',e=>{const was=hov.down;hov.down=null;if(!was||hov.drag||e.pointerType!=='mouse'&&!hov.line)return;
+  if(hov.line&&mode==='art'){const pi=hov.line.userData.pi;setHover(null);topView=false;$('top').hidden=true;$('jump').hidden=false;setMode('pt');setTopView(false);showPoint(pi)}});
+const _v=new THREE.Vector3();
+function setHover(l){
+  if(l===hov.line)return; hov.line=l;
+  if(hov.mesh){shotGroup.remove(hov.mesh);hov.mesh.geometry.dispose();hov.mesh=null}
+  cv.classList.toggle('hov',!!l);
+  if(!l){renderTl();return}
+  const g=new LineGeometry();g.setPositions(l.userData.pts.flatMap(v=>[v.x,v.y,v.z]));
+  const err=isErr(points[l.userData.pi].shots[l.userData.si]);
+  const m=new Line2(g,err?errHov:hovMat[l.userData.p]);m.computeLineDistances();hov.mesh=m;shotGroup.add(m);
+  const p=points[l.userData.pi], sh=p.shots[l.userData.si];
+  $('aI').textContent=pad(l.userData.pi+1);$('aT').textContent=`${sh.l} · click to open point ${l.userData.pi+1}`;
+  holdRotate(4000);
+}
+const errHov=new LineMaterial({color:0xff5a52,linewidth:2.4,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false});
+function tickHover(){
+  if(mode!=='art'||!hov.inside||hov.down||!vis.length){if(hov.line)setHover(null);return}
+  if(!hov.dirty&&!controls.autoRotate&&!tl.playing)return; hov.dirty=false;
+  const r=cv.getBoundingClientRect(), mx=hov.x-r.left, my=hov.y-r.top; let best=null, bd=81;
+  for(const l of vis){const dr=l.geometry.drawRange.count;if(!dr)continue;
+    const P=l.userData.pts, step=Math.max(1,Math.floor(P.length/14));
+    for(let k=0;k<Math.min(P.length,dr);k+=step){_v.copy(P[k]).project(camera);if(_v.z>1)continue;
+      const dx=(_v.x+1)/2*r.width-mx, dy=(1-_v.y)/2*r.height-my, d=dx*dx+dy*dy; if(d<bd){bd=d;best=l}}}
+  setHover(best);
+}
+// filter tag floating above the court while a filter is on
+const flabV=new THREE.Vector3(0,7.5,0);
+function tickFlab(){
+  const el=$('flab'), on=mode==='art'&&(fP!=='both'||fS>0);
+  el.classList.toggle('on',on); if(!on)return;
+  const txt=`${fP==='both'?'Both players':NAMES[+fP]} <b>·</b> ${fS?'Set '+pad(fS):'All sets'} <b>·</b> ${vis.length.toLocaleString()} shots`;
+  if(el.innerHTML!==txt)el.innerHTML=txt;
+  _v.copy(flabV).project(camera); const r=cv.getBoundingClientRect();
+  el.style.left=(r.left+(_v.x+1)/2*r.width)+'px'; el.style.top=(r.top+(1-_v.y)/2*r.height)+'px';
+}
 // ---------- loop ----------
 function resize(){
   const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight; renderer.setSize(w,h); composer.setSize(w,h); bloom.resolution.set(w,h);
-  camera.aspect=w/h; [...trailMat,errTrailMat,...tailMats,knock,rimMat,rimMat2,...holo].forEach(m=>m.resolution.set(w,h));
+  camera.aspect=w/h; [...trailMat,errTrailMat,...tailMats,knock,rimMat,rimMat2,...holo,...(typeof hovMat!=='undefined'?[...hovMat,errHov]:[])].forEach(m=>m.resolution.set(w,h));
   caPass.uniforms.aspect.value=w/h;
   camera.fov=innerWidth/innerHeight<0.8?(mode==='pt'?62:66):38; camera.updateProjectionMatrix();
 }
@@ -1115,7 +1211,7 @@ let lastNow=0;
 function loop(now){
   const dt=Math.min(0.1,(now-lastNow)/1000||0); lastNow=now;
   mistU.t.value=reduce?0:now/1000; mistU.focus.value=camera.position.distanceTo(controls.target); glassU.t.value=reduce?0:now/1000; tickPlayers(reduce?1:dt);
-  tickIntro(now);burst.tick(now);tickPoint(now);tickMarks(now);controls.update();composer.render();tickHud();
+  tickIntro(now);burst.tick(now);tickPoint(now);tickMarks(now);tickHover();controls.update();composer.render();tickHud();tickFlab();
   requestAnimationFrame(loop);
 }
 
@@ -1156,7 +1252,7 @@ addEventListener('pointerdown',e=>{
 // opening HUD layer: holds until the data is in and the title has played, then splits open from the centre
 {
   const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
-  const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
+  const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');setTimeout(()=>$('legend').classList.add('on'),2600);setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
   window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:6000)-(performance.now()-t0)))};
   boot.addEventListener('click',()=>{if(ready)open()});
   $('bootGo').addEventListener('click',e=>{e.stopPropagation();ready=true;open()});
