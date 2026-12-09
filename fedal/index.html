@@ -85,6 +85,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 <nav class="mode" aria-label="View">
   <button id="mArt" aria-pressed="true">The match</button>
   <button id="mPt" aria-pressed="false">Top 10 rallies</button>
+  <button id="mAll" aria-pressed="false">Every point</button>
 </nav>
 
 <style>
@@ -96,8 +97,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #artBar .grp{border-top:1px solid var(--line)}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
-#top{grid-template-columns:repeat(10,minmax(0,1fr)) minmax(0,1.9fr)}
-#top #cta{border-left:1px solid var(--line);white-space:nowrap;height:58px}
+#top{grid-template-columns:repeat(10,minmax(0,1fr))}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
@@ -134,7 +134,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .plogo{height:20px;width:auto;max-width:34px;object-fit:contain;margin-right:10px;flex:none}
 .sep{display:none}
 @media(max-width:1100px){#artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:700px){#top{grid-template-columns:repeat(6,1fr)}#top #cta{grid-column:span 2}.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
+@media(max-width:700px){#top{grid-template-columns:repeat(5,1fr)}.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
 .about{position:fixed;left:clamp(16px,3vw,38px);bottom:clamp(14px,3vw,30px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
@@ -730,12 +730,10 @@ function renderChips(){
   if(!top10.length)return;
   $('top').innerHTML=top10.map((pi,r)=>{const p=points[pi];
     return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="l1"><span class="n">${rallyLen(p)}</span><span class="u">shots</span></span><span class="l2"><span class="r">No.${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
-    +`<button class="chip" id="cta">Every point →</button>`;
+    ;
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
-  $('cta').onclick=()=>setTopView(false);
   const sets=[1,2,3,4].map(st=>`<button class="chip" data-j="${points.findIndex(p=>p.set===st)}">Set ${pad(st)}</button>`).join('');
-  $('jump').innerHTML=`<button class="chip" id="back">← Top 10</button>${sets}<button class="chip" data-j="${points.length-1}">Match point</button><button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button>`;
-  $('back').onclick=()=>setTopView(true);
+  $('jump').innerHTML=`${sets}<button class="chip" data-j="${points.length-1}">Match point</button><button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button>`;
   $('jump').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
   $('auto').onclick=()=>setAuto(!auto);
   markTop();
@@ -745,8 +743,9 @@ function stepPoint(d){
   if(topView){const r=top10.indexOf(cur), nr=r<0?0:Math.max(0,Math.min(9,r+d)); showPoint(top10[nr])}
   else showPoint(cur+d);
 }
+function navState(){$('mArt').setAttribute('aria-pressed',mode==='art');$('mPt').setAttribute('aria-pressed',mode==='pt'&&topView);$('mAll').setAttribute('aria-pressed',mode==='pt'&&!topView)}
 function setTopView(v){
-  topView=v; $('top').hidden=!v; $('jump').hidden=v; setAuto(false);
+  topView=v; navState(); $('top').hidden=!v; $('jump').hidden=v; setAuto(false);
   $('prev').setAttribute('aria-label',v?'Previous rally':'Previous point'); $('next').setAttribute('aria-label',v?'Next rally':'Next point');
   showPoint(v?(top10.includes(cur)?cur:top10[0]):cur);
 }
@@ -879,7 +878,7 @@ addEventListener('keydown',e=>{
 
 function setMode(m){
   mode=m; document.body.className=m;
-  $('mArt').setAttribute('aria-pressed',m==='art'); $('mPt').setAttribute('aria-pressed',m==='pt');
+  navState();
   $('artBar').style.display=m==='art'?'':'none';
   $('ptBar').style.display=m==='pt'?'':'none';
   if(m==='art')baseMat.forEach(mt=>mt.opacity=.062);
@@ -889,7 +888,8 @@ function setMode(m){
   resize();
 }
 $('mArt').onclick=()=>setMode('art');
-$('mPt').onclick=()=>setMode('pt');
+$('mPt').onclick=()=>{if(mode!=='pt'){topView=true;$('top').hidden=false;$('jump').hidden=true;setMode('pt')}else setTopView(true)};
+$('mAll').onclick=()=>{if(mode!=='pt'){topView=false;$('top').hidden=true;$('jump').hidden=false;setMode('pt')}else setTopView(false)};
 
 // ---------- loop ----------
 function resize(){
