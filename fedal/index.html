@@ -142,18 +142,16 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </div>
 
 <style>
-@property --k{syntax:'<length>';inherits:false;initial-value:0px}
-@property --hc{syntax:'<color>';inherits:false;initial-value:rgba(220,233,227,.7)}
-.mode button,.chip,.ib,.pop .pt,.pop .go,.about,#boot .enter{--k:0px;--hc:rgba(220,233,227,.7);--o:4px;
-  background-image:linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc))!important;
-  background-repeat:no-repeat!important;
-  background-position:left var(--o) top var(--o),left var(--o) top var(--o),right var(--o) top var(--o),right var(--o) top var(--o),left var(--o) bottom var(--o),left var(--o) bottom var(--o),right var(--o) bottom var(--o),right var(--o) bottom var(--o)!important;
-  background-size:var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k)!important;
-  transition:--k .16s cubic-bezier(.3,0,.2,1),--hc .3s,color .2s,border-color .2s}
-.about{--o:0px}
-.mode button:hover,.chip:hover,.ib:hover,.pop .pt:hover,.pop .go:hover,.about:hover,#boot .enter:hover{--k:5px}
-.hud-ping{animation:hudPing .42s cubic-bezier(.2,0,.2,1)}
-@keyframes hudPing{0%{--k:16px;--hc:#c9b3ff}35%{--k:3px;--hc:#8a5ce0}100%{--k:5px;--hc:rgba(220,233,227,.7)}}
+@property --hv{syntax:'<number>';inherits:false;initial-value:0}
+@property --hp{syntax:'<number>';inherits:false;initial-value:0}
+.mode button,.chip,.ib,.pop .pt,.pop .go,#boot .enter{--hv:0;--hp:0;
+  background-image:radial-gradient(120% 140% at 50% 100%,rgba(138,92,224,calc(var(--hp)*.28)),transparent 70%),linear-gradient(rgba(220,233,227,calc(var(--hv)*.06)),rgba(220,233,227,calc(var(--hv)*.06)))!important;
+  background-repeat:no-repeat!important;background-size:100% 100%!important;
+  transition:--hv .25s ease,color .2s,border-color .2s}
+.mode button:hover,.chip:hover,.ib:hover,.pop .pt:hover,.pop .go:hover,#boot .enter:hover{--hv:1}
+.about:hover{color:var(--ink)}
+.hud-ping{animation:hudPing .6s ease-out}
+@keyframes hudPing{0%{--hp:1}100%{--hp:0}}
 .hud-scan{position:fixed;pointer-events:none;z-index:30;border:1px solid rgba(138,92,224,.0);overflow:hidden}
 .hud-scan::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#c9b3ff,transparent);box-shadow:0 0 8px #8a5ce0;animation:hudScan .38s cubic-bezier(.4,0,.2,1) forwards}
 .hud-scan::after{content:attr(data-t);position:absolute;right:3px;top:2px;font:8px/1 Strait,system-ui,sans-serif;letter-spacing:.12em;color:#b49cf0;opacity:0;animation:hudTag .5s ease forwards}
@@ -1243,7 +1241,7 @@ fetch('points.json').then(r=>r.json()).then(d=>{
 // tiny HUD flourish on press: corners snap in purple, a scan line sweeps the control
 addEventListener('pointerdown',e=>{
   const b=e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,.about,#boot .enter');if(!b||reduce)return;
-  b.classList.remove('hud-ping');void b.offsetWidth;b.classList.add('hud-ping');setTimeout(()=>b.classList.remove('hud-ping'),450);
+  b.classList.remove('hud-ping');void b.offsetWidth;b.classList.add('hud-ping');setTimeout(()=>b.classList.remove('hud-ping'),650);
   const r=b.getBoundingClientRect(),d=document.createElement('div');d.className='hud-scan';
   d.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--h:${r.height}px`;
   d.dataset.t=String(Math.round(r.left)).padStart(4,'0')+'.'+String(Math.round(r.top)).padStart(3,'0');
