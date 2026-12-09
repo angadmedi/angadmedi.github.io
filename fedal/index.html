@@ -182,7 +182,7 @@ body.art .legend .rg,body.art .legend li:has(.rg){display:none}
 .flab b{color:var(--wim);font-weight:400}
 .flab.on{opacity:1}
 canvas.hov{cursor:pointer}
-@media(max-width:700px){.read,.legend,#artCap,.flab{display:none!important}
+@media(max-width:700px){.read,.legend,#artCap .i,#artCap .t,.flab{display:none!important}
   .mode{left:12px;right:12px;top:12px}.mode button{flex:1;padding:0 6px;font-size:12px;letter-spacing:.08em}
   .head{top:68px;left:12px}
   #artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0}#artBar .chip{height:48px;font-size:12px;letter-spacing:.08em;padding:0 4px}
@@ -285,7 +285,9 @@ canvas.hov{cursor:pointer}
 @media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
 #foot{position:fixed;right:calc(50% - min(540px, 50vw - 32px) + 17px);bottom:7px;z-index:3;display:flex;gap:22px;align-items:center}
 #foot .about{position:static;display:inline-flex;align-items:center;gap:7px}
-#foot .spk{width:14px;height:11px}
+#foot .spk,.snd .spk{width:14px;height:11px}
+.bar .row.cap .t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bar .row.cap .snd{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:7px;padding:4px 0}
 .about{border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
@@ -299,7 +301,7 @@ canvas.hov{cursor:pointer}
 @media(max-width:700px){#foot{top:auto;bottom:0;right:16px;left:auto;transform:none}.bar{bottom:30px!important}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
-  <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
+  <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span><button class="about snd" id="sndBtn" aria-pressed="true">Sound effects on</button></div>
   <div class="tl">
     <button class="pp" id="pp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
     <input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline">
@@ -319,7 +321,7 @@ canvas.hov{cursor:pointer}
     <button class="chip" data-s="4" aria-pressed="false">04</button>
   </div>
 </div>
-<div id="foot"><button class="about" id="sndBtn" aria-pressed="true">Sound on</button><button class="about" id="aboutBtn" aria-haspopup="dialog">About the data</button></div>
+<div id="foot"><button class="about" id="aboutBtn" aria-haspopup="dialog">About the data</button></div>
 <div class="modal" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutT" hidden>
   <div class="mbox">
     <button class="x" id="aboutX" aria-label="Close">×</button>
@@ -1145,7 +1147,7 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){stepPoint(1);e.preventDefault()}
   if(e.key==='ArrowLeft'){stepPoint(-1);e.preventDefault()}});
 
-function setMode(m){requestAnimationFrame(()=>requestAnimationFrame(alignRallyLabel));
+function setMode(m){{const sb=$('sndBtn'),cap=document.querySelector((m==='pt'?'#ptBar':'#artBar')+' .row.cap');if(sb&&cap&&sb.parentNode!==cap)cap.appendChild(sb)}requestAnimationFrame(()=>requestAnimationFrame(alignRallyLabel));
   mode=m; document.body.className=m;
   navState();
   $('artBar').style.display=m==='art'?'':'none';
