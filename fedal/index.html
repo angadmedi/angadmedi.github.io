@@ -273,7 +273,9 @@ canvas.hov{cursor:pointer}
 .sep{display:none}
 @media(max-width:1100px){.bar .chip{padding:0 4px}.mode button,.chip{letter-spacing:.1em}}
 @media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
-.about{position:fixed;right:calc(50% - min(540px, 50vw - 32px) + 17px);bottom:7px;border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
+#foot{position:fixed;right:calc(50% - min(540px, 50vw - 32px) + 17px);bottom:7px;z-index:3;display:flex;gap:22px;align-items:center}
+#foot .about{position:static}
+.about{border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
 .modal[hidden]{display:none}
@@ -283,7 +285,7 @@ canvas.hov{cursor:pointer}
 .mbox p{margin:0}.mbox a{color:var(--ink)}
 .mbox .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:24px;line-height:1;cursor:pointer}
 .mbox .x:hover{color:var(--ink)}
-@media(max-width:700px){.about{top:auto;bottom:0;right:16px;left:auto;transform:none}.bar{bottom:30px!important}.read{left:clamp(16px,3vw,38px);right:auto}}
+@media(max-width:700px){#foot{top:auto;bottom:0;right:16px;left:auto;transform:none}.bar{bottom:30px!important}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
   <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
@@ -306,7 +308,7 @@ canvas.hov{cursor:pointer}
     <button class="chip" data-s="4" aria-pressed="false">04</button>
   </div>
 </div>
-<button class="about" id="aboutBtn" aria-haspopup="dialog">About the data</button>
+<div id="foot"><button class="about" id="sndBtn" aria-pressed="true">Sound on</button><button class="about" id="aboutBtn" aria-haspopup="dialog">About the data</button></div>
 <div class="modal" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutT" hidden>
   <div class="mbox">
     <button class="x" id="aboutX" aria-label="Close">×</button>
@@ -385,7 +387,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setClearColor(0x020403,1);   // what you see through the line cut-outs: the void below
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(38,1,0.1,500);
+const camera = new THREE.PerspectiveCamera(38,1,0.1,1200);
 camera.position.set(26,15,22).multiplyScalar(1.55);
 if(innerWidth<700)camera.position.multiplyScalar(1.1);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -403,7 +405,7 @@ const caPass = new ShaderPass({uniforms:{tDiffuse:{value:null},amt:{value:0.0045
 composer.addPass(caPass); composer.addPass(new OutputPass());
 
 // sky: dim green above, a faint horizon band, black void below; a scatter of stars
-const sky = new THREE.Mesh(new THREE.SphereGeometry(200,48,24), new THREE.ShaderMaterial({
+const sky = new THREE.Mesh(new THREE.SphereGeometry(480,48,24), new THREE.ShaderMaterial({
   side:THREE.BackSide, depthWrite:false,
   uniforms:{top:{value:new THREE.Color(0x07100c)},mid:{value:new THREE.Color(0x132620)},bot:{value:new THREE.Color(0x000000)}},
   vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -851,7 +853,7 @@ function startIntro(){vis=lines.filter(l=>l.visible);tl.t=reduce?1:0;setTlPlayin
 function tickIntro(now){
   const dt=Math.min(100,now-(tl.last||now)); tl.last=now;
   if(mode!=='art'||!tl.playing)return;
-  tl.t=Math.min(1,tl.t+dt/tl.dur); renderTl(); if(tl.t>=1){setTlPlaying(false);burst.fire()}
+  tl.t=Math.min(1,tl.t+dt/tl.dur); renderTl(); if(tl.t>=1){setTlPlaying(false);burst.fire();SFX.finish()}
 }
 $('pp').onclick=()=>{if(tl.t>=1)tl.t=0;setTlPlaying(!tl.playing);renderTl()};
 $('tl').oninput=e=>{setTlPlaying(false);tl.t=+e.target.value/1000;renderTl()};
@@ -1078,8 +1080,10 @@ function showPoint(i,animate=true){
   setRallyIcon();
 }
 let lastK=-1;
+let lastPock='';
 function showNow(k){
   const p=points[cur]; if(!p)return; const s=p.shots[Math.min(k,p.shots.length-1)]; if(!s)return; const i=Math.min(k,p.shots.length-1);
+  {const key=cur+':'+i; if(key!==lastPock){lastPock=key; if(play&&!play.paused&&mode==='pt'&&!isFault(s))SFX.pock(s.t==='serve'?1.15:.9,isErr(s))}}
   $('nowI').textContent=pad(i+1); $('nowN').className='ball '+(isErr(s)?'er':s.p?'nd':'fd'); $('nowT').textContent=s.l; $('nowT').parentElement.classList.toggle('err',isErr(s));
 }
 function markShot(k){if(k!==lastK){lastK=k;showNow(k)}}
@@ -1196,11 +1200,11 @@ function tickFlab(){
   el.style.left=(r.left+(_v.x+1)/2*r.width)+'px'; el.style.top=(r.top+(1-_v.y)/2*r.height)+'px';
 }
 // arrival: the camera starts high above the stadium looking straight down, drops toward the court, then tilts into its seat
-const fly={on:false,t0:0,dur:4200,s:[]};
+const fly={on:false,t0:0,dur:5200,s:[]};
 {
   const off=camera.position.clone().sub(controls.target), def=new THREE.Spherical().setFromVector3(off);
-  fly.s=[new THREE.Spherical(175,0.0001,def.theta-0.9),new THREE.Spherical(def.radius*1.25,0.0001,def.theta-0.3),def.clone()];
-  if(!reduce){controls.enabled=false;controls.autoRotate=false;controls.maxDistance=400;camera.position.setFromSpherical(fly.s[0]).add(controls.target);camera.lookAt(controls.target)}
+  fly.s=[new THREE.Spherical(340,0.0001,def.theta-1.4),def.clone()];
+  if(!reduce){controls.enabled=false;controls.autoRotate=false;controls.maxDistance=600;camera.position.setFromSpherical(fly.s[0]).add(controls.target);camera.lookAt(controls.target)}
 }
 function startFly(){if(reduce){controls.enabled=true;return}fly.on=true;fly.t0=performance.now()}
 const _sp=new THREE.Spherical();
@@ -1208,9 +1212,9 @@ function tickFly(now){
   if(!fly.on){return !controls.enabled&&!reduce}
   const k=Math.min(1,(now-fly.t0)/fly.dur);
   const e=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
-  const [a,b,c]=fly.s;
-  if(k<.55){const u=e(k/.55);_sp.set(a.radius+(b.radius-a.radius)*u,1e-4,a.theta+(b.theta-a.theta)*u)}
-  else{const u=e((k-.55)/.45);_sp.set(b.radius+(c.radius-b.radius)*u,1e-4+(c.phi-1e-4)*u,b.theta+(c.theta-b.theta)*u)}
+  // one continuous move: the drop, the turn and the tilt all overlap, so nothing stops and restarts
+  const [a,c]=fly.s, u=e(k), tilt=e(Math.min(1,Math.max(0,(k-.12)/.88))), turn=1-Math.pow(1-k,2.2);
+  _sp.set(a.radius*Math.pow(c.radius/a.radius,u),1e-4+(c.phi-1e-4)*tilt,a.theta+(c.theta-a.theta)*turn);
   camera.position.setFromSpherical(_sp).add(controls.target);camera.lookAt(controls.target);
   if(k>=1){fly.on=false;controls.maxDistance=140;controls.enabled=true;controls.autoRotate=!reduce;controls.update()}
   return true;
@@ -1257,6 +1261,38 @@ fetch('points.json').then(r=>r.json()).then(d=>{
   $('jump').querySelectorAll('button').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
   build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); vis=lines.filter(l=>l.visible); tl.t=0; renderTl(); bootReady();
 }).catch(()=>{status.textContent='The match data could not load. Reload the page to try again.'});
+// ---------- sound: tiny synthesized HUD blips and tennis sounds (no audio files); starts only after a click ----------
+const SFX=(()=>{
+  let ctx=null, out=null, on=true; try{on=localStorage.getItem('fedal.sound')!=='off'}catch(e){}
+  const btn=$('sndBtn'); const paint=()=>{btn.textContent=on?'Sound on':'Sound off';btn.setAttribute('aria-pressed',on)}; paint();
+  function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();out=ctx.createGain();out.gain.value=.5;
+      const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination)}
+    if(ctx.state==='suspended')ctx.resume();return ctx}
+  let nb=null;function noise(){if(nb)return nb;const c=ctx,b=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return nb=b}
+  function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+  function tone(type,f0,f1,t,dur,peak,dest=out){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.003,peak,dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
+  function burst(t,dur,peak,ftype,f,q=1,f1){const s=ctx.createBufferSource(),bf=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise();bf.type=ftype;bf.frequency.setValueAtTime(f,t);if(f1)bf.frequency.exponentialRampToValueAtTime(f1,t+dur);bf.Q.value=q;env(g,t,.004,peak,dur);s.connect(bf);bf.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.05)}
+  const ok=()=>on&&!reduceSound&&ac();
+  const reduceSound=false;
+  let lastHover=0;
+  return {
+    hover(){if(!on||!ctx)return;const now=performance.now();if(now-lastHover<60)return;lastHover=now;const t=ctx.currentTime;tone('sine',2400,2200,t,.035,.035)},
+    click(){if(!ok())return;const t=ctx.currentTime;tone('square',1800,900,t,.05,.05);burst(t+.005,.04,.08,'highpass',3500,.7);tone('square',3200,null,t+.045,.02,.025)},
+    glitch(){if(!ok())return;const t=ctx.currentTime;for(let i=0;i<5;i++){tone('square',300+Math.random()*2400,null,t+i*.028,.018,.03)}burst(t,.14,.05,'bandpass',2000,3)},
+    pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime;   // racquet on ball: a short hollow knock plus string click
+      tone('sine',err?330:520+Math.random()*60,err?180:300,t,.09,.22*power);tone('triangle',1100,700,t,.03,.08*power);burst(t,.025,.12*power,'bandpass',2600,1.2)},
+    bounce(){if(!ok())return;const t=ctx.currentTime;tone('sine',240,140,t,.07,.08);burst(t,.03,.04,'lowpass',900)},
+    enter(){if(!ok())return;const t=ctx.currentTime;   // arrival: an airy downward whoosh, a deep thump, a soft high shimmer
+      burst(t,1.6,.22,'bandpass',4200,.8,260);tone('sine',90,40,t+.9,.9,.35);tone('sine',1320,1320,t+1.1,1.4,.035);tone('sine',1980,1980,t+1.2,1.3,.02)},
+    finish(){if(!ok())return;const t=ctx.currentTime;[523.25,659.25,783.99,987.77].forEach((f,i)=>tone('sine',f,f,t+i*.07,2.2,.05));burst(t,1.2,.05,'highpass',6000,.5)},
+    toggle(){on=!on;try{localStorage.setItem('fedal.sound',on?'on':'off')}catch(e){}paint();if(on){ac();this.click()}},
+    unlock(){ac()}
+  };
+})();
+$('sndBtn').onclick=()=>SFX.toggle();
+// buttons: a soft blip on hover, a crisp HUD tick on press
+addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,#boot .enter');if(b&&!b.contains(e.relatedTarget))SFX.hover()});
+addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,.about:not(#sndBtn)');if(b){SFX.unlock();(b.closest('.mode')?SFX.glitch:SFX.click)()}},true);
 // tiny HUD flourish on press: corners snap in purple, a scan line sweeps the control
 addEventListener('pointerdown',e=>{
   const b=e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,.about,#boot .enter');if(!b||reduce)return;
@@ -1269,7 +1305,7 @@ addEventListener('pointerdown',e=>{
 // opening HUD layer: holds until the data is in and the title has played, then splits open from the centre
 {
   const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
-  const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');startFly();setTimeout(()=>$('legend').classList.add('on'),2600);setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
+  const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');startFly();SFX.enter();setTimeout(()=>$('legend').classList.add('on'),2600);setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
   window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:30000)-(performance.now()-t0)))};
   boot.addEventListener('click',()=>{if(ready)open()});
   $('bootGo').addEventListener('click',e=>{e.stopPropagation();ready=true;open()});
