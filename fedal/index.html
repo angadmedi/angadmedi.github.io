@@ -1275,16 +1275,27 @@ const SFX=(()=>{
   const ok=()=>on&&!reduceSound&&ac();
   const reduceSound=false;
   let lastHover=0;
+  // dry, clipped, digital: tiny transients, square grains, crushed noise. no sine tones, no chords
+  function tick(t,f,peak,dur=.006,q=8){burst(t,dur,peak,'bandpass',f,q)}
+  function grain(t,f,dur,peak){tone('square',f,null,t,dur,peak)}
+  function crush(t,dur,peak,f){const s=ctx.createBufferSource(),ws=ctx.createWaveShaper(),bf=ctx.createBiquadFilter(),g=ctx.createGain();
+    const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.round(x*3)/3}ws.curve=c;
+    s.buffer=noise();s.playbackRate.value=.25+Math.random()*.2;bf.type='bandpass';bf.frequency.value=f;bf.Q.value=4;env(g,t,.002,peak,dur);s.connect(ws);ws.connect(bf);bf.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+dur+.03)}
   return {
-    hover(){if(!on||!ctx)return;const now=performance.now();if(now-lastHover<60)return;lastHover=now;const t=ctx.currentTime;tone('sine',2400,2200,t,.035,.035)},
-    click(){if(!ok())return;const t=ctx.currentTime;tone('square',1800,900,t,.05,.05);burst(t+.005,.04,.08,'highpass',3500,.7);tone('square',3200,null,t+.045,.02,.025)},
-    glitch(){if(!ok())return;const t=ctx.currentTime;for(let i=0;i<5;i++){tone('square',300+Math.random()*2400,null,t+i*.028,.018,.03)}burst(t,.14,.05,'bandpass',2000,3)},
-    pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime;   // racquet on ball: a short hollow knock plus string click
-      tone('sine',err?330:520+Math.random()*60,err?180:300,t,.09,.22*power);tone('triangle',1100,700,t,.03,.08*power);burst(t,.025,.12*power,'bandpass',2600,1.2)},
-    bounce(){if(!ok())return;const t=ctx.currentTime;tone('sine',240,140,t,.07,.08);burst(t,.03,.04,'lowpass',900)},
-    enter(){if(!ok())return;const t=ctx.currentTime;   // arrival: an airy downward whoosh, a deep thump, a soft high shimmer
-      burst(t,1.6,.22,'bandpass',4200,.8,260);tone('sine',90,40,t+.9,.9,.35);tone('sine',1320,1320,t+1.1,1.4,.035);tone('sine',1980,1980,t+1.2,1.3,.02)},
-    finish(){if(!ok())return;const t=ctx.currentTime;[523.25,659.25,783.99,987.77].forEach((f,i)=>tone('sine',f,f,t+i*.07,2.2,.05));burst(t,1.2,.05,'highpass',6000,.5)},
+    hover(){if(!on||!ctx)return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const t=ctx.currentTime;tick(t,7200,.05,.004,12)},
+    click(){if(!ok())return;const t=ctx.currentTime;   // relay: two hard transients and a clipped square snap
+      tick(t,5200,.35,.005,6);tick(t+.016,2400,.22,.006,5);grain(t+.002,140,.012,.06);grain(t+.018,3100,.006,.03)},
+    glitch(){if(!ok())return;const t=ctx.currentTime;   // channel switch: stuttered square grains over crushed noise
+      for(let i=0;i<7;i++)grain(t+i*.014+Math.random()*.004,[880,1760,3520,2637,440][Math.floor(Math.random()*5)],.008,.045);crush(t,.11,.12,2600);tick(t+.11,6000,.25,.004,10)},
+    pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime;   // ball off strings: a sharp transient into a short resonant knock
+      tick(t,err?1400:3800,.5*power,.004,3);burst(t+.001,.045,.3*power,'bandpass',err?520:1150,14);if(!err)tick(t+.002,8000,.12*power,.003,10)},
+    bounce(){if(!ok())return;const t=ctx.currentTime;burst(t,.03,.14,'bandpass',700,10)},
+    enter(){if(!ok())return;const t=ctx.currentTime;   // boot: data stream rising, then a servo lock and a short sub hit
+      burst(t,1.5,.16,'bandpass',300,6,5200);crush(t+.2,.9,.09,1800);
+      for(let i=0;i<18;i++)grain(t+.1+i*.06*(1-i/30),900+i*140+Math.random()*300,.01,.03);
+      tick(t+1.25,4200,.4,.005,5);tick(t+1.28,2200,.3,.006,5);grain(t+1.25,55,.12,.12);burst(t+1.25,.08,.08,'lowpass',180,1)},
+    finish(){if(!ok())return;const t=ctx.currentTime;   // lock-on: three ticks, a confirm grain
+      [0,.07,.14].forEach((d,i)=>tick(t+d,4800+i*900,.3,.005,7));grain(t+.22,1760,.05,.04);grain(t+.27,3520,.03,.025)},
     toggle(){on=!on;try{localStorage.setItem('fedal.sound',on?'on':'off')}catch(e){}paint();if(on){ac();this.click()}},
     unlock(){ac()}
   };
