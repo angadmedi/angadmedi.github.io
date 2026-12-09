@@ -111,20 +111,23 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
 #top{grid-template-columns:minmax(0,1.5fr) repeat(10,minmax(0,1fr))}
-#jump{grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));grid-template-rows:24px 42px;grid-auto-flow:row}
+#jump{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr));grid-template-rows:24px 42px;grid-auto-flow:row}
 #jump #auto{grid-row:1/3;grid-column:1;height:66px;border-right:1px solid var(--line)}
-#jump .jlab{grid-row:1;grid-column:2/-1;display:flex;align-items:baseline;gap:12px;padding:8px 16px 0;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+#jump .jlab{grid-row:1;grid-column:3/-1;display:flex;align-items:baseline;gap:12px;padding:8px 16px 0;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
 #jump .jlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;color:#a9bab2}
-#jump [data-j]{grid-row:2;height:42px}
-#top .rlab,#jump .rlab{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 16px;border-right:1px solid var(--line);font-size:9px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#jump [data-j]{grid-row:2;height:42px;justify-content:flex-start;text-align:left;padding:0 16px}
+#jump .mp{grid-row:1/3;grid-column:2;height:66px;border-right:1px solid var(--line)}
+#top .rlab,#jump .rlab{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:7px;padding:0 16px;border-right:1px solid var(--line);font-size:9px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 #top .rlab .sub2,#jump .rlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;line-height:1.1;color:#a9bab2}
 @media(max-width:1250px){#top{grid-template-columns:minmax(0,1.3fr) repeat(10,minmax(0,1fr))}.chip.rk .n{font-size:14px}#top .rlab{padding:0 12px}}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
-.ball{display:inline-grid;place-items:center;width:16px;height:16px;flex:none;animation:spin .9s linear infinite;filter:drop-shadow(0 0 4px currentColor);transition:color .25s}
+.ball{display:inline-grid;place-items:center;width:16px;height:16px;flex:none;filter:drop-shadow(0 0 4px currentColor);transition:color .25s}
 .ball svg{width:16px;height:16px;display:block}
 .ball.er{color:#ff5a52}
 @keyframes spin{to{transform:rotate(360deg)}}
+.ball .seam{animation:roll 3.2s linear infinite}
+@keyframes roll{to{transform:translateX(20px)}}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
 .bar .row.cap.err{color:#ff7a73}.bar .row.cap.err .i{color:#ff7a73;opacity:.7}
 .tl{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px 0 4px;height:48px;border-top:1px solid var(--line)}
@@ -231,7 +234,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <div class="pop" id="setPop" role="dialog" aria-label="Points in set"></div>
 <div class="bar" id="ptBar" style="display:none">
-  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2" fill="none" stroke="#050908" stroke-width="1.3" stroke-linecap="round"/><circle cx="10" cy="10" r="8.2" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".6"/></svg></span><span class="t" id="nowT"></span></div>
+  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><defs><clipPath id="tbc"><circle cx="10" cy="10" r="8.2"/></clipPath><radialGradient id="tbg" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg></span><span class="t" id="nowT"></span></div>
   <div class="tl">
     <button class="ib" id="prev" aria-label="Previous rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <button class="ib pp" id="rpp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="rppI"></g></svg></button>
@@ -791,14 +794,22 @@ function buildTop(){
   top10=points.map((p,i)=>({i,n:rallyLen(p)})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,10).map(r=>r.i);
   renderChips();
 }
+// top of "Longest rallies" caps = top of the rally numerals
+function capTop(el,txt){const pr=document.createElement('i');pr.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';el.appendChild(pr);
+  const base=pr.getBoundingClientRect().top;pr.remove();const cs=getComputedStyle(el),c=capTop.c||(capTop.c=document.createElement('canvas').getContext('2d'));
+  c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;return base-c.measureText(txt).actualBoundingBoxAscent}
+function alignRallyLabel(){const n=document.querySelector('#top .chip.rk .n'),l=document.querySelector('#top .rlab span');if(!n||!l||!n.offsetParent)return;
+  l.style.marginTop='0px';l.style.marginTop=(capTop(n,'0123456789')-capTop(l,'LONGEST')+parseFloat(getComputedStyle(l).marginTop||0))+'px'}
+addEventListener('resize',alignRallyLabel);document.fonts.ready.then(alignRallyLabel);
 function renderChips(){
   if(!top10.length)return;
   $('top').innerHTML=`<div class="rlab"><span>Longest rallies</span></div>`+top10.map((pi,r)=>{const p=points[pi];
     return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="n">${rallyLen(p)}</span><span class="l2"><span class="r">${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
     ;
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
+  requestAnimationFrame(alignRallyLabel);
   const sets=[1,2,3,4].map(st=>`<button class="chip" data-set="${st}" data-j="${points.findIndex(p=>p.set===st)}" aria-haspopup="dialog">Set ${pad(st)}</button>`).join('');
-  $('jump').innerHTML=`<button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button><div class="jlab"><span>Single points</span><span class="sub2">Review any point by hovering over a set</span></div>${sets}<button class="chip" data-j="${points.length-1}">Match point</button>`;
+  $('jump').innerHTML=`<button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button><button class="chip mp" data-j="${points.length-1}">Match point</button><div class="jlab"><span>Single points</span><span class="sub2">Review any point by hovering over a set</span></div>${sets}`;
   $('jump').querySelectorAll('[data-j]').forEach(b=>b.onclick=e=>{
     if(b.dataset.set&&e.pointerType&&e.pointerType!=='mouse'&&!(pop.open===b)){openSetPop(b);return}   // touch: first tap opens the picker
     closeSetPop(); showPoint(+b.dataset.j)});
@@ -926,7 +937,7 @@ function showPoint(i,animate=true){
 let lastK=-1;
 function showNow(k){
   const p=points[cur]; if(!p)return; const s=p.shots[Math.min(k,p.shots.length-1)]; if(!s)return; const i=Math.min(k,p.shots.length-1);
-  $('nowI').textContent=pad(i+1); $('nowN').className='ball '+(isErr(s)?'er':s.p?'nd':'fd'); $('nowN').style.animationDuration=(s.t==='serve'?0.55:0.9)+'s'; $('nowT').textContent=s.l; $('nowT').parentElement.classList.toggle('err',isErr(s));
+  $('nowI').textContent=pad(i+1); $('nowN').className='ball '+(isErr(s)?'er':s.p?'nd':'fd'); $('nowT').textContent=s.l; $('nowT').parentElement.classList.toggle('err',isErr(s));
 }
 function markShot(k){if(k!==lastK){lastK=k;showNow(k)}}
 function trailAt(ln,f){
@@ -976,7 +987,7 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){stepPoint(1);e.preventDefault()}
   if(e.key==='ArrowLeft'){stepPoint(-1);e.preventDefault()}});
 
-function setMode(m){
+function setMode(m){requestAnimationFrame(()=>requestAnimationFrame(alignRallyLabel));
   mode=m; document.body.className=m;
   navState();
   $('artBar').style.display=m==='art'?'':'none';
