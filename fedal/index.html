@@ -89,9 +89,13 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </nav>
 
 <style>
-.bar{position:fixed;left:50%;bottom:clamp(14px,3vw,30px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px);max-width:calc(100vw - 24px)}
-.grp{display:flex}
-.sep{width:1px;align-self:stretch;background:var(--line)}
+.bar{position:fixed;left:50%;bottom:clamp(14px,3vw,30px);transform:translateX(-50%);width:min(1000px,calc(100vw - 340px));display:grid;grid-template-columns:3fr 5fr 1.2fr;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px)}
+.bar .grp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.bar .grp~.grp,.bar #redraw{border-left:1px solid var(--line)}
+.bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center}
+.sep{display:none}
+@media(max-width:1100px){.bar{grid-template-columns:1fr 1fr}.bar .grp:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.bar .grp~.grp{border-left:0}}
+@media(max-width:700px){.bar{width:calc(100vw - 24px)}}
 .about{position:fixed;left:clamp(16px,3vw,38px);bottom:clamp(14px,3vw,30px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
