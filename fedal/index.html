@@ -234,7 +234,7 @@ if(innerWidth<700)camera.position.multiplyScalar(1.1);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.target.set(0,-1.2,0);
 controls.minDistance = 10; controls.maxDistance = 140; controls.maxPolarAngle = Math.PI*0.62;
-controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.3;
+controls.autoRotate = !reduce; controls.autoRotateSpeed = 0.35;
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(1,1),0.55,0.6,0.3);
@@ -882,7 +882,8 @@ function setMode(m){
   $('artBar').style.display=m==='art'?'':'none';
   $('ptBar').style.display=m==='pt'?'':'none';
   if(m==='art')baseMat.forEach(mt=>mt.opacity=.062);
-  controls.autoRotate=m==='art'&&!reduce;
+  // the court turns slowly in every view: a touch quicker over the whole match, gentler while a rally plays
+  controls.autoRotate=!reduce; controls.autoRotateSpeed=m==='art'?0.35:0.22;
   if(m==='pt'){setTlPlaying(false);setScoreboard(null);showPoint(topView&&!top10.includes(cur)?top10[0]:cur)}
   else{setAuto(false);if(hl){shotGroup.remove(hl);hl=null}hlMarks=[];clearCallouts();ball.visible=false;tail.visible=false;applyFilter();vis=lines.filter(l=>l.visible);renderTl()}
   resize();
