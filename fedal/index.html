@@ -98,7 +98,8 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #boot .hl{position:absolute;left:50%;top:50%;width:min(72vw,900px);height:1px;background:linear-gradient(90deg,transparent,rgba(220,233,227,.5) 30%,rgba(220,233,227,.5) 70%,transparent);transform:translate(-50%,-50%) scaleX(0);animation:bHL .7s cubic-bezier(.6,0,.2,1) .15s forwards,bHLout .4s ease 1.15s forwards}
 @keyframes bHL{to{transform:translate(-50%,-50%) scaleX(1)}}
 @keyframes bHLout{to{opacity:0}}
-#boot h2{margin:0;font:400 clamp(34px,6.2vw,86px)/1 Michroma,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:.36em;clip-path:inset(50% 0 50% 0);animation:bOpen .8s cubic-bezier(.6,0,.2,1) .75s forwards}
+#boot h2{margin:0;font:400 clamp(34px,6.2vw,86px)/1 Michroma,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:.36em;clip-path:inset(50% 0 50% 0);filter:blur(16px);animation:bOpen .8s cubic-bezier(.6,0,.2,1) .75s forwards,bFocus 2.1s cubic-bezier(.4,0,.2,1) .75s forwards}
+@keyframes bFocus{0%{filter:blur(16px)}30%{filter:blur(2px)}45%{filter:blur(7px)}62%{filter:blur(.5px)}74%{filter:blur(3px)}100%{filter:blur(0)}}
 #boot h2 i{font-style:normal;color:var(--wim);font-size:.58em;letter-spacing:.1em;text-shadow:0 0 18px rgba(138,92,224,.6)}
 @keyframes bOpen{to{clip-path:inset(-20% 0 -20% 0)}}
 #boot .sub{margin-top:18px;font:italic 300 clamp(15px,1.6vw,20px)/1 Spectral,Georgia,serif;color:#a9bab2;letter-spacing:.07em;word-spacing:.12em;opacity:0;animation:bFade .6s ease 1.35s forwards}
@@ -122,7 +123,6 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   <div class="half t"></div><div class="half b"></div>
   <div class="core"><div class="hl"></div>
     <div class="frame">
-      <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
       <div class="data top"><span>SW19 · Centre Court</span><span>Gentlemen's singles</span></div>
       <h2><span>Federer</span><i>VS</i><span>Nadal</span></h2>
       <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -219,7 +219,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .sep{display:none}
 @media(max-width:1100px){.bar .chip{padding:0 4px}.mode button,.chip{letter-spacing:.1em}}
 @media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
-.about{position:fixed;left:50%;transform:translateX(-50%);bottom:7px;border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
+.about{position:fixed;right:calc(50% - min(540px, 50vw - 32px) + 17px);bottom:7px;border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
 .modal[hidden]{display:none}
