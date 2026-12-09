@@ -6,17 +6,18 @@
 <title>Federer v Nadal, Wimbledon 2019</title>
 <meta name="claude:search" content="A floating glassy grass tennis court hanging in a dark void, drawn with a light trail for every shot of the Federer v Nadal 2019 Wimbledon semifinal, inside a faint wireframe of the stadium,, gold for Federer and white for Nadal, styled like a sci-fi interface with hairline callouts and ring markers. View the whole match as an abstract field of overlapping arcs, or step through the match point by point, one rally at a time or building up shot on shot. Like a long-exposure photograph, a film HUD or a sports data visualization.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Saira:wght@200;300;400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a film interface readout: quiet, cold, precise; the match is the only warm thing on screen.
    IDEA: the court as a floating island over a void, read through a HUD of hairlines, ring nodes and numbered callouts.
    PICTURE: full-bleed 3D: textured grass slab with a light rim, a gradient skirt and falling mist below, 1,186 light trails above.
-   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Saira light numerals, Share Tech Mono labels.
+   COLOUR and TYPE: void black-green, pale cyan-white HUD ink, Federer gold, Nadal white; Michroma for type and numerals, Share Tech Mono only for running score and shot text; Wimbledon purple for special moments.
    LAYOUT: canvas fills the screen; title and big readout top-left, mode switch top-right, filters bottom; point panel right (bottom sheet on phones). */
-:root{color-scheme:dark;--bg:#050908;--ink:#dce9e3;--dim:#7f948b;--line:rgba(220,233,227,.18);--fed:#f4c25b;--nad:#f6f8fa;--panel:rgba(5,10,8,.55)}
+:root{color-scheme:dark;--wim:#8a5ce0;--wimdeep:#54008b;--bg:#050908;--ink:#dce9e3;--dim:#7f948b;--line:rgba(220,233,227,.18);--fed:#f4c25b;--nad:#f6f8fa;--panel:rgba(5,10,8,.55)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "Share Tech Mono",ui-monospace,monospace;overflow:hidden;letter-spacing:.04em}
+body{margin:0;background:var(--bg);color:var(--ink);font:11px/1.6 Michroma,"Share Tech Mono",system-ui,sans-serif;overflow:hidden;letter-spacing:.06em}
+.mono,.tl .live,.bar .row.cap,.mbox p{font-family:"Share Tech Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -39,7 +40,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit}
 #hud .err text{fill:#ff5a52}#hud .err polyline{stroke:#ff5a52;opacity:.85}
 ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .status{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-transform:uppercase;letter-spacing:.2em}
-.node{display:inline-grid;place-items:center;width:12px;height:12px;border-radius:50%;border:1px solid currentColor;vertical-align:-2px;margin-right:8px}
+.node{flex:none;display:inline-grid;place-items:center;width:12px;height:12px;border-radius:50%;border:1px solid currentColor;vertical-align:-2px;margin-right:8px}
 .node::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
 .fd{color:var(--fed)}.nd{color:var(--nad)}
 </style>
@@ -52,14 +53,15 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 
 <style>
 .head{position:fixed;top:clamp(16px,3vw,34px);left:clamp(16px,3vw,38px);max-width:min(520px,calc(100vw - 32px));pointer-events:none}
-.head h1{font:200 clamp(30px,4vw,46px)/1.05 Saira,system-ui,sans-serif;margin:0;letter-spacing:.01em}
-.head h1 i{color:var(--fed);font-style:normal;font-weight:300}
+.head h1{font:400 clamp(24px,2.9vw,34px)/1.15 Michroma,system-ui,sans-serif;margin:0;letter-spacing:.02em}
+.head h1 i{color:var(--wim);font-style:normal;font-size:.62em;letter-spacing:.1em;vertical-align:.32em;margin:0 .35em;text-shadow:0 0 14px rgba(138,92,224,.55)}
 .head .sub{margin:6px 0 0;color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.16em}
 .score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em);gap:3px 6px;font-size:13px;width:max-content}
 .score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
 .read{display:flex;align-items:center;gap:14px;margin-top:22px}
-.read .num{font:200 clamp(40px,5vw,60px)/1 Saira,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.read .num{font:400 clamp(30px,3.6vw,46px)/1 Michroma,system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
+.read .num .d{display:inline-block;width:.98em;text-align:center}.read .num .k{display:inline-block;width:.42em;text-align:center}
 .read .lz{opacity:.28}
 .read .cap{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.14em;line-height:1.5;max-width:20ch}
 .read .cap b{color:var(--ink);font-weight:400}
@@ -70,14 +72,14 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <header class="head">
-  <h1>Federer <i>v</i> Nadal</h1>
+  <h1>Federer<i>VS</i>Nadal</h1>
   <p class="sub">Wimbledon · Semifinal · 12.07.2019</p>
   <div class="score" aria-label="Final score">
     <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span>
     <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span>
   </div>
   <div class="read">
-    <div class="num" id="rNum"><span class="lz">0,000</span></div>
+    <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
     <div class="cap" id="rCap">Shots across <b>243</b> points</div>
   </div>
 </header>
@@ -111,6 +113,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .tl .live{flex:none;display:grid;grid-template-columns:7ch 7ch 5ch 8ch;column-gap:14px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tl .live .c{text-align:left;overflow:hidden}
 .tl .live .c3,.tl .live .c4{color:var(--ink)}
+.tl .live.final .c1{color:var(--wim)}
 @media(max-width:700px){.tl .live{grid-template-columns:6ch 5ch 7ch;column-gap:8px}.tl .live .c1{display:none}}
 /* the slider: a hairline with a softly glowing dot */
 .bar input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%}
@@ -124,9 +127,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
 .chip.rk{flex-direction:column;justify-content:center;gap:5px;height:58px}
 .chip.rk .l1{display:flex;align-items:baseline;gap:5px}
-.chip.rk .n{font:300 18px/1 Saira,system-ui,sans-serif;letter-spacing:0;color:var(--ink)}
-.chip.rk .u{font-size:9px;letter-spacing:.14em;color:var(--dim)}
-.chip.rk .l2{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.12em;color:var(--dim)}
+.chip.rk .n{font:400 15px/1 Michroma,system-ui,sans-serif;letter-spacing:0;color:var(--ink)}
+.chip.rk .u{font-size:7.5px;letter-spacing:.12em;color:var(--dim)}
+.chip.rk .l2{display:flex;align-items:center;gap:6px;font-size:7.5px;letter-spacing:.1em;color:var(--dim)}
 .chip.rk .node{width:9px;height:9px;margin:0}.chip.rk .node::after{width:3px;height:3px}
 .chip.rk .plogo{height:10px;max-width:16px;margin:0}
 .chip.rk[aria-current=true] .u,.chip.rk[aria-current=true] .l2{color:var(--ink)}
@@ -136,17 +139,17 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .sep{display:none}
 @media(max-width:1100px){#artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:700px){#top{grid-template-columns:repeat(5,1fr)}.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
-.about{position:fixed;left:clamp(16px,3vw,38px);bottom:clamp(14px,3vw,30px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
+.about{position:fixed;right:clamp(16px,3vw,38px);top:calc(clamp(16px,3vw,34px) + 50px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
 .modal[hidden]{display:none}
 .mbox{position:relative;width:min(460px,100%);max-height:calc(100vh - 32px);overflow-y:auto;border:1px solid var(--line);background:rgba(6,12,10,.96);padding:26px 26px 22px;font-size:13px;line-height:1.6;color:#c4d3cc;letter-spacing:.02em}
-.mbox h2{font:200 26px/1.1 Saira,system-ui,sans-serif;margin:0 0 12px;color:var(--ink)}
+.mbox h2{font:400 20px/1.2 Michroma,system-ui,sans-serif;margin:0 0 12px;color:var(--ink)}
 .mbox h3{margin:16px 0 4px;font-size:11px;font-weight:400;text-transform:uppercase;letter-spacing:.16em;color:var(--dim)}
 .mbox p{margin:0}.mbox a{color:var(--ink)}
 .mbox .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:24px;line-height:1;cursor:pointer}
 .mbox .x:hover{color:var(--ink)}
-@media(max-width:700px){.about{bottom:auto;top:12px;left:12px}}
+@media(max-width:700px){.about{top:12px;left:12px;right:auto}}
 </style>
 <div class="bar" id="artBar">
   <div class="tl">
@@ -295,10 +298,10 @@ function bandTex(w,row1,row2,ruler){
   g.fillStyle='rgba(190,235,212,.75)'; g.fillRect(0,0,w,2); g.fillStyle='rgba(190,235,212,.25)'; g.fillRect(0,H-2,w,2);
   g.strokeStyle='rgba(220,240,230,.85)'; g.fillStyle='rgba(220,240,230,.85)'; g.lineWidth=2.5;
   g.beginPath(); g.arc(58,50,15,0,7); g.stroke(); g.beginPath(); g.arc(58,50,5,0,7); g.fill();
-  g.textBaseline='middle'; g.letterSpacing='9px'; g.font='40px "Share Tech Mono", monospace'; g.fillStyle='rgba(226,240,233,.92)'; g.fillText(row1,96,52);
-  g.letterSpacing='6px'; g.font='21px "Share Tech Mono", monospace'; g.fillStyle='rgba(160,190,176,.8)'; g.fillText(row2,96,98);
+  g.textBaseline='middle'; g.letterSpacing='6px'; g.font='30px Michroma, sans-serif'; g.fillStyle='rgba(226,240,233,.92)'; g.fillText(row1,96,52);
+  g.letterSpacing='5px'; g.font='17px Michroma, sans-serif'; g.fillStyle='rgba(160,190,176,.8)'; g.fillText(row2,96,98);
   if(ruler){ // metre ticks along the right part of the band
-    const x0=w*0.62, x1=w-40, n=ruler; g.strokeStyle='rgba(190,235,212,.45)'; g.lineWidth=2; g.font='16px "Share Tech Mono", monospace'; g.letterSpacing='2px'; g.fillStyle='rgba(160,190,176,.6)';
+    const x0=w*0.62, x1=w-40, n=ruler; g.strokeStyle='rgba(190,235,212,.45)'; g.lineWidth=2; g.font='13px Michroma, sans-serif'; g.letterSpacing='1px'; g.fillStyle='rgba(160,190,176,.6)';
     for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n, big=i%5===0; g.beginPath(); g.moveTo(x,H-2); g.lineTo(x,H-(big?30:16)); g.stroke(); if(big)g.fillText(String(i).padStart(2,'0'),x+5,H-22)}
   }
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
@@ -308,7 +311,7 @@ const sideMats=[];
   const m=new THREE.MeshBasicMaterial({color:0x2a4a3a,transparent:true,opacity:.95}); sideMats.push(m);
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(len,TH),m); pl.position.set(x,-TH/2,z); pl.rotation.y=ry; court.add(pl);
 });
-document.fonts.load('40px "Share Tech Mono"').finally(()=>{
+document.fonts.load('30px Michroma').finally(()=>{
   const bands=[
     [4096,"WIMBLEDON 2019   ·   GENTLEMEN'S SINGLES   ·   SEMIFINAL   ·   CENTRE COURT","FRIDAY 12 JULY 2019   ·   LONDON SW19   ·   GRASS",36],
     [4096,"R. FEDERER  SUI     7–6(3)   1–6   6–3   6–4     R. NADAL  ESP","243 POINTS   ·   1,103 SHOTS CHARTED   ·   FEDERER WINS THREE SETS TO ONE",36],
@@ -506,7 +509,7 @@ function setCourtLogo(tex,aspect){
 function nameTex(name,col){
   const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');
   g.strokeStyle=col;g.fillStyle=col;g.lineWidth=3;g.beginPath();g.arc(60,80,22,0,7);g.stroke();g.beginPath();g.arc(60,80,8,0,7);g.fill();
-  g.font='58px "Share Tech Mono", monospace';g.letterSpacing='8px';g.textBaseline='middle';g.fillText(name.toUpperCase(),104,82);
+  g.font='46px Michroma, sans-serif';g.letterSpacing='6px';g.textBaseline='middle';g.fillText(name.toUpperCase(),104,82);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return {t,aspect:512/160};
 }
 // glass card: a frosted rounded panel with a bright rim and a slow sheen, facing the camera, the mark set inside it
@@ -551,7 +554,7 @@ function setPlayerTex(i,tex,aspect){
   const box=P.custom?2.6:4.2, w=aspect>=1?box:box*aspect, h=P.custom?(aspect>=1?box/aspect:box):box/aspect;
   P.m.scale.set(w,h,1);
 }
-document.fonts.load('58px "Share Tech Mono"').finally(()=>{[0,1].forEach(i=>{if(!players[i].custom)setPlayerTex(i,null)})});
+document.fonts.load('46px Michroma').finally(()=>{[0,1].forEach(i=>{if(!players[i].custom)setPlayerTex(i,null)})});
 function setEnds(fedEnd){players[0].end=fedEnd;players[1].end=-fedEnd}
 function setHit(){}   // marks no longer follow the ball: the data has no player positions
 function fedEndOf(p){const s=p.shots.find(x=>x.a);if(!s)return players[0].end;const e=Math.sign(s.a[2]);return s.p===0?e:-e}
@@ -657,6 +660,7 @@ function renderTl(){
   const drawn=Math.min(n,Math.max(0,Math.floor(pos))), li=Math.min(n-1,Math.max(0,drawn-1)), p=points[vis[li].userData.pi];
   setRange($('tl'),tl.t);
   setCount(drawn);
+  $('live').classList.toggle('final',tl.t>=1);
   if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap}
   else{setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far · point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
   setEnds(fedEndOf(p));
@@ -666,13 +670,13 @@ const burst=(()=>{
   const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d');
   const gr=x.createRadialGradient(64,128,10,64,128,140); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.6,'rgba(255,255,255,.55)'); gr.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=gr; x.fillRect(0,0,128,256);
-  const glow=new THREE.Mesh(new THREE.PlaneGeometry(AW*1.05,AL*1.05),new THREE.MeshBasicMaterial({color:0xcfeedd,map:new THREE.CanvasTexture(c),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(AW*1.05,AL*1.05),new THREE.MeshBasicMaterial({color:0x8a5ce0,map:new THREE.CanvasTexture(c),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   glow.rotation.x=-Math.PI/2; glow.position.y=0.02; glow.visible=false; scene.add(glow);
   const rim0=rimMat.opacity; let t0=-1;
   return {fire(){if(reduce)return;t0=performance.now()},
     tick(now){
       if(t0<0)return; const k=Math.min(1,(now-t0)/1600), e=Math.sin(Math.PI*k)**2;   // rises and settles over 1.6 s
-      glow.visible=k<1; glow.material.opacity=.07*e; rimMat.opacity=rim0+.35*e;
+      glow.visible=k<1; glow.material.opacity=.11*e; rimMat.opacity=rim0+.35*e;
       if(k>=1){t0=-1;rimMat.opacity=rim0}
     }};
 })();
@@ -766,7 +770,7 @@ function setTopView(v){
   showPoint(v?(top10.includes(cur)?cur:top10[0]):cur);
 }
 function readout(p){
-  const r=top10.indexOf(cur);$('rNum').textContent=pad(rallyLen(p));
+  const r=top10.indexOf(cur);$('rNum').innerHTML=[...pad(rallyLen(p))].map(ch=>`<span class="d">${ch}</span>`).join('');
   $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally · `:`Point ${cur+1} of ${points.length} · `)+`point to <b>${esc(NAMES[p.win])}</b>`;
 }
 function scoreParts(p){let [a,b]=p.pts.split('-'); if(p.srv===1)[a,b]=[b,a]; return {set:`Set ${pad(p.set)}`,games:`${p.games[0]}–${p.games[1]}`,pts:`${p.tb?'TB ':''}${a}–${b}`}}
@@ -782,7 +786,8 @@ function toggleRally(){
 // shot counter: always four digits (0,000), the leading zeros dimmed, so the number counts up without shifting
 function setCount(n){const d=String(Math.max(0,Math.min(9999,n))).padStart(4,'0'), f=d[0]+','+d.slice(1);
   let i=0; while(i<f.length-1&&(f[i]==='0'||f[i]===','))i++;
-  $('rNum').innerHTML=(i?`<span class="lz">${f.slice(0,i)}</span>`:'')+f.slice(i)}
+  const box=ch=>ch===','?`<span class="k">,</span>`:`<span class="d">${ch}</span>`;
+  $('rNum').innerHTML=(i?`<span class="lz">${[...f.slice(0,i)].map(box).join('')}</span>`:'')+[...f.slice(i)].map(box).join('')}
 function setRange(el,f){el.value=Math.round(f*1000);el.style.setProperty('--p',(f*100).toFixed(2)+'%')}
 function showPoint(i,animate=true){
   cur=Math.max(0,Math.min(points.length-1,i));
