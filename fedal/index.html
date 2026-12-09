@@ -1258,9 +1258,10 @@ function applySlot(k,tx){
 }
 // logos saved earlier in this browser load on start; there is no on-page control to change them
 // logos: your browser's saved copy first; otherwise an image file sitting next to this page (court-logo.png, federer-logo.png, nadal-logo.png), if you've put one there
-{const FILES={court:'court-logo.png',fed:'federer-logo.png',nad:'nadal-logo.png'};
+{const FILES={court:['court-logo.png','court-logo.webp','Wimbledon.svg.webp'],fed:['federer-logo.png'],nad:['nadal-logo.png']};
+ const tryFiles=list=>list.reduce((p,f)=>p.catch(()=>loadImageTex(f)),Promise.reject());
  ['court','fed','nad'].forEach(k=>{let u=null;try{u=localStorage.getItem(KEY+k)}catch(e){}
-   (u?loadImageTex(u):Promise.reject()).catch(()=>loadImageTex(FILES[k])).then(tx=>applySlot(k,tx)).catch(()=>{})})}
+   (u?loadImageTex(u):Promise.reject()).catch(()=>tryFiles(FILES[k])).then(tx=>applySlot(k,tx)).catch(()=>{})})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('about').hidden)openAbout(false)});
 function openAbout(v){$('about').hidden=!v; if(v)$('aboutX').focus(); else $('aboutBtn').focus()}
 $('aboutBtn').onclick=()=>openAbout(true);
