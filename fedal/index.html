@@ -1295,6 +1295,20 @@ const SFX=(()=>{
   function crush(t,dur,peak,f){const s=ctx.createBufferSource(),ws=ctx.createWaveShaper(),bf=ctx.createBiquadFilter(),g=ctx.createGain();
     const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.round(x*3)/3}ws.curve=c;
     s.buffer=noise();s.playbackRate.value=.25+Math.random()*.2;bf.type='bandpass';bf.frequency.value=f;bf.Q.value=4;env(g,t,.002,peak,dur);s.connect(ws);ws.connect(bf);bf.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+dur+.03)}
+  function whoosh(t,dur){   // band-passed noise whose centre falls then rises like air rushing past, with a slow swell
+    const s=ctx.createBufferSource(),b1=ctx.createBiquadFilter(),b2=ctx.createBiquadFilter(),g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    s.buffer=noise();s.loop=true;b1.type='bandpass';b1.Q.value=1.4;b2.type='lowpass';
+    b1.frequency.setValueAtTime(2600,t);b1.frequency.exponentialRampToValueAtTime(700,t+dur*.55);b1.frequency.exponentialRampToValueAtTime(380,t+dur);
+    b2.frequency.setValueAtTime(9000,t);b2.frequency.exponentialRampToValueAtTime(1800,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+dur*.25);g.gain.exponentialRampToValueAtTime(.42,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(b1);b1.connect(b2);b2.connect(g);
+    if(pn){pn.pan.setValueAtTime(-.6,t);pn.pan.linearRampToValueAtTime(.5,t+dur*.7);pn.pan.linearRampToValueAtTime(0,t+dur);g.connect(pn);pn.connect(out)}else g.connect(out);
+    s.start(t);s.stop(t+dur+.1);
+    tone('sine',95,38,t+dur*.45,dur*.55,.16)}
+  function tail(t,peak,dur){   // a feedback delay of a high crushed blip: a fading digital echo
+    const d=ctx.createDelay(1),fb=ctx.createGain(),lp=ctx.createBiquadFilter(),g=ctx.createGain();d.delayTime.value=.13;fb.gain.value=.55;lp.type='lowpass';lp.frequency.value=3000;
+    d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(g);g.connect(out);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    const o=ctx.createOscillator(),og=ctx.createGain();o.type='square';o.frequency.value=2637;env(og,t,.002,.12,.04);o.connect(og);og.connect(d);o.start(t);o.stop(t+.08)}
   return {
     hover(){if(!on||!ctx)return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const t=ctx.currentTime;tick(t,7200,.05,.004,12)},
     click(){if(!ok())return;const t=ctx.currentTime;   // relay: two hard transients and a clipped square snap
@@ -1306,12 +1320,17 @@ const SFX=(()=>{
     bounce(net=false){if(!ok())return;const t=ctx.currentTime;   // ball on grass: a soft low thud with a dry tick on top; the net is a duller rattle
       if(net){burst(t,.09,.25,'bandpass',260,3);crush(t,.06,.08,900);return}
       burst(t,.05,.32,'lowpass',320,1);burst(t,.035,.18,'bandpass',900,6);tick(t+.001,3400,.12,.003,6)},
-    enter(){if(!ok())return;const t=ctx.currentTime;   // boot: data stream rising, then a servo lock and a short sub hit
-      burst(t,1.5,.16,'bandpass',300,6,5200);crush(t+.2,.9,.09,1800);
-      for(let i=0;i<18;i++)grain(t+.1+i*.06*(1-i/30),900+i*140+Math.random()*300,.01,.03);
-      tick(t+1.25,4200,.4,.005,5);tick(t+1.28,2200,.3,.006,5);grain(t+1.25,55,.12,.12);burst(t+1.25,.08,.08,'lowpass',180,1)},
-    finish(){if(!ok())return;const t=ctx.currentTime;   // lock-on: three ticks, a confirm grain
-      [0,.07,.14].forEach((d,i)=>tick(t+d,4800+i*900,.3,.005,7));grain(t+.22,1760,.05,.04);grain(t+.27,3520,.03,.025)},
+    enter(){if(!ok())return;const t=ctx.currentTime;   // the drop: a long air whoosh that swells as the camera falls toward the court, then settles as it tilts in
+      whoosh(t,5.2);burst(t,.9,.1,'bandpass',300,6,4200);
+      for(let i=0;i<12;i++)grain(t+.05+i*.05,1200+i*180+Math.random()*200,.008,.022);
+      tick(t+4.9,4200,.32,.005,5);tick(t+4.93,2200,.24,.006,5);grain(t+4.9,55,.1,.1)},
+    finish(){if(!ok())return;const t=ctx.currentTime;   // match complete: a crushed riser into a heavy sub impact, lock-on ticks, a long digital tail
+      burst(t,1.1,.22,'bandpass',400,4,7000);crush(t+.2,.9,.12,2400);
+      const T=t+1.15;
+      grain(T,48,.5,.38);tone('sine',70,32,T,1.4,.55);burst(T,.25,.5,'lowpass',220,1);burst(T,.08,.4,'highpass',3000,.7);
+      [0,.06,.12,.18].forEach((d,i)=>tick(T+.25+d,3800+i*700,.35,.005,7));
+      [0,.11,.22,.33,.44].forEach((d,i)=>{grain(T+.5+d,[1760,2637,3520,2637,1760][i],.03,.05*(1-i*.15))});
+      tail(T,.25,2.2)},
     toggle(){on=!on;try{localStorage.setItem('fedal.sound',on?'on':'off')}catch(e){}paint();if(on){ac();this.click()}},
     unlock(){ac()}
   };
