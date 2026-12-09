@@ -6,7 +6,7 @@
 <title>Federer v Nadal, Wimbledon 2019</title>
 <meta name="claude:search" content="A floating glassy grass tennis court hanging in a dark void, drawn with a light trail for every shot of the Federer v Nadal 2019 Wimbledon semifinal, inside a faint wireframe of the stadium,, gold for Federer and white for Nadal, styled like a sci-fi interface with hairline callouts and ring markers. View the whole match as an abstract field of overlapping arcs, or step through the match point by point, one rally at a time or building up shot on shot. Like a long-exposure photograph, a film HUD or a sports data visualization.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Spectral:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a film interface readout: quiet, cold, precise; the match is the only warm thing on screen.
    IDEA: the court as a floating island over a void, read through a HUD of hairlines, ring nodes and numbered callouts.
@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:11px/1.6 Michroma,"Share Tech Mono",system-ui,sans-serif;overflow:hidden;letter-spacing:.06em}
-.mono,.tl .live,.bar .row.cap,.mbox p{font-family:"Share Tech Mono",ui-monospace,monospace}
+.mono,.tl .live,.bar .row.cap,.mbox p,.about{font-family:"Share Tech Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -54,8 +54,15 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 <style>
 .head{position:fixed;top:clamp(16px,3vw,34px);left:clamp(16px,3vw,38px);max-width:min(520px,calc(100vw - 32px));pointer-events:none}
 .head h1{font:400 clamp(24px,2.9vw,34px)/1.15 Michroma,system-ui,sans-serif;margin:0;letter-spacing:.02em}
-.head h1 i{color:var(--wim);font-style:normal;font-size:.62em;letter-spacing:.1em;vertical-align:.32em;margin:0 .35em;text-shadow:0 0 14px rgba(138,92,224,.55)}
-.head .sub{margin:6px 0 0;color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.16em}
+/* title: names and VS are centred on their cap heights, so the small VS sits exactly mid-height */
+.head h1{display:flex;align-items:center;gap:.36em;flex-wrap:wrap}
+.head h1>span,.head h1 i{text-box:trim-both cap alphabetic;line-height:1}
+.head h1 i{color:var(--wim);font-style:normal;font-size:.58em;letter-spacing:.1em;text-shadow:0 0 14px rgba(138,92,224,.55)}
+/* secondary copy: a light serif italic (Spectral, standing in for FF Eureka), with braces and tiny × separators */
+.serif,.head .sub,.read .cap{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em}
+.head .sub{margin:8px 0 0;color:#a9bab2;font-size:15px}
+.br{color:var(--dim);font-style:normal;font-weight:300;margin:0 .3em}
+.x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 .7em;vertical-align:.12em}
 .score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em);gap:3px 6px;font-size:13px;width:max-content}
 .score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
@@ -63,17 +70,17 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .read .num{font:400 clamp(30px,3.6vw,46px)/1 Michroma,system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
 .read .num .d{display:inline-block;width:.98em;text-align:center}.read .num .k{display:inline-block;width:.42em;text-align:center}
 .read .lz{opacity:.28}
-.read .cap{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.14em;line-height:1.5;max-width:20ch}
-.read .cap b{color:var(--ink);font-weight:400}
+.read .cap{color:#a9bab2;font-size:15px;line-height:1.35;max-width:17ch}
+.read .cap b{color:var(--ink);font-weight:400;font-style:italic}
 .mode{position:fixed;top:clamp(16px,3vw,34px);right:clamp(16px,3vw,38px);display:flex;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px)}
 .mode button,.chip{border:0;background:none;padding:0 16px;height:44px;cursor:pointer;color:var(--dim);white-space:nowrap;text-transform:uppercase;font-size:12px;letter-spacing:.14em}
 .mode button:hover,.chip:hover{color:var(--ink)}
-.mode button[aria-pressed=true],.chip[aria-pressed=true],.chip[aria-current=true]{color:var(--ink);background:none;box-shadow:inset 0 -1px 0 var(--ink)}
+.mode button[aria-pressed=true],.chip[aria-pressed=true],.chip[aria-current=true]{color:var(--ink);background:none;box-shadow:inset 0 -2px 0 var(--wim)}
 button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 </style>
 <header class="head">
-  <h1>Federer<i>VS</i>Nadal</h1>
-  <p class="sub">Wimbledon · Semifinal · 12.07.2019</p>
+  <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
+  <p class="sub"><span class="br">{</span>Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019<span class="br">}</span></p>
   <div class="score" aria-label="Final score">
     <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span>
     <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span>
@@ -100,7 +107,10 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #artBar .grp{border-top:1px solid var(--line)}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
-#top{grid-template-columns:repeat(10,minmax(0,1fr))}
+#top{grid-template-columns:minmax(0,1.5fr) repeat(10,minmax(0,1fr))}
+#top .rlab{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 16px;border-right:1px solid var(--line);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#top .rlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;color:#a9bab2}
+@media(max-width:1250px){#top{grid-template-columns:repeat(5,minmax(0,1fr))}#top .rlab{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:12px;height:34px;border-right:0;border-bottom:1px solid var(--line)}}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
@@ -127,7 +137,8 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
 .chip.rk{flex-direction:column;justify-content:center;gap:5px;height:58px}
 .chip.rk .l1{display:flex;align-items:baseline;gap:5px}
-.chip.rk .n{font:400 15px/1 Michroma,system-ui,sans-serif;letter-spacing:0;color:var(--ink)}
+.chip.rk .n{font:400 16px/1 Michroma,system-ui,sans-serif;letter-spacing:0;color:var(--dim)}
+.chip.rk:hover .n,.chip.rk[aria-current=true] .n{color:var(--ink)}
 .chip.rk .u{font-size:7.5px;letter-spacing:.12em;color:var(--dim)}
 .chip.rk .l2{display:flex;align-items:center;gap:6px;font-size:7.5px;letter-spacing:.1em;color:var(--dim)}
 .chip.rk .node{width:9px;height:9px;margin:0}.chip.rk .node::after{width:3px;height:3px}
@@ -138,8 +149,8 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .plogo{height:20px;width:auto;max-width:34px;object-fit:contain;margin-right:10px;flex:none}
 .sep{display:none}
 @media(max-width:1100px){#artBar{grid-template-columns:1fr}#artBar .grp~.grp{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:700px){#top{grid-template-columns:repeat(5,1fr)}.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
-.about{position:fixed;right:clamp(16px,3vw,38px);top:calc(clamp(16px,3vw,34px) + 50px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
+@media(max-width:700px){.bar{width:calc(100vw - 24px);bottom:12px}.bar .row.chips{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.bar .row.cap{font-size:11px;padding:0 12px}}
+.about{position:fixed;right:clamp(16px,3vw,38px);top:calc(clamp(16px,3vw,34px) + 50px);border:0;background:none;padding:10px 0;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
 .modal[hidden]{display:none}
@@ -662,7 +673,7 @@ function renderTl(){
   setCount(drawn);
   $('live').classList.toggle('final',tl.t>=1);
   if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap}
-  else{setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far · point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
+  else{setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far<span class="x">×</span>point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
   setEnds(fedEndOf(p));
 }
 // the finish: the court glows softly for a moment when the whole match has drawn in
@@ -748,8 +759,8 @@ function buildTop(){
 }
 function renderChips(){
   if(!top10.length)return;
-  $('top').innerHTML=top10.map((pi,r)=>{const p=points[pi];
-    return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="l1"><span class="n">${rallyLen(p)}</span><span class="u">shots</span></span><span class="l2"><span class="r">No.${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
+  $('top').innerHTML=`<div class="rlab"><span>Longest rallies</span><span class="sub2">shots per point</span></div>`+top10.map((pi,r)=>{const p=points[pi];
+    return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="n">${rallyLen(p)}</span><span class="l2"><span class="r">${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
     ;
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
   const sets=[1,2,3,4].map(st=>`<button class="chip" data-j="${points.findIndex(p=>p.set===st)}">Set ${pad(st)}</button>`).join('');
@@ -771,7 +782,7 @@ function setTopView(v){
 }
 function readout(p){
   const r=top10.indexOf(cur);$('rNum').innerHTML=[...pad(rallyLen(p))].map(ch=>`<span class="d">${ch}</span>`).join('');
-  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally · `:`Point ${cur+1} of ${points.length} · `)+`point to <b>${esc(NAMES[p.win])}</b>`;
+  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally<span class="x">×</span>`:`Point ${cur+1} of ${points.length}<span class="x">×</span>`)+`point to <b>${esc(NAMES[p.win])}</b>`;
 }
 function scoreParts(p){let [a,b]=p.pts.split('-'); if(p.srv===1)[a,b]=[b,a]; return {set:`Set ${pad(p.set)}`,games:`${p.games[0]}–${p.games[1]}`,pts:`${p.tb?'TB ':''}${a}–${b}`}}
 function setLive(el,c1,c2,c3,c4){const k=el.children;k[0].textContent=c1;k[1].textContent=c2;k[2].textContent=c3;k[3].textContent=c4}
