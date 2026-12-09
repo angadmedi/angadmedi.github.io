@@ -66,7 +66,7 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .score{margin-top:14px;display:grid;grid-template-columns:auto repeat(4,2em);gap:3px 6px;font-size:13px;width:max-content}
 .score span{text-align:right}.score .nm{text-align:left;text-transform:uppercase;letter-spacing:.1em;padding-right:10px}
 .score .w{color:var(--ink)}.score .l{color:var(--dim)}
-.read{display:flex;align-items:center;gap:14px;margin-top:22px}
+.read{position:fixed;right:clamp(16px,3vw,38px);top:150px;display:flex;align-items:center;gap:14px;pointer-events:none;z-index:2}
 .read .num{font:400 clamp(30px,3.6vw,46px)/1 Michroma,system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
 .read .num .d{display:inline-block;width:.98em;text-align:center}.read .num .k{display:inline-block;width:.42em;text-align:center}
 .read .lz{opacity:.28}
@@ -87,13 +87,13 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
     <span class="nm" data-pl="0"><span class="node fd"></span>Federer</span><span id="g01" class="w">7<sup>7</sup></span><span id="g02" class="l">1</span><span id="g03" class="w">6</span><span id="g04" class="w">6</span>
     <span class="nm" data-pl="1"><span class="node nd"></span>Nadal</span><span id="g11" class="l">6<sup>3</sup></span><span id="g12" class="w">6</span><span id="g13" class="l">3</span><span id="g14" class="l">4</span>
   </div>
-  <div class="read">
-    <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
-    <div class="cap" id="rCap">Shots across<span class="lab"><b>243</b> points</span></div>
-  </div>
 </header>
 
 
+  <div class="read" id="read">
+    <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
+    <div class="cap" id="rCap">Shots across<span class="lab"><b>243</b> points</span></div>
+  </div>
 <nav class="mode" aria-label="View">
   <button id="mArt" aria-pressed="true">The match</button>
   <button id="mPt" aria-pressed="false">Top 10 rallies</button>
@@ -177,7 +177,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .mbox p{margin:0}.mbox a{color:var(--ink)}
 .mbox .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:24px;line-height:1;cursor:pointer}
 .mbox .x:hover{color:var(--ink)}
-@media(max-width:700px){.about{top:12px;left:12px;right:auto}}
+@media(max-width:700px){.about{top:12px;left:12px;right:auto}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
   <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
@@ -801,6 +801,14 @@ function capTop(el,txt){const pr=document.createElement('i');pr.style.cssText='d
 function alignRallyLabel(){const n=document.querySelector('#top .chip.rk .n'),l=document.querySelector('#top .rlab span');if(!n||!l||!n.offsetParent)return;
   l.style.marginTop='0px';l.style.marginTop=(capTop(n,'0123456789')-capTop(l,'LONGEST')+parseFloat(getComputedStyle(l).marginTop||0))+'px'}
 addEventListener('resize',alignRallyLabel);document.fonts.ready.then(alignRallyLabel);
+// big counter: right column, cap-top aligned with the Federer row of the scoreboard; About the data sits under it
+function placeRead(){const r=$('read'),sc=document.querySelector('.score .nm'),ab=$('aboutBtn'),nav=document.querySelector('.mode');if(!r||!sc)return;
+  const narrow=innerWidth<=700, d=r.querySelector('.num .d');
+  if(narrow){const h=document.querySelector('.head').getBoundingClientRect();r.style.top=(h.bottom+18)+'px';ab.style.top='';return}
+  r.style.top='0px';const want=capTop(sc,'FEDERER'),have=capTop(d,'0');
+  r.style.top=Math.max(nav.getBoundingClientRect().bottom+12,want-have)+'px';
+  ab.style.top=(r.getBoundingClientRect().bottom+14)+'px'}
+addEventListener('resize',placeRead);document.fonts.ready.then(placeRead);requestAnimationFrame(placeRead);
 function renderChips(){
   if(!top10.length)return;
   $('top').innerHTML=`<div class="rlab"><span>Longest rallies</span></div>`+top10.map((pi,r)=>{const p=points[pi];
