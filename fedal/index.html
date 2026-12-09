@@ -115,10 +115,13 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @keyframes bCorner{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 #boot .c1{left:0;top:0}#boot .c2{right:0;top:0}#boot .c3{left:0;bottom:0}#boot .c4{right:0;bottom:0}
 #boot .bar2{position:absolute;left:50%;bottom:-34px;width:120px;height:1px;background:rgba(220,233,227,.15);transform:translateX(-50%);opacity:0;animation:bFade .4s ease 1.6s forwards;overflow:hidden}
-#boot .bar2::after{content:"";position:absolute;inset:0;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 1.4s cubic-bezier(.5,0,.3,1) 1.6s forwards}
+#boot .bar2::after{content:"";position:absolute;inset:0;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 4.4s cubic-bezier(.4,0,.6,1) 1.6s forwards}
 @keyframes bLoad{to{transform:scaleX(1)}}
 @keyframes bFade{to{opacity:1}}
-#boot .skip{position:absolute;bottom:clamp(16px,3vw,34px);left:50%;transform:translateX(-50%);font:11px/1 "Share Tech Mono",monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);opacity:0;animation:bFade .5s ease 2.2s forwards}
+#boot .enter{position:absolute;left:50%;bottom:clamp(40px,9vh,96px);transform:translateX(-50%);height:44px;padding:0 26px;border:1px solid var(--line);border-radius:3px;background:rgba(5,10,8,.4);color:var(--ink);font:13px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;opacity:0;overflow:hidden;animation:bFade .6s ease 1.8s forwards;transition:border-color .2s,color .2s}
+#boot .enter:hover{border-color:rgba(220,233,227,.5)}
+#boot .enter::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--wim);box-shadow:0 0 8px var(--wim);transform-origin:left;transform:scaleX(0);animation:bLoad 4.2s linear 1.8s forwards}
+#boot .enter .k{color:var(--dim);margin-left:12px;font-family:"Share Tech Mono",monospace;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){#boot *,#boot{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.3s!important}#boot.open .half{transform:none!important}#boot.open{opacity:0;transition:opacity .4s}}
 </style>
 <div id="boot" aria-label="Federer versus Nadal, Wimbledon semifinal, 12 July 2019" role="img">
@@ -133,8 +136,29 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
       <div class="bar2"></div>
     </div>
   </div>
-  <div class="skip">Click to enter</div>
+  <button class="enter hud" id="bootGo">Enter the match<span class="k">↵</span></button>
 </div>
+
+<style>
+@property --k{syntax:'<length>';inherits:false;initial-value:0px}
+@property --hc{syntax:'<color>';inherits:false;initial-value:rgba(220,233,227,.7)}
+.mode button,.chip,.ib,.pop .pt,.pop .go,.about,#boot .enter{--k:0px;--hc:rgba(220,233,227,.7);--o:4px;
+  background-image:linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc)),linear-gradient(var(--hc),var(--hc))!important;
+  background-repeat:no-repeat!important;
+  background-position:left var(--o) top var(--o),left var(--o) top var(--o),right var(--o) top var(--o),right var(--o) top var(--o),left var(--o) bottom var(--o),left var(--o) bottom var(--o),right var(--o) bottom var(--o),right var(--o) bottom var(--o)!important;
+  background-size:var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k),var(--k) 1px,1px var(--k)!important;
+  transition:--k .16s cubic-bezier(.3,0,.2,1),--hc .3s,color .2s,border-color .2s}
+.about{--o:0px}
+.mode button:hover,.chip:hover,.ib:hover,.pop .pt:hover,.pop .go:hover,.about:hover,#boot .enter:hover{--k:5px}
+.hud-ping{animation:hudPing .42s cubic-bezier(.2,0,.2,1)}
+@keyframes hudPing{0%{--k:16px;--hc:#c9b3ff}35%{--k:3px;--hc:#8a5ce0}100%{--k:5px;--hc:rgba(220,233,227,.7)}}
+.hud-scan{position:fixed;pointer-events:none;z-index:30;border:1px solid rgba(138,92,224,.0);overflow:hidden}
+.hud-scan::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#c9b3ff,transparent);box-shadow:0 0 8px #8a5ce0;animation:hudScan .38s cubic-bezier(.4,0,.2,1) forwards}
+.hud-scan::after{content:attr(data-t);position:absolute;right:3px;top:2px;font:8px/1 "Share Tech Mono",monospace;letter-spacing:.12em;color:#b49cf0;opacity:0;animation:hudTag .5s ease forwards}
+@keyframes hudScan{from{transform:translateY(0);opacity:1}to{transform:translateY(var(--h));opacity:0}}
+@keyframes hudTag{0%{opacity:0}20%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hud-ping{animation:none}.hud-scan{display:none}}
+</style>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -1120,12 +1144,22 @@ fetch('points.json').then(r=>r.json()).then(d=>{
   $('jump').querySelectorAll('button').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
   build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); vis=lines.filter(l=>l.visible); tl.t=0; renderTl(); bootReady();
 }).catch(()=>{status.textContent='The match data could not load. Reload the page to try again.'});
+// tiny HUD flourish on press: corners snap in purple, a scan line sweeps the control
+addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,.about,#boot .enter');if(!b||reduce)return;
+  b.classList.remove('hud-ping');void b.offsetWidth;b.classList.add('hud-ping');setTimeout(()=>b.classList.remove('hud-ping'),450);
+  const r=b.getBoundingClientRect(),d=document.createElement('div');d.className='hud-scan';
+  d.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--h:${r.height}px`;
+  d.dataset.t=String(Math.round(r.left)).padStart(4,'0')+'.'+String(Math.round(r.top)).padStart(3,'0');
+  document.body.appendChild(d);setTimeout(()=>d.remove(),520);
+},true);
 // opening HUD layer: holds until the data is in and the title has played, then splits open from the centre
 {
   const boot=$('boot'), t0=performance.now(); let ready=false, done=false;
   const open=()=>{if(done||!ready)return;done=true;boot.classList.add('open');setTimeout(startIntro,reduce?0:450);setTimeout(()=>boot.remove(),1300)};
-  window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:3100)-(performance.now()-t0)))};
+  window.bootReady=()=>{ready=true;setTimeout(open,Math.max(0,(reduce?600:6000)-(performance.now()-t0)))};
   boot.addEventListener('click',()=>{if(ready)open()});
+  $('bootGo').addEventListener('click',e=>{e.stopPropagation();ready=true;open()});
   addEventListener('keydown',e=>{if(!done&&ready&&(e.key==='Enter'||e.key===' '||e.key==='Escape')){e.preventDefault();e.stopImmediatePropagation();open()}},true);
 }
 resize(); requestAnimationFrame(loop);
