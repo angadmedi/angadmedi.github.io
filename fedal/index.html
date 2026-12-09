@@ -507,8 +507,8 @@ const mistU={t:{value:0},focus:{value:40},pr:{value:Math.min(devicePixelRatio,2)
       p.y+=sin(t*.012*sp+q)*.8;
       vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;
       bl=clamp(abs(d-focus)/(focus*.55),0.,1.);
-      float sz=(1.1+bl*bl*7.)*pr;gl_PointSize=sz;
-      a=(.9/(1.+bl*bl*6.))*smoothstep(150.,60.,d)*(.6+.4*sin(t*.15*sp+q));
+      float sz=(1.2+bl*bl*1.8)*pr*clamp(focus/d,.55,1.2);gl_PointSize=sz;
+      a=(.9/(1.+bl*bl*2.5))*smoothstep(150.,60.,d)*(.6+.4*sin(t*.15*sp+q));
       gl_Position=projectionMatrix*mv;}`,
     fragmentShader:`varying float a,bl;void main(){float d=length(gl_PointCoord-.5)*2.;
       float hard=mix(.35,.0,bl);float r=1.-smoothstep(hard,1.,d);r*=mix(1.,.75+.25*smoothstep(.55,.9,d),bl*.6);
