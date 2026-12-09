@@ -93,6 +93,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .grp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .bar .grp~.grp,.bar #redraw{border-left:1px solid var(--line)}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center}
+.plogo{height:20px;width:auto;max-width:34px;object-fit:contain;margin-right:10px;flex:none}
 .sep{display:none}
 @media(max-width:1100px){.bar{grid-template-columns:1fr 1fr}.bar .grp:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.bar .grp~.grp{border-left:0}}
 @media(max-width:700px){.bar{width:calc(100vw - 24px)}}
@@ -571,6 +572,11 @@ function tintMark(tex,col){
 function setPlayerTex(i,tex,aspect){
   const P=players[i]; if(!tex){const n=nameTex(NAMES[i],i?'#f6f8fa':'#f4c25b');tex=n.t;aspect=n.aspect;P.custom=false}else{P.custom=true;tex=tintMark(tex,new THREE.Color(i?'#f6f8fa':'#f4c25b').convertLinearToSRGB())}
   P.m.material.map=tex; P.m.material.needsUpdate=true;
+  // a logo saved in this browser also replaces the small ring icon on that player's filter button
+  const btn=document.querySelector(`.bar [data-p="${i}"]`);
+  if(btn){const old=btn.querySelector('.node,.plogo');
+    if(P.custom){const im=document.createElement('img');im.className='plogo';im.alt='';im.src=tex.image.toDataURL('image/png');old.replaceWith(im)}
+    else if(old.classList.contains('plogo')){const sp=document.createElement('span');sp.className='node '+(i?'nd':'fd');old.replaceWith(sp)}}
   const box=P.custom?2.6:4.2, w=aspect>=1?box:box*aspect, h=P.custom?(aspect>=1?box/aspect:box):box/aspect;
   P.m.scale.set(w,h,1);
 }
