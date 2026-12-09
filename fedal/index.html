@@ -72,6 +72,8 @@ ol.shots li.err.done,ol.shots li.err.on{color:#ff7a73}
 .read .lz{opacity:.28}
 .read .cap{color:#a9bab2;font-size:15px;line-height:1.35;max-width:17ch}
 .read .cap b{color:var(--ink);font-weight:400;font-style:italic}
+.read .cap .lab{display:block;margin-top:5px;font:13px/1.2 Strait,system-ui,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
+.read .cap .lab b{font-style:normal;color:var(--ink)}
 .mode{position:fixed;top:clamp(16px,3vw,34px);right:clamp(16px,3vw,38px);display:flex;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px)}
 .mode button,.chip{border:0;background:none;padding:0 16px;height:44px;cursor:pointer;color:var(--dim);white-space:nowrap;text-transform:uppercase;font-size:14px;letter-spacing:.14em}
 .mode button:hover,.chip:hover{color:var(--ink)}
@@ -87,7 +89,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   </div>
   <div class="read">
     <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
-    <div class="cap" id="rCap">Shots across <b>243</b> points</div>
+    <div class="cap" id="rCap">Shots across<span class="lab"><b>243</b> points</span></div>
   </div>
 </header>
 
@@ -105,18 +107,19 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar .grp,.bar .row.chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .bar .grp~.grp{border-left:1px solid var(--line)}
 #artBar .grp{border-top:1px solid var(--line)}
+#artBar .chip,#jump .chip{height:66px}
 .bar .row{border-top:1px solid var(--line)}
 .bar .row.chips[hidden]{display:none}
 #top{grid-template-columns:minmax(0,1.5fr) repeat(10,minmax(0,1fr))}
-#top .rlab{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding:15px 16px 0;border-right:1px solid var(--line);font-size:9px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#top .rlab{display:flex;flex-direction:column;justify-content:flex-start;gap:9px;padding:18px 16px 0;border-right:1px solid var(--line);font-size:9px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
 #top .rlab .sub2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;text-transform:none;letter-spacing:.01em;font-size:13px;line-height:1.1;color:#a9bab2}
-@media(max-width:1250px){#top{grid-template-columns:minmax(0,1.3fr) repeat(10,minmax(0,1fr))}.chip.rk .n{font-size:14px}#top .rlab{padding:15px 12px 0}}
+@media(max-width:1250px){#top{grid-template-columns:minmax(0,1.3fr) repeat(10,minmax(0,1fr))}.chip.rk .n{font-size:14px}#top .rlab{padding:18px 12px 0}}
 .bar .row.cap{border-top:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden}
 .bar .row.cap .t{overflow:hidden;text-overflow:ellipsis}
 .bar .row.cap .i{color:var(--dim);font-variant-numeric:tabular-nums}
 .bar .row.cap.err{color:#ff7a73}.bar .row.cap.err .i{color:#ff7a73;opacity:.7}
 .tl{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px 0 4px;height:48px;border-top:1px solid var(--line)}
-#artBar .tl{border-top:0}
+#artBar .row.cap{grid-column:1/-1}
 .tl .ib,.tl .pp{width:40px;height:44px;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
 .tl .ib:hover,.tl .pp:hover{color:var(--ink)}
 .tl .pp{color:var(--ink)}
@@ -135,7 +138,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 .bar input[type=range]::-moz-range-progress{height:1px;background:rgba(220,233,227,.85)}
 .bar input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#eef5f1;box-shadow:0 0 6px 1px rgba(220,233,227,.55),0 0 16px 4px rgba(220,233,227,.18)}
 .bar .chip{width:100%;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
-.chip.rk{flex-direction:column;justify-content:flex-start;gap:7px;height:58px;padding-top:14px}
+/* rally row: numbers and the label share one cap line, 18px below the divider */
+.chip.rk{flex-direction:column;justify-content:flex-start;gap:10px;height:66px;padding-top:18px}
+.chip.rk .n,#top .rlab>span:first-child{text-box:trim-both cap alphabetic}
 .chip.rk .l1{display:flex;align-items:baseline;gap:5px}
 .chip.rk .n{font:400 16px/1 Michroma,system-ui,sans-serif;letter-spacing:0;color:var(--dim)}
 .chip.rk:hover .n,.chip.rk[aria-current=true] .n{color:var(--ink)}
@@ -163,6 +168,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @media(max-width:700px){.about{top:12px;left:12px;right:auto}}
 </style>
 <div class="bar" id="artBar">
+  <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
   <div class="tl">
     <button class="pp" id="pp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
     <input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline">
@@ -197,6 +203,24 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   </div>
 </div>
 
+<style>
+.pop{position:fixed;z-index:6;width:min(560px,calc(100vw - 24px));max-height:min(56vh,460px);overflow-y:auto;border:1px solid var(--line);background:rgba(5,10,8,.94);backdrop-filter:blur(10px);padding:14px 16px 12px;display:none}
+.pop.on{display:block}
+.pop .ph2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.pop .ph2 b{font:400 14px/1 Michroma,system-ui,sans-serif;letter-spacing:.02em;font-weight:400}
+.pop .ph2 .serif{font-size:14px;color:#a9bab2}
+.pop .go{border:1px solid var(--line);background:none;color:var(--ink);height:32px;padding:0 12px;cursor:pointer;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.pop .go:hover{border-color:var(--ink)}
+.pop .gm{display:grid;grid-template-columns:7.5em 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid rgba(220,233,227,.07)}
+.pop .gl{font-size:11px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pop .gl .node{width:9px;height:9px}.pop .gl .node::after{width:3px;height:3px}
+.pop .pts{display:flex;flex-wrap:wrap;gap:4px}
+.pop .pt{min-width:44px;height:30px;padding:0 6px;border:1px solid rgba(220,233,227,.12);background:none;color:var(--dim);cursor:pointer;font:12px/1 "Share Tech Mono",ui-monospace,monospace;letter-spacing:.02em;position:relative}
+.pop .pt:hover{color:var(--ink);border-color:rgba(220,233,227,.4)}
+.pop .pt::after{content:"";position:absolute;left:4px;right:4px;bottom:3px;height:1px;background:var(--c)}
+.pop .pt[aria-current=true]{color:var(--ink);border-color:var(--wim);box-shadow:inset 0 -2px 0 var(--wim)}
+</style>
+<div class="pop" id="setPop" role="dialog" aria-label="Points in set"></div>
 <div class="bar" id="ptBar" style="display:none">
   <div class="row cap"><span class="i" id="nowI"></span><span class="node" id="nowN"></span><span class="t" id="nowT"></span></div>
   <div class="tl">
@@ -647,7 +671,7 @@ let mode='art', fP='both', fS=0, filterCap='';
 function applyFilter(){
   let n=0; const ps=new Set();
   lines.forEach(l=>{l.visible=(fP==='both'||+fP===l.userData.p)&&(!fS||fS===l.userData.set);if(l.visible){n++;ps.add(l.userData.pi)}});
-  if(points.length){setCount(n);filterCap=`${fP==='both'?'Shots':esc(NAMES[+fP])+' shots'} across <b>${ps.size}</b> points${fS?` in set ${fS}`:''}`;$('rCap').innerHTML=filterCap}
+  if(points.length){setCount(n);filterCap=`${fP==='both'?'Shots':esc(NAMES[+fP])+' shots'} across<span class="lab"><b>${ps.size}</b> points${fS?` · set ${fS}`:''}</span>`;$('rCap').innerHTML=filterCap}
 }
 // ---------- the match timeline: lines draw on in match order; the slider scrubs it; the score follows ----------
 const tl={t:1,playing:false,dur:9000,last:0};
@@ -672,8 +696,9 @@ function renderTl(){
   setRange($('tl'),tl.t);
   setCount(drawn);
   $('live').classList.toggle('final',tl.t>=1);
-  if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap}
-  else{setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far<span class="x">×</span>point <b>${vis[li].userData.pi+1}</b> of ${points.length}`}
+  if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final','Sets','3–1','Federer');$('rCap').innerHTML=filterCap;$('aI').textContent='';$('aT').textContent=`Every shot${fP==='both'?'':' by '+NAMES[+fP]}${fS?' in set '+fS:' of the match'} · ${n.toLocaleString()} shots`}
+  else{const pp=points[vis[li].userData.pi];$('aI').textContent=pad(vis[li].userData.pi+1);$('aT').textContent=`Drawing point ${vis[li].userData.pi+1} · ${NAMES[pp.srv]} serving · point to ${NAMES[pp.win]}`;
+    setScoreboard(p);const q=scoreParts(p);setLive($('live'),`Pt ${p.n||vis[li].userData.pi+1}`,q.set,q.games,q.pts);$('rCap').innerHTML=`Shots so far<span class="lab">Point <b>${vis[li].userData.pi+1}</b> of ${points.length}</span>`}
   setEnds(fedEndOf(p));
 }
 // the finish: the court glows softly for a moment when the whole match has drawn in
@@ -763,12 +788,42 @@ function renderChips(){
     return `<button class="chip rk" data-r="${r}" aria-label="Rally ${r+1}: ${rallyLen(p)} shots, point to ${NAMES[p.win]}"><span class="n">${rallyLen(p)}</span><span class="l2"><span class="r">${pad(r+1)}</span>${plIcon(p.win)}</span></button>`}).join('')
     ;
   $('top').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>showPoint(top10[+b.dataset.r]));
-  const sets=[1,2,3,4].map(st=>`<button class="chip" data-j="${points.findIndex(p=>p.set===st)}">Set ${pad(st)}</button>`).join('');
+  const sets=[1,2,3,4].map(st=>`<button class="chip" data-set="${st}" data-j="${points.findIndex(p=>p.set===st)}" aria-haspopup="dialog">Set ${pad(st)}</button>`).join('');
   $('jump').innerHTML=`${sets}<button class="chip" data-j="${points.length-1}">Match point</button><button class="chip" id="auto" aria-pressed="${auto}">${auto?'Pause':'Play match'}</button>`;
-  $('jump').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
+  $('jump').querySelectorAll('[data-j]').forEach(b=>b.onclick=e=>{
+    if(b.dataset.set&&e.pointerType&&e.pointerType!=='mouse'&&!(pop.open===b)){openSetPop(b);return}   // touch: first tap opens the picker
+    closeSetPop(); showPoint(+b.dataset.j)});
+  $('jump').querySelectorAll('[data-set]').forEach(b=>{
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){clearTimeout(pop.t);pop.t=setTimeout(()=>openSetPop(b),120)}});
+    b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')schedClose()});
+    b.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='Enter'&&e.shiftKey){e.preventDefault();openSetPop(b);const f=$('setPop').querySelector('[aria-current=true]')||$('setPop').querySelector('.pt');f&&f.focus()}});
+  });
   $('auto').onclick=()=>setAuto(!auto);
   markTop();
 }
+// ---------- set picker: every point of a set, grouped by game, labelled with the score before it ----------
+const pop={open:null,t:0};
+function schedClose(){clearTimeout(pop.t);pop.t=setTimeout(closeSetPop,260)}
+function closeSetPop(){clearTimeout(pop.t);pop.open=null;$('setPop').classList.remove('on')}
+function openSetPop(btn){
+  const st=+btn.dataset.set, idx=points.map((p,i)=>i).filter(i=>points[i].set===st);
+  const games=[]; let key=null;
+  idx.forEach(i=>{const p=points[i],k=p.games.join('-');if(k!==key){games.push({k,srv:p.srv,g:p.games,tb:p.tb,pts:[]});key=k}games[games.length-1].pts.push(i)});
+  const el=$('setPop');
+  el.innerHTML=`<div class="ph2"><div><b>Set ${pad(st)}</b> <span class="serif">points ${idx[0]+1}–${idx[idx.length-1]+1}</span></div><button class="go" data-go="${idx[0]}">Start of set</button></div>`+
+    games.map((G,gi)=>`<div class="gm"><span class="gl"><span class="node ${G.srv?'nd':'fd'}" title="${NAMES[G.srv]} serving"></span>${G.tb?'Tiebreak':'Game '+(gi+1)} · ${G.g[0]}–${G.g[1]}</span><span class="pts">`+
+      G.pts.map(i=>{const q=scoreParts(points[i]);return `<button class="pt" data-go="${i}" style="--c:${points[i].win?'var(--nad)':'var(--fed)'}" aria-current="${i===cur}" aria-label="Point ${i+1}, ${q.pts}, won by ${NAMES[points[i].win]}" title="Point ${i+1} · won by ${NAMES[points[i].win]}">${q.pts.replace('TB ','')}</button>`}).join('')+`</span></div>`).join('');
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeSetPop();showPoint(+b.dataset.go)});
+  el.classList.add('on'); pop.open=btn;
+  const r=btn.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+  el.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';
+  el.style.top=Math.max(12,r.top-h-10)+'px';
+  const c=el.querySelector('[aria-current=true]'); if(c)c.scrollIntoView({block:'nearest'});
+}
+$('setPop').addEventListener('pointerenter',()=>clearTimeout(pop.t));
+$('setPop').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')schedClose()});
+addEventListener('pointerdown',e=>{if(pop.open&&!$('setPop').contains(e.target)&&!pop.open.contains(e.target))closeSetPop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pop.open){const b=pop.open;closeSetPop();b.focus()}});
 function markTop(){const r=top10.indexOf(cur);$('top').querySelectorAll('[data-r]').forEach((b,i)=>b.setAttribute('aria-current',i===r))}
 function stepPoint(d){
   if(topView){const r=top10.indexOf(cur), nr=r<0?0:Math.max(0,Math.min(9,r+d)); showPoint(top10[nr])}
@@ -776,13 +831,13 @@ function stepPoint(d){
 }
 function navState(){$('mArt').setAttribute('aria-pressed',mode==='art');$('mPt').setAttribute('aria-pressed',mode==='pt'&&topView);$('mAll').setAttribute('aria-pressed',mode==='pt'&&!topView)}
 function setTopView(v){
-  topView=v; navState(); $('top').hidden=!v; $('jump').hidden=v; setAuto(false);
+  closeSetPop(); topView=v; navState(); $('top').hidden=!v; $('jump').hidden=v; setAuto(false);
   $('prev').setAttribute('aria-label',v?'Previous rally':'Previous point'); $('next').setAttribute('aria-label',v?'Next rally':'Next point');
   showPoint(v?(top10.includes(cur)?cur:top10[0]):cur);
 }
 function readout(p){
   const r=top10.indexOf(cur);$('rNum').innerHTML=[...pad(rallyLen(p))].map(ch=>`<span class="d">${ch}</span>`).join('');
-  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally<span class="x">×</span>`:`Point ${cur+1} of ${points.length}<span class="x">×</span>`)+`point to <b>${esc(NAMES[p.win])}</b>`;
+  $('rCap').innerHTML=(r>=0?`No. ${r+1} longest rally`:`Point ${cur+1} of ${points.length}`)+`<span class="lab">Point to <b>${esc(NAMES[p.win])}</b></span>`;
 }
 function scoreParts(p){let [a,b]=p.pts.split('-'); if(p.srv===1)[a,b]=[b,a]; return {set:`Set ${pad(p.set)}`,games:`${p.games[0]}–${p.games[1]}`,pts:`${p.tb?'TB ':''}${a}–${b}`}}
 function setLive(el,c1,c2,c3,c4){const k=el.children;k[0].textContent=c1;k[1].textContent=c2;k[2].textContent=c3;k[3].textContent=c4}
