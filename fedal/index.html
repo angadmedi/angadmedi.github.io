@@ -1281,9 +1281,9 @@ fetch('points.json').then(r=>r.json()).then(d=>{
 const SFX=(()=>{
   let ctx=null, out=null, on=true; try{on=localStorage.getItem('fedal.sound')!=='off'}catch(e){}
   const btn=$('sndBtn'); const paint=()=>{btn.innerHTML=(on?'<svg class="spk" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z" fill="currentColor"/><path d="M11 3.5c1.2 1.4 1.2 3.6 0 5M13 1.5c2.2 2.6 2.2 6.4 0 9" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Sound effects on':'<svg class="spk" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z" fill="currentColor"/><path d="M11 4l4 4M15 4l-4 4" stroke="currentColor" stroke-width="1.2"/></svg>Sound effects off');btn.setAttribute('aria-pressed',on);btn.title='Toggle sound effects (M)'}; paint();
-  function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();out=ctx.createGain();out.gain.value=.5;
-      const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination)}
-    if(ctx.state==='suspended')ctx.resume();return ctx}
+  function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ctx=new C();out=ctx.createGain();out.gain.value=1.3;
+      const comp=ctx.createDynamicsCompressor();comp.threshold.value=-8;comp.ratio.value=4;comp.knee.value=6;comp.attack.value=.002;comp.release.value=.12;out.connect(comp);comp.connect(ctx.destination)}
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
   let nb=null;function noise(){if(nb)return nb;const c=ctx,b=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return nb=b}
   function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
   function tone(type,f0,f1,t,dur,peak,dest=out){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.003,peak,dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
@@ -1292,8 +1292,8 @@ const SFX=(()=>{
   const reduceSound=false;
   let lastHover=0;
   // dry, clipped, digital: tiny transients, square grains, crushed noise. no sine tones, no chords
-  function tick(t,f,peak,dur=.006,q=8){burst(t,dur,peak,'bandpass',f,q)}
-  function grain(t,f,dur,peak){tone('square',f,null,t,dur,peak)}
+  function tick(t,f,peak,dur=.006,q=8){burst(t,Math.max(dur,.016),Math.min(1,peak*3.2),'bandpass',f,Math.min(q,2.5))}
+  function grain(t,f,dur,peak){tone('square',f,null,t,Math.max(dur,.024),Math.min(.6,peak*3))}
   function crush(t,dur,peak,f){const s=ctx.createBufferSource(),ws=ctx.createWaveShaper(),bf=ctx.createBiquadFilter(),g=ctx.createGain();
     const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.round(x*3)/3}ws.curve=c;
     s.buffer=noise();s.playbackRate.value=.25+Math.random()*.2;bf.type='bandpass';bf.frequency.value=f;bf.Q.value=4;env(g,t,.002,peak,dur);s.connect(ws);ws.connect(bf);bf.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+dur+.03)}
@@ -1312,21 +1312,21 @@ const SFX=(()=>{
     d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(g);g.connect(out);g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     const o=ctx.createOscillator(),og=ctx.createGain();o.type='square';o.frequency.value=2637;env(og,t,.002,.12,.04);o.connect(og);og.connect(d);o.start(t);o.stop(t+.08)}
   return {
-    hover(){if(!on||!ctx)return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const t=ctx.currentTime;tick(t,7200,.05,.004,12)},
-    click(){if(!ok())return;const t=ctx.currentTime;   // relay: two hard transients and a clipped square snap
-      tick(t,5200,.35,.005,6);tick(t+.016,2400,.22,.006,5);grain(t+.002,140,.012,.06);grain(t+.018,3100,.006,.03)},
-    glitch(){if(!ok())return;const t=ctx.currentTime;   // channel switch: stuttered square grains over crushed noise
+    hover(){if(!on||!ctx||ctx.state!=='running')return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const t=ctx.currentTime+.02;tick(t,6400,.16,.004,12);grain(t,4200,.01,.03)},
+    click(){if(!ok())return;const t=ctx.currentTime+.02;   // relay: two hard transients and a clipped square snap
+      tick(t,5200,.6,.005,6);tick(t+.018,2400,.45,.006,5);grain(t+.002,140,.012,.12);grain(t+.02,3100,.006,.05)},
+    glitch(){if(!ok())return;const t=ctx.currentTime+.02;   // channel switch: stuttered square grains over crushed noise
       for(let i=0;i<7;i++)grain(t+i*.014+Math.random()*.004,[880,1760,3520,2637,440][Math.floor(Math.random()*5)],.008,.045);crush(t,.11,.12,2600);tick(t+.11,6000,.25,.004,10)},
-    pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime;   // ball off strings: a sharp transient into a short resonant knock
-      tick(t,err?1400:3800,.5*power,.004,3);burst(t+.001,.045,.3*power,'bandpass',err?520:1150,14);if(!err)tick(t+.002,8000,.12*power,.003,10)},
-    bounce(net=false){if(!ok())return;const t=ctx.currentTime;   // ball on grass: a soft low thud with a dry tick on top; the net is a duller rattle
+    pock(power=1,err=false){if(!ok())return;const t=ctx.currentTime+.02;   // ball off strings: a sharp transient into a short resonant knock
+      tick(t,err?1400:3800,.8*power,.004,3);burst(t+.001,.06,.9*power,'bandpass',err?520:1150,6);tone('sine',err?420:980,err?220:520,t,.05,.45*power);if(!err)tick(t+.002,8000,.12*power,.003,10)},
+    bounce(net=false){if(!ok())return;const t=ctx.currentTime+.02;   // ball on grass: a soft low thud with a dry tick on top; the net is a duller rattle
       if(net){burst(t,.09,.25,'bandpass',260,3);crush(t,.06,.08,900);return}
-      burst(t,.05,.32,'lowpass',320,1);burst(t,.035,.18,'bandpass',900,6);tick(t+.001,3400,.12,.003,6)},
-    enter(){if(!ok())return;const t=ctx.currentTime;   // the drop: a long air whoosh that swells as the camera falls toward the court, then settles as it tilts in
+      burst(t,.07,.9,'lowpass',320,1);burst(t,.045,.5,'bandpass',900,3);tick(t+.001,3400,.25,.003,6)},
+    enter(){if(!ok())return;const t=ctx.currentTime+.02;   // the drop: a long air whoosh that swells as the camera falls toward the court, then settles as it tilts in
       whoosh(t,5.2);burst(t,.9,.1,'bandpass',300,6,4200);
       for(let i=0;i<12;i++)grain(t+.05+i*.05,1200+i*180+Math.random()*200,.008,.022);
       tick(t+4.9,4200,.32,.005,5);tick(t+4.93,2200,.24,.006,5);grain(t+4.9,55,.1,.1)},
-    finish(){if(!ok())return;const t=ctx.currentTime;   // match complete: a crushed riser into a heavy sub impact, lock-on ticks, a long digital tail
+    finish(){if(!ok())return;const t=ctx.currentTime+.02;   // match complete: a crushed riser into a heavy sub impact, lock-on ticks, a long digital tail
       burst(t,1.1,.22,'bandpass',400,4,7000);crush(t+.2,.9,.12,2400);
       const T=t+1.15;
       grain(T,48,.5,.38);tone('sine',70,32,T,1.4,.55);burst(T,.25,.5,'lowpass',220,1);burst(T,.08,.4,'highpass',3000,.7);
@@ -1334,10 +1334,11 @@ const SFX=(()=>{
       [0,.11,.22,.33,.44].forEach((d,i)=>{grain(T+.5+d,[1760,2637,3520,2637,1760][i],.03,.05*(1-i*.15))});
       tail(T,.25,2.2)},
     toggle(){on=!on;try{localStorage.setItem('fedal.sound',on?'on':'off')}catch(e){}paint();if(on){ac();this.click()}},
-    unlock(){ac()}
+    unlock(){if(!on)return;const c=ac();if(c&&!this._u){this._u=1;try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}}}
   };
 })();
 $('sndBtn').onclick=()=>SFX.toggle();
+['pointerdown','click','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>SFX.unlock(),{capture:true,passive:true}));
 addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))SFX.toggle()});
 // buttons: a soft blip on hover, a crisp HUD tick on press
 addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('.mode button,.chip,.ib,.pop .pt,.pop .go,#boot .enter');if(b&&!b.contains(e.relatedTarget))SFX.hover()});
