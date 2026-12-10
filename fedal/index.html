@@ -117,6 +117,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 #boot .sub .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
 #boot #bootLogo{display:block;margin:0 auto clamp(18px,2.4vw,30px);height:clamp(56px,7vw,96px);width:auto;opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25));animation:bLogo 1.6s cubic-bezier(.4,0,.2,1) .35s forwards}
 @keyframes bLogo{0%{opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25))}40%{opacity:.9;filter:blur(1px) drop-shadow(0 0 18px rgba(220,233,227,.25))}55%{filter:blur(4px) drop-shadow(0 0 18px rgba(220,233,227,.25))}100%{opacity:.92;filter:blur(0) drop-shadow(0 0 14px rgba(220,233,227,.2))}}
+#boot .bf{display:inline-block;transition:filter .45s cubic-bezier(.3,0,.2,1),opacity .45s}
+#boot .bf:hover{filter:blur(7px);opacity:.75}
+#boot .lgw{display:block}
 #boot .data{position:absolute;left:26px;right:26px;font:11px/1 Strait,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;opacity:0;animation:bFade .5s ease 1.6s forwards}
 #boot .data.top{top:3px}#boot .data.bot{bottom:3px}
 #boot .data b{color:var(--ink);font-weight:400}
@@ -140,11 +143,11 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   <canvas class="dust" id="bootDust" aria-hidden="true"></canvas>
   <div class="core"><div class="hl"></div>
     <div class="frame">
-      <img id="bootLogo" alt="" hidden>
-      <div class="data top"><span>SW19 · Centre Court</span><span>Gentlemen's singles</span></div>
-      <h2><span>Federer</span><i>VS</i><span>Nadal</span></h2>
-      <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
-      <div class="data bot"><span><b>243</b> points</span><span><b>1,103</b> shots</span></div>
+      <span class="bf lgw"><img id="bootLogo" alt="" hidden></span>
+      <div class="data top"><span class="bf">SW19 · Centre Court</span><span class="bf">Gentlemen's singles</span></div>
+      <h2><span class="bf">Federer</span><i class="bf">VS</i><span class="bf">Nadal</span></h2>
+      <p class="sub"><span class="bf">Wimbledon</span><span class="x">×</span><span class="bf">Semifinal</span><span class="x">×</span><span class="bf">12.07.2019</span></p>
+      <div class="data bot"><span class="bf"><b>243</b> points</span><span class="bf"><b>1,103</b> shots</span></div>
     </div>
   </div>
   <button class="enter hud" id="bootGo">Enter Centre Court<span class="k">↵</span></button>
