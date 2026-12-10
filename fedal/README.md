@@ -11,3 +11,5 @@ Shot data comes from the [Match Charting Project](https://github.com/JeffSackman
 Shot direction, depth zone, shot type, outcome, score and ends are from the charting. Exact bounce positions within each zone and arc heights are approximated; player movement is not recorded. These are the patterns of the match, not Hawk-Eye measurements.
 
 Built with [three.js](https://threejs.org/).
+
+Distance run and serve speed per point: Wimbledon / IBM point-by-point feed, via Jeff Sackmann's tennis_slam_pointbypoint dataset (CC BY-NC-SA 4.0).

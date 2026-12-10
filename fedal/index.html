@@ -313,9 +313,9 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
       </article>
 
       <article class="tc">
-        <p class="tk-k">Return depth</p>
-        <div class="duo"><div><b class="nd">70<small>%</small></b><span>Nadal deep <i>14 of 20</i></span></div><div><b class="nd dim">38<small>%</small></b><span>Nadal short <i>9 of 24</i></span></div></div>
-        <p class="tk-t">When Nadal's return landed near the baseline he won seven points in ten. When it fell short of the service line Federer took over. Only one in five of his returns got deep.</p>
+        <p class="tk-k">Serve speed <span class="sub">first serves, average</span></p>
+        <div class="duo"><div><b class="fd">185</b><span>Federer <i>km/h · top 201</i></span></div><div><b class="nd">187</b><span>Nadal <i>km/h · top 199</i></span></div></div>
+        <p class="tk-t">Pace was not the difference. Nadal actually won more of his first serves under 190 km/h (81%) than over it (68%). Placement mattered more: Federer won 78% of first and second serves that landed close to the service line.</p>
       </article>
 
       <article class="tc">
@@ -331,9 +331,9 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
       </article>
 
       <article class="tc w2">
-        <p class="tk-k">Ground covered <span class="sub">estimate</span></p>
-        <div class="duo"><div><b class="fd"><small>≈</small>1.4<small> km</small></b><span>Federer</span></div><div><b class="nd"><small>≈</small>1.2<small> km</small></b><span>Nadal</span></div></div>
-        <p class="tk-t">Distance between each player's own strikes, measured on the charted shot directions. It leaves out recovery steps, so the true totals were higher. The most demanding point by this measure was the 24-shot rally on Federer's first match point at 5–4 in the fourth, which Nadal won.</p>
+        <p class="tk-k">Ground covered <span class="sub">measured on court</span></p>
+        <div class="duo"><div><b class="fd">3.05<small> km</small></b><span>Federer</span></div><div><b class="nd">2.99<small> km</small></b><span>Nadal</span></div></div>
+        <p class="tk-t">Near enough dead level over three hours, but the running told on the points: whoever ran less won six points in ten. The most demanding was a 23-shot rally on break point at 3–1 in the third. Federer covered 89 m and saved it; Nadal ran 70 m.</p>
       </article>
 
       <article class="tc">
@@ -343,7 +343,7 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
       </article>
     </div>
 
-    <p class="tk-src">Serve percentages, net points, winners and unforced errors are the official match statistics. Everything else comes from the Match Charting Project's point-by-point record (Jeff Sackmann, CC BY-NC-SA 4.0): hand-charted after the match, not Hawk-Eye tracking, so its error counts run a little stricter than the official ones. Depth is only charted on returns; distance is estimated.</p>
+    <p class="tk-src">Serve percentages, net points, winners and unforced errors are the official match statistics, and distance run and serve speed come from Wimbledon's on-court tracking (IBM point-by-point feed). Everything else comes from the Match Charting Project's point-by-point record (Jeff Sackmann, CC BY-NC-SA 4.0): hand-charted after the match, not Hawk-Eye tracking, so its error counts run a little stricter than the official ones. </p>
   </div>
 </section>
 <div class="flab" id="flab" aria-live="polite"></div>
@@ -425,6 +425,9 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
 #foot .about{position:static;display:inline-flex;align-items:center;gap:7px}
 #foot .spk,.snd .spk{width:14px;height:11px}
 .bar .row.cap .t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bar .row.cap .meta{margin-left:auto;flex:none;display:flex;gap:18px;padding-left:16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-variant-numeric:tabular-nums}
+.bar .row.cap .meta b{font-weight:400;color:var(--ink)}.bar .row.cap .meta .fd b{color:var(--fed)}
+@media(max-width:700px){.bar .row.cap .meta .sv{display:none}}
 .about{border:0;background:none;padding:4px 0;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;z-index:3}
 .about:hover{color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(2,5,4,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:10;padding:16px}
@@ -492,7 +495,7 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
 </style>
 <div class="pop" id="setPop" role="dialog" aria-label="Points in set"></div>
 <div class="bar" id="ptBar" style="display:none">
-  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg></span><span class="t" id="nowT"></span></div>
+  <div class="row cap"><span class="i" id="nowI"></span><span class="ball fd" id="nowN"><svg class="tb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><g clip-path="url(#tbc)"><g transform="rotate(-24 10 10)"><g class="seam" fill="none" stroke="#050908" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/><g transform="translate(20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g><g transform="translate(-20 0)"><path d="M3.6 4.9c3.2 2.7 3.2 7.5 0 10.2M16.4 4.9c-3.2 2.7-3.2 7.5 0 10.2"/></g></g></g></g><circle cx="10" cy="10" r="8.2" fill="url(#tbg)"/></svg></span><span class="t" id="nowT"></span><span class="meta" id="ptMeta"></span></div>
   <div class="tl">
     <button class="ib" id="prev" aria-label="Previous rally"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
     <button class="ib pp" id="rpp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="rppI"></g></svg></button>
@@ -1156,6 +1159,8 @@ function showPoint(i,animate=true){
   const p=points[cur], sc=scoreText(p);
   setLive($('pLive'),'Pt',String(cur+1),'/ '+points.length); setScoreboard(p);
   readout(p); markTop(); setEnds(fedEndOf(p));
+  // measured on court (Wimbledon / IBM tracking): metres each player ran in this point, and the serve speed
+  $('ptMeta').innerHTML=p.run?`<span class="fd">Federer ran <b>${Math.round(p.run[0])} m</b></span><span>Nadal ran <b>${Math.round(p.run[1])} m</b></span>${p.spd?`<span class="sv">${p.sn===2?'2nd':'1st'} serve <b>${p.spd} km/h</b></span>`:''}`:'';
   { // marks start where each player first strikes the ball in this point (or, shown still, where he last struck it)
     const order=animate&&!reduce?p.shots:[...p.shots].reverse();
     [0,1].forEach(pl=>{const sh=order.find(x=>x.p===pl&&!isFault(x))||order.find(x=>x.p===pl);if(sh)setHit(pl,sh.a)});
