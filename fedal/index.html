@@ -1381,7 +1381,8 @@ function applySlot(k,tx){
 {const FILES={court:['court-logo-white.png','court-logo.png','court-logo.webp','Wimbledon.svg.webp'],fed:['federer-logo.png'],nad:['nadal-logo.png']};
  const tryFiles=list=>list.reduce((p,f)=>p.catch(()=>loadImageTex(f)),Promise.reject());
  ['court','fed','nad'].forEach(k=>{let u=null;try{u=localStorage.getItem(KEY+k)}catch(e){}
-   (u?loadImageTex(u):Promise.reject()).catch(()=>tryFiles(FILES[k])).then(tx=>applySlot(k,tx)).catch(()=>{})})}
+   const fromFiles=()=>tryFiles(FILES[k]), fromSaved=()=>u?loadImageTex(u):Promise.reject();
+   (k==='court'?fromFiles().catch(fromSaved):fromSaved().catch(fromFiles)).then(tx=>applySlot(k,tx)).catch(()=>{})})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('about').hidden)openAbout(false)});
 function openAbout(v){$('about').hidden=!v; if(v)$('aboutX').focus(); else $('aboutBtn').focus()}
 $('aboutBtn').onclick=()=>openAbout(true);
