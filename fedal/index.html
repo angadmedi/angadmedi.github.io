@@ -397,6 +397,11 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
 /* the slider: a hairline with a softly glowing dot */
 .bar input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%}
 .bar input[type=range]:focus{outline:none}
+.tlw{position:relative;flex:1;min-width:80px;display:flex;align-items:center}
+.tlw input[type=range]{position:relative;z-index:1;width:100%}
+#mom{position:absolute;left:0;right:0;top:50%;height:34px;width:100%;transform:translateY(-50%);pointer-events:none;opacity:.55;transition:opacity .4s;overflow:visible}
+#mom.off{opacity:0}
+#mom .lbl{font:9px/1 Strait,system-ui,sans-serif;letter-spacing:.14em;fill:var(--dim);text-transform:uppercase}
 .bar input[type=range]::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,rgba(220,233,227,.85) var(--p),rgba(220,233,227,.2) var(--p))}
 .bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-4px;border:0;border-radius:50%;background:#eef5f1;box-shadow:0 0 6px 1px rgba(220,233,227,.55),0 0 16px 4px rgba(220,233,227,.18)}
 .bar input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(244,194,91,.6)}
@@ -441,10 +446,10 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
 @media(max-width:700px){#foot{top:auto;bottom:0;right:16px;left:auto;transform:none}.bar{bottom:30px!important}.read{left:clamp(16px,3vw,38px);right:auto}}
 </style>
 <div class="bar" id="artBar">
-  <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span></div>
+  <div class="row cap" id="artCap"><span class="i" id="aI"></span><span class="t" id="aT"></span><span class="meta" id="aMeta"></span></div>
   <div class="tl">
     <button class="pp" id="pp" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><g id="ppI"><rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/></g></svg></button>
-    <input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline">
+    <div class="tlw" title="Momentum, from Wimbledon's IBM feed: gold above the line when Federer had the edge, white below when Nadal did. Hairlines mark the sets."><svg id="mom" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"></svg><input type="range" id="tl" min="0" max="1000" value="0" aria-label="Match timeline"></div>
     <span class="live" id="live" aria-live="off"><span class="c c1"></span><span class="c c2"></span><span class="c c3"></span></span>
   </div>
   <div class="grp" role="group" aria-label="Player">
@@ -953,17 +958,34 @@ function setScoreboard(p){
 }
 function setTlPlaying(v){tl.playing=v;$('pp').setAttribute('aria-label',v?'Pause':'Play');
   $('ppI').innerHTML=v?'<rect x="5" y="4" width="3" height="12" fill="currentColor"/><rect x="12" y="4" width="3" height="12" fill="currentColor"/>':'<path d="M6 4 16 10 6 16Z" fill="currentColor"/>'}
+// momentum (Wimbledon/IBM's running score for each player): Federer's edge above the line in gold, Nadal's below in white,
+// laid under the timeline at the point where each point's shots begin; sets marked with hairlines
+const hms=t=>{t=t|0;const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function drawMomentum(){
+  const el=$('mom'); if(!el||!points[0]||points[0].mo===undefined)return;
+  const start=[];let acc=0;const per=new Array(points.length).fill(0);lines.forEach(l=>per[l.userData.pi]++);
+  const tot=lines.length; points.forEach((p,i)=>{start[i]=acc/tot;acc+=per[i]});
+  const M=Math.max(...points.map(p=>Math.abs(p.mo)))||1, Y=v=>20-v/M*17;
+  let d='M0,20 '; points.forEach((p,i)=>{d+=`L${(start[i]*1000).toFixed(1)},${Y(p.mo).toFixed(1)} `}); d+='L1000,'+Y(points[points.length-1].mo).toFixed(1)+' L1000,20 Z';
+  let sets='';points.forEach((p,i)=>{if(i&&p.set!==points[i-1].set)sets+=`<line x1="${start[i]*1000}" x2="${start[i]*1000}" y1="2" y2="38" stroke="rgba(220,233,227,.25)" stroke-width="1" vector-effect="non-scaling-stroke"/>`});
+  el.innerHTML=`<defs><clipPath id="mUp"><rect x="0" y="0" width="1000" height="20"/></clipPath><clipPath id="mDn"><rect x="0" y="20" width="1000" height="20"/></clipPath></defs>
+    <path d="${d}" fill="rgba(244,194,91,.28)" stroke="#f4c25b" stroke-width="1" vector-effect="non-scaling-stroke" clip-path="url(#mUp)"/>
+    <path d="${d}" fill="rgba(246,248,250,.16)" stroke="#f6f8fa" stroke-width="1" vector-effect="non-scaling-stroke" clip-path="url(#mDn)"/>
+    <line x1="0" x2="1000" y1="20" y2="20" stroke="rgba(220,233,227,.18)" vector-effect="non-scaling-stroke"/>${sets}`;
+  el.setAttribute('aria-label','Momentum through the match');
+}
 function renderTl(){
   const n=vis.length; if(!n){setLive($('live'),'','','');return}
   const W=Math.max(1,n*0.03), pos=tl.t*(n+W);
   for(let j=0;j<n;j++){const l=vis[j],k=Math.min(1,Math.max(0,(pos-j)/W));l.geometry.setDrawRange(0,Math.floor(k*l.userData.n))}
   const drawn=Math.min(n,Math.max(0,Math.floor(pos))), li=Math.min(n-1,Math.max(0,drawn-1)), p=points[vis[li].userData.pi];
-  setRange($('tl'),tl.t);
+  setRange($('tl'),tl.t); $('mom').classList.toggle('off',vis.length!==lines.length);
   setCount(drawn);
   $('live').classList.toggle('final',tl.t>=1);
   if(tl.t>=1){setScoreboard(null);setLive($('live'),'Final',String(points.length),'/ '+points.length);$('rCap').innerHTML=filterCap;$('aI').textContent='';$('aT').textContent=`Every shot${fP==='both'?'':' by '+NAMES[+fP]}${fS?' in set '+fS:' of the match'} · ${n.toLocaleString()} shots`}
   else{const pp=points[vis[li].userData.pi];$('aI').textContent=pad(vis[li].userData.pi+1);$('aT').textContent=`Drawing point ${vis[li].userData.pi+1} · ${NAMES[pp.srv]} serving · point to ${NAMES[pp.win]}`;
     setScoreboard(p);setLive($('live'),'Pt',String(vis[li].userData.pi+1),'/ '+points.length);$('rCap').innerHTML=`Shots so far<span class="lab">of <b>${n.toLocaleString()}</b>${fP==='both'&&!fS?'':' in view'}</span>`}
+  $('aMeta').innerHTML=p.ts!==undefined?(tl.t>=1?`Match time <b>${hms(points[points.length-1].ts+40)}</b>`:`<b>${hms(p.ts)}</b> into the match`):'';
   setEnds(fedEndOf(p));
   if(typeof hov!=='undefined'&&hov.line){const l=hov.line,sh=points[l.userData.pi].shots[l.userData.si];$('aI').textContent=pad(l.userData.pi+1);$('aT').textContent=`${sh.l} · click to open point ${l.userData.pi+1}`}
 }
@@ -1160,7 +1182,7 @@ function showPoint(i,animate=true){
   setLive($('pLive'),'Pt',String(cur+1),'/ '+points.length); setScoreboard(p);
   readout(p); markTop(); setEnds(fedEndOf(p));
   // measured on court (Wimbledon / IBM tracking): metres each player ran in this point, and the serve speed
-  $('ptMeta').innerHTML=p.run?`<span class="fd">Federer ran <b>${Math.round(p.run[0])} m</b></span><span>Nadal ran <b>${Math.round(p.run[1])} m</b></span>${p.spd?`<span class="sv">${p.sn===2?'2nd':'1st'} serve <b>${p.spd} km/h</b></span>`:''}`:'';
+  $('ptMeta').innerHTML=p.run?`<span class="fd">Federer ran <b>${Math.round(p.run[0])} m</b></span><span>Nadal ran <b>${Math.round(p.run[1])} m</b></span>${p.spd?`<span class="sv">${p.sn===2?'2nd':'1st'} serve <b>${p.spd} km/h</b></span>`:''}${p.ts!==undefined?`<span class="sv"><b>${hms(p.ts)}</b> in</span>`:''}`:'';
   { // marks start where each player first strikes the ball in this point (or, shown still, where he last struck it)
     const order=animate&&!reduce?p.shots:[...p.shots].reverse();
     [0,1].forEach(pl=>{const sh=order.find(x=>x.p===pl&&!isFault(x))||order.find(x=>x.p===pl);if(sh)setHit(pl,sh.a)});
@@ -1399,7 +1421,7 @@ fetch('points.json').then(r=>r.json()).then(d=>{
   let c=0; cum=points.map(p=>c+=p.shots.filter(s=>!isFault(s)).length);
   $('jump').innerHTML=[1,2,3,4].map(s=>{const i=points.findIndex(p=>p.set===s);return `<button data-j="${i}">Set ${pad(s)}</button>`}).join('')+`<button data-j="${points.length-1}">Match point</button>`;
   $('jump').querySelectorAll('button').forEach(b=>b.onclick=()=>showPoint(+b.dataset.j));
-  build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); vis=lines.filter(l=>l.visible); tl.t=0; renderTl(); bootReady();
+  build(); buildTop(); status.remove(); document.body.className='art'; resize(); applyFilter(); vis=lines.filter(l=>l.visible); tl.t=0; drawMomentum(); renderTl(); bootReady();
 }).catch(()=>{status.textContent='The match data could not load. Reload the page to try again.'});
 // tiny HUD flourish on press: corners snap in purple, a scan line sweeps the control
 addEventListener('pointerdown',e=>{
