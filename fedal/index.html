@@ -805,13 +805,14 @@ function whiteMask(tex){
   while(q.length){const i=q.pop(), x=i%W, y=(i/W)|0; m[i]=0;
     if(x>0)push(i-1); if(x<W-1)push(i+1); if(y>0)push(i-W); if(y<H-1)push(i+W)}
   for(let i=0;i<W*H;i++){p[i*4]=p[i*4+1]=p[i*4+2]=255;p[i*4+3]=Math.round(m[i]*255)}
-  g.putImageData(d,0,0); const t=new THREE.CanvasTexture(c); return t;
+  g.putImageData(d,0,0); const url=c.toDataURL('image/png'); c.width=c.height=1;
+  const im=new Image(), t=new THREE.Texture(im); im.onload=()=>{t.needsUpdate=true}; im.src=url; return {t,W,H,url};
 }
 function setCourtLogo(tex,aspect){
-  if(tex)tex=whiteMask(tex);
-  {const bl=$('bootLogo');if(bl&&tex&&tex.image&&tex.image.toDataURL){bl.src=tex.image.toDataURL('image/png');bl.hidden=false}}
+  let mk=null; if(tex){mk=whiteMask(tex);tex=mk.t}
+  {const bl=$('bootLogo');if(bl&&mk){bl.src=mk.url;bl.hidden=false}}
   ovMat.uniforms.map.value=tex; const s=3.1;
-  if(tex&&tex.image)ovMat.uniforms.px.value.set(1/tex.image.width,1/tex.image.height);
+  if(mk)ovMat.uniforms.px.value.set(1/mk.W,1/mk.H);
   ovPlanes.forEach(m=>{m.visible=!!tex;if(tex)m.scale.set(aspect>=1?s:s*aspect,aspect>=1?s/aspect:s,1)});
 }
 function nameTex(name,col){
@@ -849,7 +850,8 @@ function tintMark(tex,col){
   const r=Math.round(col.r*255), gg=Math.round(col.g*255), b=Math.round(col.b*255);
   for(let k=0;k<p.length;k+=4){const l=(p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255, ink=Math.min(1,Math.max(0,(0.88-l)/0.55));
     p[k]=r;p[k+1]=gg;p[k+2]=b;p[k+3]=Math.round(p[k+3]*ink)}
-  g.putImageData(d,0,0); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
+  g.putImageData(d,0,0); const url=c.toDataURL('image/png'); c.width=c.height=1;
+  const im=new Image(), t=new THREE.Texture(im); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; t.userData.url=url; im.onload=()=>{t.needsUpdate=true}; im.src=url; return t;
 }
 function setPlayerTex(i,tex,aspect){
   const P=players[i]; if(!tex){const n=nameTex(NAMES[i],i?'#f6f8fa':'#f4c25b');tex=n.t;aspect=n.aspect;P.custom=false}else{P.custom=true;tex=tintMark(tex,new THREE.Color(i?'#f6f8fa':'#f4c25b').convertLinearToSRGB())}
@@ -857,7 +859,7 @@ function setPlayerTex(i,tex,aspect){
   // a logo saved in this browser also replaces the small ring icon on that player's filter button
   // ...and on the scoreboard row
   document.querySelectorAll(`.bar [data-p="${i}"], .score [data-pl="${i}"]`).forEach(host=>{const old=host.querySelector('.node,.plogo'); if(!old)return;
-    if(P.custom){const im=document.createElement('img');im.className='plogo';im.alt='';im.src=tex.image.toDataURL('image/png');old.replaceWith(im)}
+    if(P.custom){const im=document.createElement('img');im.className='plogo';im.alt='';im.src=tex.userData.url||tex.image.src;old.replaceWith(im)}
     else if(old.classList.contains('plogo')){const sp=document.createElement('span');sp.className='node '+(i?'nd':'fd');old.replaceWith(sp)}});
   const box=P.custom?2.6:4.2, w=aspect>=1?box:box*aspect, h=P.custom?(aspect>=1?box/aspect:box):box/aspect;
   P.m.scale.set(w,h,1);
@@ -1052,7 +1054,7 @@ function updateBase(){
 // top 10 rallies: the longest points of the match by shots played (missed first serves not counted)
 let top10=[], topView=true;
 const rallyLen=p=>p.shots.filter(s=>!isFault(s)).length;
-const plIcon=pl=>players&&players[pl]&&players[pl].custom&&players[pl].m.material.map?`<img class="plogo" alt="${NAMES[pl]}" src="${players[pl].m.material.map.image.toDataURL('image/png')}">`:`<span class="node ${pl?'nd':'fd'}" title="${NAMES[pl]}"></span>`;
+const plIcon=pl=>players&&players[pl]&&players[pl].custom&&players[pl].m.material.map?`<img class="plogo" alt="${NAMES[pl]}" src="${players[pl].m.material.map.userData.url||players[pl].m.material.map.image.src}">`:`<span class="node ${pl?'nd':'fd'}" title="${NAMES[pl]}"></span>`;
 function buildTop(){
   top10=points.map((p,i)=>({i,n:rallyLen(p)})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,10).map(r=>r.i);
   renderChips();
@@ -1381,9 +1383,10 @@ function loop(now){
 // ---------- logo slots ----------
 const KEY='fedal.logo.';
 function loadImageTex(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
-  const W=im.naturalWidth||1024,H=im.naturalHeight||1024,sc=Math.min(1,1024/Math.max(W,H)),c=document.createElement('canvas');
+  const W=im.naturalWidth||1024,H=im.naturalHeight||1024,MAXS=matchMedia('(max-width:700px)').matches?512:1024,sc=Math.min(1,MAXS/Math.max(W,H)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(W*sc));c.height=Math.max(1,Math.round(H*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;res({t,aspect:c.width/c.height,url:c.toDataURL('image/png')})};im.onerror=rej;im.src=src})}
+  const url=c.toDataURL('image/png'), aspect=c.width/c.height; c.width=c.height=1;
+  const im2=new Image(); im2.onload=()=>{const t=new THREE.Texture(im2);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;res({t,aspect,url})}; im2.onerror=rej; im2.src=url};im.onerror=rej;im.src=src})}
 function applySlot(k,tx){
   if(k==='court')setCourtLogo(tx?tx.t:null,tx?tx.aspect:1);
   else setPlayerTex(k==='fed'?0:1,tx?tx.t:null,tx?tx.aspect:1);
