@@ -115,7 +115,9 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
 @keyframes bOpen{to{clip-path:inset(-20% 0 -20% 0)}}
 #boot .sub{margin-top:18px;font:italic 300 clamp(15px,1.6vw,20px)/1 Spectral,Georgia,serif;color:#a9bab2;letter-spacing:.07em;word-spacing:.12em;opacity:0;animation:bFade .6s ease 1.35s forwards}
 #boot .sub .x{display:inline-block;font-style:normal;font-size:.62em;color:var(--dim);margin:0 1.25em;vertical-align:.12em}
-#boot #bootLogo{display:block;margin:0 auto clamp(18px,2.4vw,30px);height:clamp(56px,7vw,96px);width:auto;opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25));animation:bLogo 1.6s cubic-bezier(.4,0,.2,1) .35s forwards}
+#boot .lga{display:block;width:max-content;margin:0 auto clamp(18px,2.4vw,30px);opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25));animation:bLogo 1.6s cubic-bezier(.4,0,.2,1) .35s forwards}
+#boot #bootLogo{display:block;height:clamp(56px,7vw,96px);width:auto;filter:url(#crestMask)}
+#boot #bootLogo[hidden]{display:none}
 @keyframes bLogo{0%{opacity:0;filter:blur(10px) drop-shadow(0 0 18px rgba(220,233,227,.25))}40%{opacity:.9;filter:blur(1px) drop-shadow(0 0 18px rgba(220,233,227,.25))}55%{filter:blur(4px) drop-shadow(0 0 18px rgba(220,233,227,.25))}100%{opacity:.92;filter:blur(0) drop-shadow(0 0 14px rgba(220,233,227,.2))}}
 #boot .bf{display:inline-block;transition:filter .45s cubic-bezier(.3,0,.2,1),opacity .45s}
 #boot .bf:hover{filter:blur(7px);opacity:.75}
@@ -143,7 +145,7 @@ button:focus-visible{outline:1px solid var(--fed);outline-offset:2px}
   <canvas class="dust" id="bootDust" aria-hidden="true"></canvas>
   <div class="core"><div class="hl"></div>
     <div class="frame">
-      <span class="bf lgw"><img id="bootLogo" alt="" hidden></span>
+      <span class="bf lgw"><span class="lga"><img id="bootLogo" alt="" hidden></span></span>
       <div class="data top"><span class="bf">SW19 · Centre Court</span><span class="bf">Gentlemen's singles</span></div>
       <h2><span class="bf">Federer</span><i class="bf">VS</i><span class="bf">Nadal</span></h2>
       <p class="sub"><span class="bf">Wimbledon</span><span class="x">×</span><span class="bf">Semifinal</span><span class="x">×</span><span class="bf">12.07.2019</span></p>
@@ -236,6 +238,11 @@ b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
 @media(max-width:900px){.tk-grid{grid-template-columns:1fr 1fr}.tc.w3{grid-column:span 2}}
 @media(max-width:700px){#tk{inset:188px 0 12px}.tk-in{width:calc(100vw - 24px)}.tk-grid{grid-template-columns:1fr}.tc.w2,.tc.w3{grid-column:auto}.mode button{font-size:11px;letter-spacing:.04em}}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="crestMask" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.667 3.278 .611 0 -4" result="w"/><feComposite in="w" in2="SourceGraphic" operator="in"/></filter>
+  <filter id="fdInk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .957  0 0 0 0 .761  0 0 0 0 .357  -.545 -1.073 -.2 0 1.6" result="k"/><feComposite in="k" in2="SourceGraphic" operator="in"/></filter>
+  <filter id="ndInk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .965  0 0 0 0 .973  0 0 0 0 .98  -.545 -1.073 -.2 0 1.6" result="k"/><feComposite in="k" in2="SourceGraphic" operator="in"/></filter>
+</defs></svg>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -773,7 +780,7 @@ const ovMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
   uniforms:{map:{value:null},px:{value:new THREE.Vector2(1/1024,1/1024)},tm:{value:0}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform sampler2D map;uniform vec2 px;varying vec2 vUv;
-    float ink(vec2 u){if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture2D(map,u).a;}
+    float ink(vec2 u){if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;vec4 c=texture2D(map,u);float mn=min(c.r,min(c.g,c.b));return c.a*clamp((mn-.06)/.8,0.,1.);}
     void main(){
       float e=ink(vUv);
       vec2 L=vec2(-1.,1.)*px; float lit=0.,dark=0.,drop=0.;
@@ -791,28 +798,10 @@ const ovMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
       gl_FragColor=vec4(col*aFace/max(a,1e-4),a);}`});
 const ovPlanes=[1,-1].map(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),ovMat);m.rotation.x=-Math.PI/2;m.rotation.z=sd*Math.PI/2;
   m.position.set(sd*(AW/2-1.75),0.014,0);m.visible=false;m.renderOrder=-0.4;court.add(m);return m});
-function whiteMask(tex){
-  const src=tex.image, W=src.width, H=src.height, c=document.createElement('canvas'); c.width=W; c.height=H;
-  const g=c.getContext('2d'); g.drawImage(src,0,0); const d=g.getImageData(0,0,W,H), p=d.data, m=new Float32Array(W*H);
-  for(let i=0;i<W*H;i++){const r=p[i*4]/255,gg=p[i*4+1]/255,b=p[i*4+2]/255,a=p[i*4+3]/255;
-    const l=r*.3+gg*.59+b*.11, sat=Math.max(r,gg,b)-Math.min(r,gg,b);
-    const w=Math.min(1,Math.max(0,(l-.72)/.18))*(1-Math.min(1,Math.max(0,(sat-.12)/.2)));
-    m[i]=a*w}
-  // white that touches the image border is background, not part of the mark: flood it out
-  const seen=new Uint8Array(W*H), q=[];
-  const push=i=>{if(!seen[i]&&m[i]>.35){seen[i]=1;q.push(i)}};
-  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)} for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
-  while(q.length){const i=q.pop(), x=i%W, y=(i/W)|0; m[i]=0;
-    if(x>0)push(i-1); if(x<W-1)push(i+1); if(y>0)push(i-W); if(y<H-1)push(i+W)}
-  for(let i=0;i<W*H;i++){p[i*4]=p[i*4+1]=p[i*4+2]=255;p[i*4+3]=Math.round(m[i]*255)}
-  g.putImageData(d,0,0); const url=c.toDataURL('image/png'); c.width=c.height=1;
-  const im=new Image(), t=new THREE.Texture(im); im.onload=()=>{t.needsUpdate=true}; im.src=url; return {t,W,H,url};
-}
-function setCourtLogo(tex,aspect){
-  let mk=null; if(tex){mk=whiteMask(tex);tex=mk.t}
-  {const bl=$('bootLogo');if(bl&&mk){bl.src=mk.url;bl.hidden=false}}
+function setCourtLogo(tex,aspect,tx){
+  {const bl=$('bootLogo');if(bl&&tx){bl.src=tx.url;bl.hidden=false}}
   ovMat.uniforms.map.value=tex; const s=3.1;
-  if(mk)ovMat.uniforms.px.value.set(1/mk.W,1/mk.H);
+  if(tx)ovMat.uniforms.px.value.set(1/(tx.W||1024),1/(tx.H||1024));
   ovPlanes.forEach(m=>{m.visible=!!tex;if(tex)m.scale.set(aspect>=1?s:s*aspect,aspect>=1?s/aspect:s,1)});
 }
 function nameTex(name,col){
@@ -839,27 +828,23 @@ function glassMat(tint){return new THREE.ShaderMaterial({transparent:true,depthW
 // player marks: set flat into the run-off behind each player's baseline; they swap ends at changeovers
 const BZ=11.885+3.3;   // distance of each mark's centre from the net
 const players=[0,1].map(i=>{
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0}));
+  const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0});
+  mat.userData.inkU={value:0};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uInk=mat.userData.inkU;
+    sh.fragmentShader='uniform float uInk;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+      '#ifdef USE_MAP\n vec4 sc=texture2D(map,vMapUv);\n if(uInk>.5){float l=dot(sc.rgb,vec3(.3,.59,.11));diffuseColor.a*=sc.a*clamp((0.88-l)/0.55,0.,1.);}else{diffuseColor*=sc;}\n#endif')};
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);
   m.rotation.x=-Math.PI/2; m.position.y=0.016; m.renderOrder=-0.3; m.visible=false; scene.add(m);
   return {m,end:i?1:-1,shown:i?1:-1,fade:0,custom:false};
 });
-function tintMark(tex,col){
-  // dark = ink in the player's colour; white and transparent drop out
-  const src=tex.image, c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
-  const g=c.getContext('2d'); g.drawImage(src,0,0); const d=g.getImageData(0,0,c.width,c.height), p=d.data;
-  const r=Math.round(col.r*255), gg=Math.round(col.g*255), b=Math.round(col.b*255);
-  for(let k=0;k<p.length;k+=4){const l=(p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255, ink=Math.min(1,Math.max(0,(0.88-l)/0.55));
-    p[k]=r;p[k+1]=gg;p[k+2]=b;p[k+3]=Math.round(p[k+3]*ink)}
-  g.putImageData(d,0,0); const url=c.toDataURL('image/png'); c.width=c.height=1;
-  const im=new Image(), t=new THREE.Texture(im); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; t.userData.url=url; im.onload=()=>{t.needsUpdate=true}; im.src=url; return t;
-}
 function setPlayerTex(i,tex,aspect){
-  const P=players[i]; if(!tex){const n=nameTex(NAMES[i],i?'#f6f8fa':'#f4c25b');tex=n.t;aspect=n.aspect;P.custom=false}else{P.custom=true;tex=tintMark(tex,new THREE.Color(i?'#f6f8fa':'#f4c25b').convertLinearToSRGB())}
+  const P=players[i]; if(!tex){const n=nameTex(NAMES[i],i?'#f6f8fa':'#f4c25b');tex=n.t;aspect=n.aspect;P.custom=false}else{P.custom=true}
+  P.m.material.userData.inkU.value=P.custom?1:0; P.m.material.color.set(P.custom?(i?'#f6f8fa':'#f4c25b'):'#ffffff');
   P.m.material.map=tex; P.m.material.needsUpdate=true; setTimeout(()=>{try{renderChips()}catch(e){}},0);
   // a logo saved in this browser also replaces the small ring icon on that player's filter button
   // ...and on the scoreboard row
   document.querySelectorAll(`.bar [data-p="${i}"], .score [data-pl="${i}"]`).forEach(host=>{const old=host.querySelector('.node,.plogo'); if(!old)return;
-    if(P.custom){const im=document.createElement('img');im.className='plogo';im.alt='';im.src=tex.userData.url||tex.image.src;old.replaceWith(im)}
+    if(P.custom){const im=document.createElement('img');im.className='plogo';im.alt='';im.src=tex.image.src;im.style.filter=`url(#${i?'ndInk':'fdInk'})`;old.replaceWith(im)}
     else if(old.classList.contains('plogo')){const sp=document.createElement('span');sp.className='node '+(i?'nd':'fd');old.replaceWith(sp)}});
   const box=P.custom?2.6:4.2, w=aspect>=1?box:box*aspect, h=P.custom?(aspect>=1?box/aspect:box):box/aspect;
   P.m.scale.set(w,h,1);
@@ -1054,7 +1039,7 @@ function updateBase(){
 // top 10 rallies: the longest points of the match by shots played (missed first serves not counted)
 let top10=[], topView=true;
 const rallyLen=p=>p.shots.filter(s=>!isFault(s)).length;
-const plIcon=pl=>players&&players[pl]&&players[pl].custom&&players[pl].m.material.map?`<img class="plogo" alt="${NAMES[pl]}" src="${players[pl].m.material.map.userData.url||players[pl].m.material.map.image.src}">`:`<span class="node ${pl?'nd':'fd'}" title="${NAMES[pl]}"></span>`;
+const plIcon=pl=>players&&players[pl]&&players[pl].custom&&players[pl].m.material.map?`<img class="plogo" alt="${NAMES[pl]}" src="${players[pl].m.material.map.image.src}" style="filter:url(#${pl?'ndInk':'fdInk'})">`:`<span class="node ${pl?'nd':'fd'}" title="${NAMES[pl]}"></span>`;
 function buildTop(){
   top10=points.map((p,i)=>({i,n:rallyLen(p)})).sort((a,b)=>b.n-a.n||a.i-b.i).slice(0,10).map(r=>r.i);
   renderChips();
@@ -1383,12 +1368,11 @@ function loop(now){
 // ---------- logo slots ----------
 const KEY='fedal.logo.';
 function loadImageTex(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
-  const W=im.naturalWidth||1024,H=im.naturalHeight||1024,MAXS=matchMedia('(max-width:700px)').matches?512:1024,sc=Math.min(1,MAXS/Math.max(W,H)),c=document.createElement('canvas');
-  c.width=Math.max(1,Math.round(W*sc));c.height=Math.max(1,Math.round(H*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const url=c.toDataURL('image/png'), aspect=c.width/c.height; c.width=c.height=1;
-  const im2=new Image(); im2.onload=()=>{const t=new THREE.Texture(im2);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;res({t,aspect,url})}; im2.onerror=rej; im2.src=url};im.onerror=rej;im.src=src})}
+  // the image itself is the texture; every colour treatment happens in shaders / SVG filters, so nothing reads pixels back from a canvas
+  const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;
+  res({t,aspect:(im.naturalWidth||1)/(im.naturalHeight||1),url:src,W:im.naturalWidth,H:im.naturalHeight})};im.onerror=rej;im.src=src})}
 function applySlot(k,tx){
-  if(k==='court')setCourtLogo(tx?tx.t:null,tx?tx.aspect:1);
+  if(k==='court')setCourtLogo(tx?tx.t:null,tx?tx.aspect:1,tx);
   else setPlayerTex(k==='fed'?0:1,tx?tx.t:null,tx?tx.aspect:1);
 }
 // logos saved earlier in this browser load on start; there is no on-page control to change them
