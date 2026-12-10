@@ -192,6 +192,47 @@ canvas.hov{cursor:pointer}
   #jump{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto 42px 42px}#jump #auto{grid-row:3;grid-column:1/-1;height:42px;border-right:0;border-top:1px solid var(--line)}#jump .jlab{grid-column:1/-1}#jump .jlab .sub2{display:none}#jump [data-j]{padding:0 6px;font-size:11px}
 }
 </style>
+
+<style>
+#tk[hidden]{display:none}
+#tk{position:fixed;inset:clamp(150px,19vh,176px) 0 40px;-webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 44px),transparent);z-index:4;overflow:auto;pointer-events:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+body.tk .read,body.tk .legend,body.tk .flab,body.tk #foot{display:none!important}
+body.tk canvas{filter:brightness(.45) blur(2px);transition:filter .6s}
+canvas{transition:filter .6s}
+.tk-in{width:min(1080px,calc(100vw - 64px));margin:0 auto;padding:clamp(20px,4vh,48px) 0 40px}
+.tk-hd{max-width:720px;margin:0 0 30px}
+.tk-k{margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.tk-k .sub{font-family:Spectral,Georgia,serif;font-style:italic;text-transform:none;letter-spacing:.01em;font-size:13px;margin-left:8px;color:#a9bab2}
+.tk-hd h2{margin:12px 0 14px;font:400 clamp(30px,4vw,52px)/1.05 Michroma,system-ui,sans-serif;color:var(--ink);letter-spacing:.01em}
+.tk-lede{margin:0;font:300 clamp(17px,1.5vw,20px)/1.5 Spectral,Georgia,serif;color:#c7d5ce}
+.tk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.tc{background:rgba(6,11,9,.86);backdrop-filter:blur(8px);padding:22px 22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.tc.w2{grid-column:span 2}.tc.w3{grid-column:span 3}
+.tk-t{margin:0;font:300 15px/1.55 Spectral,Georgia,serif;color:#b9c8c1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo b,.one b{display:block;white-space:nowrap;font:400 clamp(24px,2.6vw,36px)/1 Michroma,system-ui,sans-serif;letter-spacing:.01em}
+.duo span,.one span{display:block;margin-top:9px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.duo i,.one i{display:block;margin-top:4px;font:italic 300 13px/1.3 Spectral,Georgia,serif;letter-spacing:.01em;text-transform:none;color:var(--dim)}
+b small{font:400 .42em/1 Strait,system-ui,sans-serif;letter-spacing:.06em;margin-left:.12em;vertical-align:.9em}
+b.fd{color:var(--fed)}b.nd{color:var(--nad)}b.dim{opacity:.5}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:end;height:150px;padding-top:6px}
+.bg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto;column-gap:5px;height:100%;align-items:end}
+.bg .b{display:block;height:calc(var(--v) / 65 * 100%);min-height:2px;grid-row:1}
+.bg .b.fd{background:linear-gradient(var(--fed),rgba(244,194,91,.2));box-shadow:0 0 12px rgba(244,194,91,.25)}
+.bg .b.nd{background:linear-gradient(var(--nad),rgba(232,240,236,.2));box-shadow:0 0 12px rgba(232,240,236,.15)}
+.bg .lb{grid-row:3;grid-column:1/3;font-size:11px;letter-spacing:.14em;color:var(--ink);padding-top:4px}
+.bg em{grid-row:2;grid-column:1/3;font-style:normal;font-size:11px;letter-spacing:.08em;color:var(--dim);padding-top:8px;font-variant-numeric:tabular-nums}
+.ue{display:flex;flex-direction:column;gap:12px}
+.ue .row{position:relative;display:grid;grid-template-columns:3.4em 1fr;align-items:center;height:16px}
+.ue .row::after{content:"";grid-column:2;height:1px;background:var(--line)}
+.ue .lb{font-size:11px;letter-spacing:.14em;color:var(--ink)}
+.ue .dot{position:absolute;left:calc(3.4em + (100% - 3.4em) * var(--v) / 30);top:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%)}
+.ue .dot.fd{margin-top:-3px;background:var(--fed);box-shadow:0 0 8px var(--fed)}.ue .dot.nd{margin-top:3px;background:var(--nad);box-shadow:0 0 8px rgba(232,240,236,.6)}
+.ue .axis{display:flex;justify-content:space-between;margin-left:3.4em;font-size:10px;letter-spacing:.12em;color:var(--dim)}
+.tk-src{margin:22px 0 0;max-width:760px;font:italic 300 13px/1.5 Spectral,Georgia,serif;color:var(--dim)}
+@media(max-width:900px){.tk-grid{grid-template-columns:1fr 1fr}.tc.w3{grid-column:span 2}}
+@media(max-width:700px){#tk{inset:188px 0 12px}.tk-in{width:calc(100vw - 24px)}.tk-grid{grid-template-columns:1fr}.tc.w2,.tc.w3{grid-column:auto}.mode button{font-size:11px;letter-spacing:.04em}}
+</style>
 <header class="head">
   <h1><span>Federer</span><i>VS</i><span>Nadal</span></h1>
   <p class="sub">Wimbledon<span class="x">×</span>Semifinal<span class="x">×</span>12.07.2019</p>
@@ -209,11 +250,97 @@ canvas.hov{cursor:pointer}
     <div class="num" id="rNum"><span class="lz"><span class="d">0</span><span class="k">,</span><span class="d">0</span><span class="d">0</span><span class="d">0</span></span></div>
     <div class="cap" id="rCap">Shots across<span class="lab"><b>243</b> points</span></div>
   </div>
+
+<section id="tk" hidden aria-label="Takeaways">
+  <div class="tk-in">
+    <header class="tk-hd">
+      <p class="tk-k">Takeaways</p>
+      <h2>Nine points in it.</h2>
+      <p class="tk-lede">Federer won 126 of the 243 points to Nadal's 117, and lost more of the tight ones. What he did better was close points early: off his serve, at the net, and in the first few shots of a rally.</p>
+    </header>
+
+    <div class="tk-grid">
+      <article class="tc w2">
+        <p class="tk-k">Second serve</p>
+        <div class="duo"><div><b class="fd">62<small>%</small></b><span>Federer <i>23 of 37</i></span></div><div><b class="nd">48<small>%</small></b><span>Nadal <i>22 of 46</i></span></div></div>
+        <p class="tk-t">On first serves they were level (73% and 74% won). The difference was the second ball: Federer won almost two in three, Nadal fewer than half, and Nadal needed his second serve nine more times.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">At the net</p>
+        <div class="duo"><div><b class="fd">27<small>/36</small></b><span>Federer <i>75%</i></span></div><div><b class="nd">5<small>/8</small></b><span>Nadal <i>63%</i></span></div></div>
+        <p class="tk-t">Federer came forward 36 times and won three in four. Nadal barely came in at all.</p>
+      </article>
+
+      <article class="tc w3">
+        <p class="tk-k">Points won by rally length <span class="sub">shots including the serve</span></p>
+        <div class="bars" role="img" aria-label="Points won by rally length: 1 to 3 shots Federer 62, Nadal 65; 4 to 6 shots Federer 39, Nadal 33; 7 to 9 shots Federer 16, Nadal 10; 10 or more Federer 9, Nadal 9">
+          <div class="bg"><span class="lb">1–3</span><i class="b fd" style="--v:62"></i><i class="b nd" style="--v:65"></i><em>62 · 65</em></div>
+          <div class="bg"><span class="lb">4–6</span><i class="b fd" style="--v:39"></i><i class="b nd" style="--v:33"></i><em>39 · 33</em></div>
+          <div class="bg"><span class="lb">7–9</span><i class="b fd" style="--v:16"></i><i class="b nd" style="--v:10"></i><em>16 · 10</em></div>
+          <div class="bg"><span class="lb">10+</span><i class="b fd" style="--v:9"></i><i class="b nd" style="--v:9"></i><em>9 · 9</em></div>
+        </div>
+        <p class="tk-t">Half the match was over inside three shots, and there Nadal edged it. Federer made his gains in the 4–6 shot range and kept pace even in the long ones: 25 of the 44 rallies of seven shots or more went his way.</p>
+      </article>
+
+      <article class="tc w2">
+        <p class="tk-k">When the point ended in his own unforced error</p>
+        <div class="ue" role="img" aria-label="Share of points ending in each player's unforced error by rally length. Federer: 9%, 25%, 8%, 22%. Nadal: 9%, 11%, 19%, 17%.">
+          <div class="row"><span class="lb">1–3</span><span class="dot fd" style="--v:9"></span><span class="dot nd" style="--v:9"></span></div>
+          <div class="row"><span class="lb">4–6</span><span class="dot fd" style="--v:25"></span><span class="dot nd" style="--v:11"></span></div>
+          <div class="row"><span class="lb">7–9</span><span class="dot fd" style="--v:8"></span><span class="dot nd" style="--v:19"></span></div>
+          <div class="row"><span class="lb">10+</span><span class="dot fd" style="--v:22"></span><span class="dot nd" style="--v:17"></span></div>
+          <div class="axis"><span>0%</span><span>30%</span></div>
+        </div>
+        <p class="tk-t">Federer's risk peaked at 4–6 shots: one rally in four that reached that length ended in his error, but the same stretch produced 18 of his winners to Nadal's 5. Once past seven shots it was Nadal who missed more.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">Winners and errors <span class="sub">excluding aces</span></p>
+        <div class="duo"><div><b class="fd">35<small> / </small>35</b><span>Federer <i>winners / unforced</i></span></div><div><b class="nd">16<small> / </small>28</b><span>Nadal <i>winners / unforced</i></span></div></div>
+        <p class="tk-t">Federer played the higher-risk game and it paid: more than twice Nadal's winners for seven extra errors. Add aces and it's 49 to 26.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">Return depth</p>
+        <div class="duo"><div><b class="nd">70<small>%</small></b><span>Nadal deep <i>14 of 20</i></span></div><div><b class="nd dim">38<small>%</small></b><span>Nadal short <i>9 of 24</i></span></div></div>
+        <p class="tk-t">When Nadal's return landed near the baseline he won seven points in ten. When it fell short of the service line Federer took over. Only one in five of his returns got deep.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">Down the T</p>
+        <div class="one"><b class="fd">78<small>%</small></b><span>Federer 1st serves to the T <i>31 of 40 won</i></span></div>
+        <p class="tk-t">Federer's best single pattern. He went there half the time on first serve, and Nadal rarely made him pay.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">The forehand-to-backhand fight</p>
+        <div class="duo"><div><b class="nd">48<small>%</small></b><span>Nadal forehands <i>to Federer's backhand</i></span></div><div><b class="fd">46<small>%</small></b><span>Federer forehands <i>to Nadal's backhand</i></span></div></div>
+        <p class="tk-t">Both aimed at the other's backhand. Federer also ran around his: he hit 220 forehands to 142 backhands.</p>
+      </article>
+
+      <article class="tc w2">
+        <p class="tk-k">Ground covered <span class="sub">estimate</span></p>
+        <div class="duo"><div><b class="fd"><small>≈</small>1.4<small> km</small></b><span>Federer</span></div><div><b class="nd"><small>≈</small>1.2<small> km</small></b><span>Nadal</span></div></div>
+        <p class="tk-t">Distance between each player's own strikes, measured on the charted shot directions. It leaves out recovery steps, so the true totals were higher. The most demanding point by this measure was the 24-shot rally on Federer's first match point at 5–4 in the fourth, which Nadal won.</p>
+      </article>
+
+      <article class="tc">
+        <p class="tk-k">The tight points <span class="sub">30–30 or later</span></p>
+        <div class="duo"><div><b class="fd">30</b><span>Federer</span></div><div><b class="nd">34</b><span>Nadal</span></div></div>
+        <p class="tk-t">Nadal won more of the pressure points and both converted two break points (Federer 2 of 10, Nadal 2 of 8). Federer won on volume, not in the clutch.</p>
+      </article>
+    </div>
+
+    <p class="tk-src">From the Match Charting Project's point-by-point record of the match (Jeff Sackmann, CC BY-NC-SA 4.0): hand-charted shot types, directions and outcomes, not Hawk-Eye tracking. Depth is only charted on returns; distance is estimated.</p>
+  </div>
+</section>
 <div class="flab" id="flab" aria-live="polite"></div>
 <nav class="mode" aria-label="View">
   <button id="mArt" aria-pressed="true">The match</button>
   <button id="mPt" aria-pressed="false">Top 10 rallies</button>
   <button id="mAll" aria-pressed="false">Every point</button>
+  <button id="mTk" aria-pressed="false">Takeaways</button>
 </nav>
 
 <style>
@@ -1006,7 +1133,7 @@ function stepPoint(d){
   if(topView){const r=top10.indexOf(cur), nr=r<0?0:Math.max(0,Math.min(9,r+d)); showPoint(top10[nr])}
   else showPoint(cur+d);
 }
-function navState(){$('mArt').setAttribute('aria-pressed',mode==='art');$('mPt').setAttribute('aria-pressed',mode==='pt'&&topView);$('mAll').setAttribute('aria-pressed',mode==='pt'&&!topView)}
+function navState(){$('mTk').setAttribute('aria-pressed',mode==='tk');$('mArt').setAttribute('aria-pressed',mode==='art');$('mPt').setAttribute('aria-pressed',mode==='pt'&&topView);$('mAll').setAttribute('aria-pressed',mode==='pt'&&!topView)}
 function setTopView(v){
   closeSetPop(); topView=v; navState(); $('top').hidden=!v; $('jump').hidden=v; setAuto(false);
   $('prev').setAttribute('aria-label',v?'Previous rally':'Previous point'); $('next').setAttribute('aria-label',v?'Next rally':'Next point');
@@ -1139,7 +1266,7 @@ $('replay').onclick=()=>showPoint(cur);
 $('rpp').onclick=toggleRally;
 $('slider').oninput=e=>{if(!play)return;setAuto(false);const f=+e.target.value/1000;play.paused=true;play.pt=f*play.total;setRange(e.target,f);renderRally(play.pt,performance.now(),true);setRallyIcon()};
 addEventListener('keydown',e=>{
-  if(e.code==='Space'&&!e.repeat&&$('about').hidden&&!/TEXTAREA/.test(e.target.tagName)){e.preventDefault(); if(mode==='art')$('pp').click(); else toggleRally(); return}
+  if(e.code==='Space'&&!e.repeat&&mode!=='tk'&&$('about').hidden&&!/TEXTAREA/.test(e.target.tagName)){e.preventDefault(); if(mode==='art')$('pp').click(); else toggleRally(); return}
   if(mode!=='pt'||e.target.tagName==='INPUT')return;
   if(e.key==='ArrowRight'){stepPoint(1);e.preventDefault()}
   if(e.key==='ArrowLeft'){stepPoint(-1);e.preventDefault()}});
@@ -1149,6 +1276,7 @@ function setMode(m){requestAnimationFrame(()=>requestAnimationFrame(alignRallyLa
   navState();
   $('artBar').style.display=m==='art'?'':'none';
   $('ptBar').style.display=m==='pt'?'':'none';
+  $('tk').hidden=m!=='tk'; if(m==='tk'){$('tk').scrollTop=0;if(typeof setTlPlaying==='function')setTlPlaying(false);tl.t=1}
   if(m==='art')baseMat.forEach(mt=>mt.opacity=.062);
   // the court turns slowly in every view: a touch quicker over the whole match, gentler while a rally plays
   controls.autoRotate=!reduce; controls.autoRotateSpeed=m==='art'?0.35:0.22;
@@ -1157,6 +1285,7 @@ function setMode(m){requestAnimationFrame(()=>requestAnimationFrame(alignRallyLa
   resize();
 }
 $('mArt').onclick=()=>setMode('art');
+$('mTk').onclick=()=>setMode('tk');
 $('mPt').onclick=()=>{if(mode!=='pt'){topView=true;$('top').hidden=false;$('jump').hidden=true;setMode('pt')}else setTopView(true)};
 $('mAll').onclick=()=>{if(mode==='pt'&&!topView)return; if(mode!=='pt')setMode('pt'); setTopView(false)};
 
