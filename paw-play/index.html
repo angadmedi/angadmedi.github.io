@@ -22,10 +22,12 @@
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.inforest{background:linear-gradient(rgba(16,12,6,.5),rgba(16,12,6,.5)),url(forest/felt_wide.jpg) center/cover no-repeat #20180c}
+html.inforest body{background:transparent}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c" style="position:fixed;left:0;top:0;display:block"></canvas>
 <label id="tapL" aria-hidden="true" style="position:fixed;inset:0;z-index:1;touch-action:none"><input type="checkbox" switch id="tapS" tabindex="-1" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"></label>
 
 <style>
@@ -90,8 +92,11 @@ body.tv{cursor:none}body.tv.mv{cursor:auto}
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,S=0;
-function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;S=Math.min(W,H);cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0)}
+function size(){const d=Math.min(devicePixelRatio||1,2),r=document.documentElement.getBoundingClientRect();W=Math.round(Math.max(innerWidth,r.width));H=Math.round(Math.max(innerHeight,r.height));S=Math.min(W,H);cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',size);size();
+/* iPhones can report the old size right after rotating, so measure again a moment later */
+addEventListener('orientationchange',()=>{for(const t of[60,250,600])setTimeout(()=>{size();if(typeof makeTufts==='function')makeTufts()},t)});
+if(window.visualViewport)visualViewport.addEventListener('resize',size);
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let tv=false,toy='forest',sound=true,haptic=true,running=false,catches=0,squeakT=3,pace=1,rustleT=0;
@@ -774,14 +779,14 @@ let wl=null;
 async function awake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(running&&document.visibilityState==='visible')awake()});
 
-function show(id){for(const o of['start','menu'])$(o).hidden=o!==id;$('lock').hidden=!!id}
+function show(id){if(id)document.documentElement.classList.remove('inforest');else if(toy==='forest')document.documentElement.classList.add('inforest');for(const o of['start','menu'])$(o).hidden=o!==id;$('lock').hidden=!!id}
 function begin(){
   audio();prey.length=0;parts.length=0;ripples.length=0;
   birds.length=0;munks.length=0;runners.length=0;fbirds.length=0;
   if(toy==='forest'){addRunner();addFBird(false);runT=rnd(1,2);fbirdT=rnd(1,2);fswoopT=rnd(2.5,4)}else
   if(toy==='birds'){addBird();addBird();addMunk();birdT=rnd(1,2);munkT=rnd(1,2);songT=1;swoopT=rnd(2.5,4)}
   else{makeTufts();const n=toy==='dot'?2:4;for(let i=0;i<n;i++)setTimeout(()=>{if(running)spawn()},i*rnd(300,900))}
-  running=true;show(null);awake();ambient(toy==='forest'||toy==='birds');
+  running=true;show(null);awake();ambient(toy==='forest'||toy==='birds');document.documentElement.classList.add('inforest');size();
 }
 addEventListener('resize',makeTufts);
 $('pace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pace=+b.dataset.p;
