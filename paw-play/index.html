@@ -550,10 +550,15 @@ function fz(y){const g=fground();return .7+.6*Math.max(0,Math.min(1,(y-g.top)/(g
 /* the felt forest: crisp, with a very slow camera drift, a soft vignette and drifting motes of light */
 const motes=[];let vig=null,vigKey='',BGT=null;
 /* places in the painting a bird can land: branches, rocks, mushroom caps. [x, y, depth] as fractions of the wide image */
-const PERCH=[[.275,.198,.66],[.33,.182,.64],[.385,.255,.6],[.70,.183,.7],[.745,.205,.72],[.62,.235,.6],[.375,.705,.78],[.585,.628,.66],[.222,.665,.8],[.775,.703,.8],[.70,.597,.68],[.67,.872,.92]];
+const PERCH=[[.275,.198,.66],[.33,.182,.64],[.70,.183,.7],[.745,.205,.72],[.205,.238,.7],[.80,.235,.72],[.405,.37,.52],[.618,.365,.52],[.64,.40,.55],[.375,.335,.55],[.565,.47,.45],
+  [.38,.712,.78],[.585,.628,.66],[.67,.872,.92],[.222,.683,.8],[.775,.703,.8],[.70,.597,.68]];
+const GROUND=11;
 function perchXY(i){const q=PERCH[i];if(!BGT)return null;let u=q[0];if(BGT.tall){u=(u-.342)/.316;if(u<.04||u>.96)return null}
   const x=BGT.ox+u*BGT.w,y=BGT.oy+q[1]*BGT.h;if(x<20||x>W-20||y<30||y>H-20)return null;return{x,y,z:q[2]}}
-function freePerch(){const c=[];for(let i=0;i<PERCH.length;i++){if(fbirds.some(b=>b.perch===i))continue;if(perchXY(i))c.push(i)}return c.length?c[Math.floor(Math.random()*c.length)]:-1}
+function birdSpot(b){return b.st==='perch'||b.st==='in'||b.st==='move'||b.st==='swoop'?{x:b.x1,y:b.y1}:{x:b.x,y:b.y}}
+function roomAt(x,y,self){for(const o of fbirds){if(o===self||o.st==='out')continue;const q=birdSpot(o);if(Math.hypot(q.x-x,q.y-y)<S*.2)return false}return true}
+function freePerch(self){const c=[];for(let i=0;i<PERCH.length;i++){if(fbirds.some(b=>b!==self&&b.perch===i))continue;const q=perchXY(i);if(q&&roomAt(q.x,q.y-FEET*S*.17*q.z,self))c.push(i)}
+  return c.length?c[Math.floor(Math.random()*c.length)]:-1}
 const FEET=.37;
 function forestBG(now){
   const im=SPR[H>W?'felt_tall':'felt_wide'],t=now/1000;
@@ -577,14 +582,22 @@ function forestBG(now){
 }
 function addRunner(){
   const g=fground(),fromL=Math.random()<.5,y=rnd(g.top,g.bot),kind=Math.random()<.5?'mouse':'squirrel';
-  runners.push({kind,x:fromL?-S*.25:W+S*.25,y,z:fz(y),dir:fromL?1:-1,st:'dash',tx:rnd(W*.15,W*.85),t:0,fr:Math.random()*9,
-    sp:S*rnd(1.3,2.1)*pace*(kind==='mouse'?1.1:1),stops:1+Math.floor(rnd(0,4)),stun:0,gone:false});
+  const r={kind,x:fromL?-S*.25:W+S*.25,y,z:fz(y),dir:fromL?1:-1,st:'dash',tx:0,t:0,fr:Math.random()*9,
+    sp:S*rnd(1.3,2.1)*pace*(kind==='mouse'?1.1:1),stops:1+Math.floor(rnd(0,4)),stun:0,gone:false};
+  r.tx=runSpot(r,W/2,.35);runners.push(r);
 }
+/* pick a stopping spot on the ground away from other animals */
+function runSpot(self,x0,spread){let best=x0,bd=-1;
+  for(let k=0;k<8;k++){const x=Math.max(W*.08,Math.min(W*.92,x0+rnd(-spread,spread)*W));let d=1e9;
+    for(const o of runners){if(o===self||o.gone)continue;const ox=o.st==='dash'?o.tx:o.x;if(Math.abs(o.y-self.y)<S*.15)d=Math.min(d,Math.abs(ox-x))}
+    for(const b of fbirds){if(b.st==='perch'&&b.perch>=GROUND&&Math.abs(b.y-self.y)<S*.2)d=Math.min(d,Math.abs(b.x-x)*1.4)}
+    if(d>bd){bd=d;best=x}}
+  return best}
 function runnerH(r){return S*(r.kind==='mouse'?.13:.15)*r.z}
 function runStep(r,dt){
   if(r.stun>0){r.stun-=dt;if(r.stun<=0){r.st='dash';r.stops=0;r.tx=r.x<W/2?-S*.4:W+S*.4;r.sp*=1.5}return}
   if(r.st==='sit'){r.t-=dt;r.fr+=dt*6;if(r.t<=0){r.st='dash';
-    r.tx=--r.stops<=0?(Math.random()<.5?-S*.4:W+S*.4):Math.max(W*.08,Math.min(W*.92,r.x+rnd(-.55,.55)*W))}return}
+    r.tx=--r.stops<=0?(Math.random()<.5?-S*.4:W+S*.4):runSpot(r,r.x,.55)}return}
   const d=r.tx-r.x,s=r.sp*dt;r.dir=d>0?1:-1;r.fr+=dt*r.sp/(S*.09);
   if(Math.abs(d)<=s){r.x=r.tx;if(r.tx<0||r.tx>W){r.gone=true;return}r.st='sit';r.t=rnd(.35,1.6);r.fr=0;tick(.04)}
   else r.x+=r.dir*s;
@@ -614,9 +627,11 @@ function addFBird(swoop){
   const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:offX(side,z0),y:rnd(H*.05,H*.45),z:z0,dir:-side,perch:-1,
     st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9,
     songT:0,turnT:0,flapT:0};
-  if(swoop)fly(b,rnd(W*.35,W*.65),rnd(H*.3,H*.45),rnd(1.5,1.8),rnd(1.6,2.1),'out');
-  else{const i=Math.random()<.85?freePerch():-1;
-    if(i>=0)toPerch(b,i,rnd(1.8,2.6));else fly(b,rnd(W*.15,W*.85),rnd(H*.12,H*.55),rnd(.75,1.15),rnd(1.6,2.4),'out')}
+  if(swoop){let best=null,bd=-1;
+    for(let k=0;k<8;k++){const x=rnd(W*.3,W*.7),y=rnd(H*.28,H*.5);let d=1e9;for(const o of fbirds){if(o.st==='out')continue;const q=birdSpot(o);d=Math.min(d,Math.hypot(q.x-x,q.y-y))}if(d>bd){bd=d;best={x,y}}}
+    if(bd<S*.35&&fbirds.some(o=>o.st!=='out'))return;
+    fly(b,best.x,best.y,rnd(1.5,1.8),rnd(1.6,2.1),'out')}
+  else{const i=freePerch(b);if(i<0)return;toPerch(b,i,rnd(1.8,2.6))}
   fbirds.push(b);
 }
 function fbirdStep(b,dt){
@@ -634,7 +649,7 @@ function fbirdStep(b,dt){
     b.turnT-=dt;if(b.turnT<=0){b.turnT=rnd(1.2,3.5);if(Math.random()<.5)b.dir*=-1;else b.flapT=.35}
     if(b.flapT>0)b.flapT-=dt;
     b.t-=dt;if(b.t<=0){
-      const i=Math.random()<.5?freePerch():-1;
+      const i=Math.random()<.5?freePerch(b):-1;
       if(i>=0){b.st='move';toPerch(b,i,rnd(1.1,1.7))}else exitTo(b,b.z,rnd(1.3,1.9))}
     return}
   if(b.st==='hover'){b.t-=dt;b.y=b.hy+Math.sin(b.ph*5)*S*.012;
@@ -668,6 +683,8 @@ function pawForest(x,y){
 function forestUpdate(dt){
   for(let i=runners.length-1;i>=0;i--){runStep(runners[i],dt);if(runners[i].gone)runners.splice(i,1)}
   for(let i=fbirds.length-1;i>=0;i--){const b=fbirds[i];fbirdStep(b,dt);if(b.st==='out'&&b.p>=1)fbirds.splice(i,1)}
+  for(const r of runners){if(r.st!=='dash')continue;
+    for(const b of fbirds)if(b.st==='perch'&&b.perch>=GROUND&&Math.hypot(b.x-r.x,b.y-r.y)<S*.18)exitTo(b,Math.min(1.4,b.z*1.3),rnd(.7,1),b.x<r.x?-1:1),wings()}
   runT-=dt;if(runT<=0){runT=tv?rnd(1.5,4):rnd(1,3);if(runners.length<3)addRunner()}
   fbirdT-=dt;if(fbirdT<=0){fbirdT=rnd(1.5,4);if(fbirds.filter(b=>b.st!=='out'&&!b.swoop).length<(tv?5:4))addFBird(false)}
   fswoopT-=dt;if(fswoopT<=0){fswoopT=rnd(4,9);if(!fbirds.some(b=>b.swoop||b.st==='swoop'))addFBird(true)}
