@@ -60,7 +60,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
   <label id="hapL" aria-hidden="true" style="position:fixed;left:-200px;top:-200px;opacity:0;pointer-events:none"><input type="checkbox" switch tabindex="-1"></label>
   <button class="go" id="go">Start</button>
   <div class="tip"><b>To exit:</b> press and hold the lock in the top corner for 3 seconds. Paw taps won't open it.</div>
-  <div class="tip"><b>Make it an app:</b> in Safari tap Share › Add to Home Screen for full screen with no browser bars.</div>
+  <div class="tip" id="tipApp"><b>Make it an app:</b> in Safari tap Share › Add to Home Screen for full screen with no browser bars.</div>
   <div class="tip"><b>Paw-proof the phone:</b> turn on Settings › Accessibility › Guided Access, then triple-click the side button while the game is open. That stops her swiping home or opening Notification Center. Turn the silent switch off to hear squeaks.</div>
 </div></div>
 
@@ -468,10 +468,14 @@ function drawMunk(m){
 let hapPending=0;
 /* iPhone: the whole play area is a <label> around a real switch, so each paw tap is a genuine
    tap on that switch, and iOS clicks the haptic engine itself. Android: navigator.vibrate. */
+/* In the Paw Play iPhone app, the app plays real haptics: a tick per tap, a thump and purr per catch */
+const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptic);
 function buzz(strong){
-  if(!haptic||!navigator.vibrate)return;
-  try{navigator.vibrate(strong?[22,40,22]:10)}catch(e){}
+  if(!haptic)return;
+  if(NATIVE){try{window.webkit.messageHandlers.haptic.postMessage(strong?'hit':'tap')}catch(e){}return}
+  if(navigator.vibrate)try{navigator.vibrate(strong?[22,40,22]:10)}catch(e){}
 }
+if(NATIVE){$('tapS').disabled=true;const t=document.getElementById('tipApp');if(t)t.remove()}
 function fireHaptic(){if(!hapPending)return;hapPending=0;try{$('hapL').click()}catch(e){}}
 
 /* ---------- touches ---------- */
@@ -550,7 +554,7 @@ $('pace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('toys').addEventListener('click',e=>{const b=e.target.closest('.toy');if(!b)return;toy=b.dataset.t;
   for(const x of document.querySelectorAll('.toy'))x.setAttribute('aria-pressed',x===b)});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent='Sounds: '+(sound?'on':'off')});
-$('hapB').addEventListener('click',e=>{haptic=!haptic;e.currentTarget.setAttribute('aria-pressed',haptic);e.currentTarget.textContent='Buzz on tap: '+(haptic?'on':'off');$('tapS').disabled=!haptic;buzz(1)});
+$('hapB').addEventListener('click',e=>{haptic=!haptic;e.currentTarget.setAttribute('aria-pressed',haptic);e.currentTarget.textContent='Buzz on tap: '+(haptic?'on':'off');$('tapS').disabled=!haptic||NATIVE;buzz(1)});
 $('testS').addEventListener('click',()=>{audio();const was=sound;sound=true;squeak(2,.35);setTimeout(()=>song('finch'),450);sound=was});
 $('go').addEventListener('click',begin);
 $('resume').addEventListener('click',()=>{audio();running=true;show(null);awake()});
