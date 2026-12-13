@@ -548,13 +548,20 @@ function sprite(name,frame,x,y,h,flip,alpha){
 function fground(){const l=H>W;return{top:H*(l?.66:.66),bot:H*.95}}
 function fz(y){const g=fground();return .7+.6*Math.max(0,Math.min(1,(y-g.top)/(g.bot-g.top)))}
 /* the felt forest: crisp, with a very slow camera drift, a soft vignette and drifting motes of light */
-const motes=[];let vig=null,vigKey='';
+const motes=[];let vig=null,vigKey='',BGT=null;
+/* places in the painting a bird can land: branches, rocks, mushroom caps. [x, y, depth] as fractions of the wide image */
+const PERCH=[[.275,.198,.66],[.33,.182,.64],[.385,.255,.6],[.70,.183,.7],[.745,.205,.72],[.62,.235,.6],[.375,.705,.78],[.585,.628,.66],[.222,.665,.8],[.775,.703,.8],[.70,.597,.68],[.67,.872,.92]];
+function perchXY(i){const q=PERCH[i];if(!BGT)return null;let u=q[0];if(BGT.tall){u=(u-.342)/.316;if(u<.04||u>.96)return null}
+  const x=BGT.ox+u*BGT.w,y=BGT.oy+q[1]*BGT.h;if(x<20||x>W-20||y<30||y>H-20)return null;return{x,y,z:q[2]}}
+function freePerch(){const c=[];for(let i=0;i<PERCH.length;i++){if(fbirds.some(b=>b.perch===i))continue;if(perchXY(i))c.push(i)}return c.length?c[Math.floor(Math.random()*c.length)]:-1}
+const FEET=.37;
 function forestBG(now){
   const im=SPR[H>W?'felt_tall':'felt_wide'],t=now/1000;
   if(!forestReady||!im.naturalWidth){cx.fillStyle='#2b3a22';cx.fillRect(0,0,W,H);return}
   const z=1.06+Math.sin(t/37)*.015,s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,w=im.naturalWidth*s,h=im.naturalHeight*s;
   const dx=Math.sin(t/29)*(w-W)*.35,dy=Math.cos(t/41)*(h-H)*.3;
-  cx.drawImage(im,(W-w)/2+dx,(H-h)/2+dy,w,h);
+  BGT={ox:(W-w)/2+dx,oy:(H-h)/2+dy,w,h,tall:H>W};
+  cx.drawImage(im,BGT.ox,BGT.oy,w,h);
   const key=W+'x'+H;
   if(vigKey!==key){vigKey=key;vig=document.createElement('canvas');vig.width=W;vig.height=H;const v=vig.getContext('2d');
     const g=v.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.hypot(W,H)*.62);
@@ -591,26 +598,59 @@ function drawRunner(r){
   else sprite('f'+r.kind,0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip);
 }
 function fbirdH(b){return S*.17*b.z}
+/* birds always arrive from beyond an edge of the screen and leave past one: nothing pops in or fades out */
+function offX(side,z){return side<0?-S*.17*z*1.3:W+S*.17*z*1.3}
+function exitTo(b,z,dur,away){
+  b.perch=-1;
+  const side=away||(b.x<W/2?-1:1),up=Math.random()<.3;
+  const ez=z||b.z,m=S*.17*ez*1.3;
+  if(up)fly(b,Math.max(-m,Math.min(W+m,b.x+side*W*rnd(.2,.5))),-m,ez,dur,'in');
+  else fly(b,offX(side,ez),rnd(-H*.05,H*.45),ez,dur,'in');
+  b.st='out';
+}
+function toPerch(b,i,dur){const q=perchXY(i);b.perch=i;fly(b,q.x,q.y-FEET*S*.17*q.z,q.z,dur,'out')}
 function addFBird(swoop){
-  const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:rnd(W*.2,W*.8),y:rnd(H*.1,H*.3),z:.15,dir:1,
-    st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9};
-  if(swoop)fly(b,rnd(W*.3,W*.7),rnd(H*.3,H*.45),rnd(1.5,1.9),rnd(1.3,1.7),'out');
-  else fly(b,rnd(W*.12,W*.88),rnd(H*.12,H*.55),rnd(.75,1.15),rnd(1.3,1.9),'out');
+  const side=Math.random()<.5?-1:1,z0=swoop?rnd(.85,1):rnd(.75,1.1);
+  const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:offX(side,z0),y:rnd(H*.05,H*.45),z:z0,dir:-side,perch:-1,
+    st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9,
+    songT:0,turnT:0,flapT:0};
+  if(swoop)fly(b,rnd(W*.35,W*.65),rnd(H*.3,H*.45),rnd(1.5,1.8),rnd(1.6,2.1),'out');
+  else{const i=Math.random()<.85?freePerch():-1;
+    if(i>=0)toPerch(b,i,rnd(1.8,2.6));else fly(b,rnd(W*.15,W*.85),rnd(H*.12,H*.55),rnd(.75,1.15),rnd(1.6,2.4),'out')}
   fbirds.push(b);
 }
 function fbirdStep(b,dt){
   b.fr+=dt*(b.st==='hover'?16:12);b.ph+=dt;
-  if(b.st==='in'||b.st==='move'){if(tween(b,dt)){b.st='hover';b.t=rnd(.7,2);b.hy=b.y;if(Math.random()<.55)sing(b.song,Math.min(1,b.z))}return}
+  if(b.st==='in'||b.st==='move'){if(tween(b,dt)){
+      if(b.perch>=0){b.st='perch';b.t=rnd(4,10);b.songT=rnd(.5,1.4);b.turnT=rnd(1,3);tick(.03)}
+      else{b.st='hover';b.t=rnd(.7,2);b.hy=b.y}}
+    return}
   if(b.st==='out'){tween(b,dt);return}
-  if(b.st==='swoop'){if(tween(b,dt)){b.st='hover';b.swoop=1;b.t=rnd(.6,1.2);b.hy=b.y;sing(b.song,1)}return}
+  if(b.st==='swoop'){if(tween(b,dt)){b.st='hover';b.swoop=1;b.t=rnd(.6,1.2);b.hy=b.y}return}
+  if(b.st==='perch'){
+    const q=perchXY(b.perch);if(!q){exitTo(b,b.z,rnd(1.2,1.6));return}
+    b.x=q.x;b.y=q.y-FEET*S*.17*b.z;
+    b.songT-=dt;if(b.songT<=0){sing(b.song,Math.min(1,b.z));b.songT=rnd(2.5,6)}   // birds sing only while perched
+    b.turnT-=dt;if(b.turnT<=0){b.turnT=rnd(1.2,3.5);if(Math.random()<.5)b.dir*=-1;else b.flapT=.35}
+    if(b.flapT>0)b.flapT-=dt;
+    b.t-=dt;if(b.t<=0){
+      const i=Math.random()<.5?freePerch():-1;
+      if(i>=0){b.st='move';toPerch(b,i,rnd(1.1,1.7))}else exitTo(b,b.z,rnd(1.3,1.9))}
+    return}
   if(b.st==='hover'){b.t-=dt;b.y=b.hy+Math.sin(b.ph*5)*S*.012;
     if(b.t<=0){
-      if(b.swoop){b.st='out';const s=Math.random()<.5?-1:1;fly(b,W/2+s*W*rnd(.6,.9),rnd(-H*.1,H*.5),rnd(4,6),rnd(.7,1),'in')}
+      if(b.swoop)exitTo(b,rnd(2.2,2.8),rnd(.8,1.1));
       else if(--b.hops>0){b.st='move';fly(b,Math.max(W*.1,Math.min(W*.9,b.x+rnd(-.5,.5)*W)),rnd(H*.12,H*.55),rnd(.75,1.2),rnd(.8,1.4),'out')}
-      else{b.st='out';fly(b,rnd(W*.15,W*.85),rnd(H*.05,H*.25),.12,rnd(1.3,1.8),'in')}
+      else exitTo(b,b.z,rnd(1.2,1.8));
     }}
 }
-function drawFBird(b){sprite(b.sp,1+Math.floor(b.fr)%10,b.x,b.y,fbirdH(b),b.dir<0,alphaOf(b))}
+function drawFBird(b){
+  let f=1+Math.floor(b.fr)%10;
+  if(b.st==='perch')f=b.flapT>0?1+Math.floor((.35-b.flapT)*20)%4:(Math.floor(b.ph*.7)%5===0?11:0);
+  if(b.st==='perch'){const h=fbirdH(b),sg=cx.createRadialGradient(b.x,b.y+FEET*h,0,b.x,b.y+FEET*h,h*.35);sg.addColorStop(0,'rgba(0,0,0,.25)');sg.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=sg;cx.beginPath();cx.ellipse(b.x,b.y+FEET*h,h*.35,h*.07,0,0,7);cx.fill()}
+  sprite(b.sp,f,b.x,b.y,fbirdH(b),b.dir<0,1);
+}
 function pawForest(x,y){
   let hit=false;
   for(const r of runners){if(r.stun>0||r.gone)continue;const h=runnerH(r);
@@ -621,7 +661,7 @@ function pawForest(x,y){
   for(const b of fbirds){if(b.st==='out')continue;const h=fbirdH(b);
     if(Math.hypot(b.x-x,b.y-y)<Math.max(h*.55,S*.08)){hit=true;catches++;
       const c=FEATH[b.sp];for(let i=0;i<14;i++){const a=rnd(0,7),v=rnd(.1,.4)*S;parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-S*.1,l:1.3,c:c[i%2],s:rnd(3,6)})}
-      b.swoop=0;leaveB(b,x,true)}}
+      b.swoop=0;exitTo(b,Math.min(1.8,b.z*1.3),rnd(.55,.75),b.x<x?-1:1);wings()}}
   if(!hit)ripples.push({x,y,r:8,l:1,c:'255,255,255'});
   return hit;
 }
@@ -629,11 +669,11 @@ function forestUpdate(dt){
   for(let i=runners.length-1;i>=0;i--){runStep(runners[i],dt);if(runners[i].gone)runners.splice(i,1)}
   for(let i=fbirds.length-1;i>=0;i--){const b=fbirds[i];fbirdStep(b,dt);if(b.st==='out'&&b.p>=1)fbirds.splice(i,1)}
   runT-=dt;if(runT<=0){runT=tv?rnd(1.5,4):rnd(1,3);if(runners.length<3)addRunner()}
-  fbirdT-=dt;if(fbirdT<=0){fbirdT=rnd(1.5,4);if(fbirds.filter(b=>b.st!=='out'&&!b.swoop).length<(tv?4:3))addFBird(false)}
+  fbirdT-=dt;if(fbirdT<=0){fbirdT=rnd(1.5,4);if(fbirds.filter(b=>b.st!=='out'&&!b.swoop).length<(tv?5:4))addFBird(false)}
   fswoopT-=dt;if(fswoopT<=0){fswoopT=rnd(4,9);if(!fbirds.some(b=>b.swoop||b.st==='swoop'))addFBird(true)}
   rustleT-=dt;if(rustleT<=0&&runners.some(r=>r.st==='dash'&&!r.stun)){rustleT=rnd(.05,.1);rustle(.1)}
   squeakT-=dt;if(squeakT<=0){squeakT=rnd(4,8);if(runners.some(r=>r.kind==='mouse'))squeak(1,.12)}
-  songT-=dt;if(songT<=0){songT=rnd(3,8);sing(['robin','cardinal','chickadee','finch','bluebird'][Math.floor(rnd(0,5))],rnd(.15,.35))}
+  songT-=dt;if(songT<=0){songT=rnd(8,16);sing(['robin','cardinal','chickadee','finch','bluebird'][Math.floor(rnd(0,5))],rnd(.1,.22))}
 }
 
 /* ---------- haptics: Android vibrates; iPhone (iOS 18+ Safari) clicks via a hidden switch toggle ---------- */
