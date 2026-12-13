@@ -532,9 +532,9 @@ function drawMunk(m){
 /* ---------- Forest friends: painted woods, animated mice, squirrels and birds ---------- */
 const FMETA={"mouse": {"n": 12, "w": 248, "h": 134, "ax": 0.588, "ay": 0.994}, "squirrel": {"n": 12, "w": 253, "h": 146, "ax": 0.508, "ay": 0.99}, "bluebird": {"n": 12, "w": 198, "h": 149, "ax": 0.488, "ay": 0.527}, "blueyellow": {"n": 12, "w": 198, "h": 149, "ax": 0.488, "ay": 0.527}, "squirrel_idle": {"n": 15, "w": 407, "h": 254, "ax": 0.531, "ay": 0.987}, "yellowbird": {"n": 15, "w": 276, "h": 240, "ax": 0.526, "ay": 0.519}, "yellowblue": {"n": 15, "w": 261, "h": 233, "ax": 0.556, "ay": 0.512}, "bluebird2": {"n": 15, "w": 279, "h": 248, "ax": 0.527, "ay": 0.502}};
 const SPR={};let forestReady=false;
-{const names=Object.keys(FMETA).concat(['forest_wide','forest_tall']);let left=names.length;
+{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall']);let left=names.length;
   for(const n of names){const im=new Image();im.onload=im.onerror=()=>{if(--left===0)forestReady=true};
-    im.src='forest/'+n+(n.startsWith('forest_')?'.jpg':'.webp');SPR[n]=im}}
+    im.src='forest/'+n+(n.startsWith('felt_')?'.jpg':'.webp');SPR[n]=im}}
 const FBIRDS=['bluebird','blueyellow','yellowbird','yellowblue','bluebird2'];
 const FSONG={bluebird:'bluebird',blueyellow:'robin',yellowbird:'goldfinch',yellowblue:'finch',bluebird2:'cardinal'};
 const FEATH={bluebird:['#4f8fe0','#f1d2b0'],blueyellow:['#3f7fe0','#f5c21b'],yellowbird:['#f2c94c','#e0b23a'],yellowblue:['#f2c94c','#5aa9e6'],bluebird2:['#3f7fe0','#f5c21b']};
@@ -547,11 +547,26 @@ function sprite(name,frame,x,y,h,flip,alpha){
 }
 function fground(){const l=H>W;return{top:H*(l?.66:.66),bot:H*.95}}
 function fz(y){const g=fground();return .7+.6*Math.max(0,Math.min(1,(y-g.top)/(g.bot-g.top)))}
-function forestBG(){
-  const im=SPR[H>W?'forest_tall':'forest_wide'];
-  if(!forestReady||!im.naturalWidth){cx.fillStyle='#14301f';cx.fillRect(0,0,W,H);return}
-  const s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
-  cx.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+/* the felt forest: crisp, with a very slow camera drift, a soft vignette and drifting motes of light */
+const motes=[];let vig=null,vigKey='';
+function forestBG(now){
+  const im=SPR[H>W?'felt_tall':'felt_wide'],t=now/1000;
+  if(!forestReady||!im.naturalWidth){cx.fillStyle='#2b3a22';cx.fillRect(0,0,W,H);return}
+  const z=1.06+Math.sin(t/37)*.015,s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,w=im.naturalWidth*s,h=im.naturalHeight*s;
+  const dx=Math.sin(t/29)*(w-W)*.35,dy=Math.cos(t/41)*(h-H)*.3;
+  cx.drawImage(im,(W-w)/2+dx,(H-h)/2+dy,w,h);
+  const key=W+'x'+H;
+  if(vigKey!==key){vigKey=key;vig=document.createElement('canvas');vig.width=W;vig.height=H;const v=vig.getContext('2d');
+    const g=v.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.hypot(W,H)*.62);
+    g.addColorStop(0,'rgba(20,14,6,0)');g.addColorStop(1,'rgba(20,14,6,.42)');v.fillStyle=g;v.fillRect(0,0,W,H);
+    motes.length=0;for(let i=0;i<Math.round(28*Math.max(1,W*H/(1280*720)));i++)motes.push({x:Math.random()*W,y:Math.random()*H,r:rnd(1,2.6),v:rnd(4,14),ph:Math.random()*9,f:Math.random()<.35})}
+  cx.drawImage(vig,0,0);
+  cx.save();cx.globalCompositeOperation='lighter';
+  for(const m of motes){m.y-=m.v*.016;m.x+=Math.sin(t*.6+m.ph)*.25;if(m.y<-10){m.y=H+10;m.x=Math.random()*W}
+    const tw=m.f?.5+.5*Math.sin(t*2.2+m.ph):.6,rr=m.r*(m.f?2.2:1.4);
+    const g=cx.createRadialGradient(m.x,m.y,0,m.x,m.y,rr*3);g.addColorStop(0,m.f?`rgba(255,226,140,${.85*tw})`:`rgba(255,244,214,${.35*tw})`);g.addColorStop(1,'rgba(255,220,150,0)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(m.x,m.y,rr*3,0,7);cx.fill()}
+  cx.restore();
 }
 function addRunner(){
   const g=fground(),fromL=Math.random()<.5,y=rnd(g.top,g.bot),kind=Math.random()<.5?'mouse':'squirrel';
@@ -674,7 +689,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const B=toy==='birds',F=toy==='forest';
   cx.save();if(shakeT>0){shakeT-=dt;const m=S*.018*(shakeT/.22);cx.translate(rnd(-m,m),rnd(-m,m))}
-  if(F)forestBG();else if(B)cx.drawImage(scene(),0,0,W,H);else ground();
+  if(F)forestBG(now);else if(B)cx.drawImage(scene(),0,0,W,H);else ground();
   if(running&&F&&forestReady)forestUpdate(dt);
   if(running&&B)birdsUpdate(dt);
   if(running&&!B&&!F){
