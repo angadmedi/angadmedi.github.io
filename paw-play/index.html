@@ -479,7 +479,7 @@ function birdsUpdate(dt){
   munkT-=dt;if(munkT<=0){munkT=rnd(1.2,3.5);if(munks.length<3)addMunk()}
   rustleT-=dt;if(rustleT<=0&&munks.some(m=>m.st==='dash'&&!m.stun)){rustleT=rnd(.05,.1);rustle(.1)}
   birdT-=dt;if(birdT<=0){birdT=rnd(1,3.5);if(birds.filter(b=>b.st==='in'||b.st==='idle').length<5)addBird()}
-  swoopT-=dt;if(swoopT<=0){swoopT=rnd(4,9);if(!birds.some(b=>b.st==='swoop'||b.st==='hover'))addSwoop()}
+  swoopT-=dt;if(swoopT<=0){swoopT=rnd(9,16);if(!birds.some(b=>b.st==='swoop'||b.st==='hover'))addSwoop()}
   songT-=dt;if(songT<=0){songT=rnd(2.5,6);const live=birds.filter(b=>b.st!=='out');if(live.length)song(live[Math.floor(Math.random()*live.length)].sp.song)}
 }
 
@@ -539,7 +539,7 @@ function drawMunk(m){
 const OCC={"treeL":{"u0":0.0484,"v0":0.1306,"u1":0.3109,"v1":0.8509,"base":0.86},"treeR":{"u0":0.7073,"v0":0.1,"u1":0.9568,"v1":0.8537,"base":0.86},"midL":{"u0":0.226,"v0":0.1769,"u1":0.3161,"v1":0.6546,"base":0.665},"midR":{"u0":0.7073,"v0":0.2889,"u1":0.7812,"v1":0.6472,"base":0.665},"mushL":{"u0":0.2,"v0":0.6685,"u1":0.2625,"v1":0.7843,"base":0.778},"mushR":{"u0":0.7422,"v0":0.6981,"u1":0.7974,"v1":0.8009,"base":0.797},"mushM":{"u0":0.676,"v0":0.587,"u1":0.7161,"v1":0.6546,"base":0.65}};
 const FMETA={"fmouse":{"n":12,"w":289,"h":154,"ax":0.565,"ay":0.987},"fsquirrel":{"n":12,"w":247,"h":173,"ax":0.463,"ay":0.993},"fbird":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483},"fbird2":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483}};
 const SPR={};let forestReady=false;
-{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall'],Object.keys(OCC).map(n=>'occ_'+n));let left=names.length;
+{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall'],Object.keys(OCC).map(n=>'occ_'+n),['fmouse','fsquirrel','fbird','fbird2'].map(n=>n+'_soft'));let left=names.length;
   for(const n of names){const im=new Image();im.onload=im.onerror=()=>{if(--left===0)forestReady=true};
     im.src='forest/'+n+(n.startsWith('felt_')?'.jpg':'.webp');SPR[n]=im}}
 const FBIRDS=['fbird','fbird2'];
@@ -547,18 +547,36 @@ const SONGS=['bluebird','robin','goldfinch','finch','cardinal','chickadee'];
 const FEATH={fbird:['#4a9be0','#f0c070'],fbird2:['#3c3fd0','#f0c070']};
 const runners=[],fbirds=[];let runT=1,fbirdT=1,fswoopT=4;
 const tcv=document.createElement('canvas'),tcx=tcv.getContext('2d');
-function sprite(name,frame,x,y,h,flip,alpha,haze){
-  const m=FMETA[name],im=SPR[name];if(!m||!im||!im.complete||!im.naturalWidth)return;
+/* draw an animal lit like the painting: warm grade, a soft glow on the side facing the low sun,
+   darker underside, optional feet-in-the-grass fade, and soft focus when far away */
+function sprite(name,frame,x,y,h,flip,alpha,haze,o){
+  o=o||{};
+  let key=name;if(o.soft&&SPR[name+'_soft']&&SPR[name+'_soft'].naturalWidth)key=name+'_soft';
+  const m=FMETA[name],im=SPR[key];if(!m||!im||!im.complete||!im.naturalWidth)return;
   const f=((Math.floor(frame)%m.n)+m.n)%m.n,dh=h,dw=h*m.w/m.h;
   cx.save();cx.globalAlpha=alpha==null?1:alpha;cx.translate(x,y);if(flip)cx.scale(-1,1);
-  if(haze>.01){
-    /* tint toward the forest's warm, hazy light so the animal sits in the scene */
-    const w=Math.ceil(dw)+2,hh=Math.ceil(dh)+2;if(tcv.width!==w||tcv.height!==hh){tcv.width=w;tcv.height=hh}else tcx.clearRect(0,0,w,hh);
-    tcx.globalCompositeOperation='source-over';tcx.drawImage(im,f*m.w,0,m.w,m.h,0,0,dw,dh);
-    tcx.globalCompositeOperation='source-atop';tcx.fillStyle=`rgba(232,212,168,${Math.min(.45,haze)})`;tcx.fillRect(0,0,w,hh);
-    cx.drawImage(tcv,-m.ax*dw,-m.ay*dh);
-  }else cx.drawImage(im,f*m.w,0,m.w,m.h,-m.ax*dw,-m.ay*dh,dw,dh);
-  cx.restore();
+  if(haze==null){cx.drawImage(im,f*m.w,0,m.w,m.h,-m.ax*dw,-m.ay*dh,dw,dh);cx.restore();return}
+  const w=Math.ceil(dw)+2,hh=Math.ceil(dh)+2;if(tcv.width!==w||tcv.height!==hh){tcv.width=w;tcv.height=hh}else tcx.clearRect(0,0,w,hh);
+  const T=tcx;T.globalCompositeOperation='source-over';T.globalAlpha=1;T.drawImage(im,f*m.w,0,m.w,m.h,0,0,dw,dh);
+  // warm the colours the way the forest light would, without washing them out
+  T.globalCompositeOperation='multiply';T.fillStyle='rgb(255,236,212)';T.fillRect(0,0,w,hh);
+  // low sun behind the trees: a soft glow on the side facing it
+  const sunX=BGT?BGT.ox+iu(.5)*BGT.w:W/2;let side=sunX>x?1:-1;if(flip)side=-side;
+  T.globalCompositeOperation='screen';
+  const g=side>0?T.createLinearGradient(w,0,w*.5,0):T.createLinearGradient(0,0,w*.5,0);
+  g.addColorStop(0,'rgba(255,214,140,.42)');g.addColorStop(1,'rgba(255,214,140,0)');T.fillStyle=g;T.fillRect(0,0,w,hh);
+  const tg=T.createLinearGradient(0,0,0,hh*.45);tg.addColorStop(0,'rgba(255,226,170,.22)');tg.addColorStop(1,'rgba(255,226,170,0)');T.fillStyle=tg;T.fillRect(0,0,w,hh);
+  // keep only the animal's own shape
+  T.globalCompositeOperation='destination-in';T.drawImage(im,f*m.w,0,m.w,m.h,0,0,dw,dh);
+  // shaded underside, and atmospheric haze when far away
+  T.globalCompositeOperation='source-atop';
+  const u=T.createLinearGradient(0,hh*.45,0,hh);u.addColorStop(0,'rgba(44,28,10,0)');u.addColorStop(1,'rgba(44,28,10,.34)');T.fillStyle=u;T.fillRect(0,0,w,hh);
+  if(haze>.01){T.fillStyle=`rgba(222,200,158,${Math.min(.3,haze)})`;T.fillRect(0,0,w,hh)}
+  // feet settle into the grass
+  if(o.sink){T.globalCompositeOperation='destination-out';const k=T.createLinearGradient(0,hh*(1-o.sink),0,hh);
+    k.addColorStop(0,'rgba(0,0,0,0)');k.addColorStop(1,'rgba(0,0,0,.92)');T.fillStyle=k;T.fillRect(0,hh*(1-o.sink),w,hh*o.sink)}
+  T.globalCompositeOperation='source-over';
+  cx.drawImage(tcv,-m.ax*dw,-m.ay*dh);cx.restore();
 }
 /* soft, blurred contact shadow: no hard edge */
 function softShadow(x,y,rx,ry,a){if(rx<1)return;cx.save();cx.translate(x,y);cx.scale(1,ry/rx);
@@ -636,33 +654,61 @@ function runStep(r,dt){
 const SQ_IDLE=[0,1,2,3,2,1];
 function drawRunner(r){
   const h=runnerH(r),flip=r.dir<0,jit=r.stun>0?rnd(-3,3):0;
-  const hz=.03+(1-(r.z-.55)/.6)*.12;
+  const hz=(1-(r.z-.55)/.6)*.14;
   softShadow(r.x,r.y,h*.62,h*.15,.26);softShadow(r.x,r.y-h*.01,h*.34,h*.06,.22);
-  if(r.st==='dash'||r.stun>0)sprite('f'+r.kind,1+(Math.floor(r.fr)%11),r.x+jit,r.y,h,flip,1,hz);
-  else sprite('f'+r.kind,0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip,1,hz);
+  const op={sink:.13,soft:r.v<.73};
+  if(r.st==='dash'||r.stun>0)sprite('f'+r.kind,1+(Math.floor(r.fr)%11),r.x+jit,r.y+h*.04,h,flip,1,hz,op);
+  else sprite('f'+r.kind,0,r.x,r.y+h*.04-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip,1,hz,op);
 }
 function fbirdH(b){return SC()*.17*b.z}
 /* birds always arrive from beyond an edge of the screen and leave past one: nothing pops in or fades out */
 function offX(side,z){return side<0?-SC()*.17*z*1.3:W+SC()*.17*z*1.3}
+/* flight paths are checked before takeoff so birds never cross over another bird */
+function segDist(px,py,x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy||1;let t=((px-x0)*dx+(py-y0)*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x0+t*dx),py-(y0+t*dy))}
+function cross(ax,ay,bx,by,cx_,cy,dx,dy){const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx_);if(!d)return false;
+  const t=((cx_-ax)*(dy-cy)-(cy-ay)*(dx-cx_))/d,u=((cx_-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return t>=0&&t<=1&&u>=0&&u<=1}
+function segSeg(ax,ay,bx,by,cx_,cy,dx,dy){if(cross(ax,ay,bx,by,cx_,cy,dx,dy))return 0;
+  return Math.min(segDist(ax,ay,cx_,cy,dx,dy),segDist(bx,by,cx_,cy,dx,dy),segDist(cx_,cy,ax,ay,bx,by),segDist(dx,dy,ax,ay,bx,by))}
+/* how much room a planned path keeps from every other bird: sitting birds as points, flying birds as their whole route */
+function pathClear(x0,y0,x1,y1,self,r){let m=1e9;
+  for(const o of fbirds){if(o===self)continue;const ro=fbirdH(o)*.55;
+    if(o.st==='perch'||o.st==='hover'||o.x1==null)m=Math.min(m,segDist(o.x,o.y,x0,y0,x1,y1)-ro-r);
+    else if(o.p<1)m=Math.min(m,segSeg(x0,y0,x1,y1,o.x,o.y,o.x1,o.y1)-ro-r)}
+  return m}
+function flyDur(x0,y0,x1,y1,z){return Math.max(.9,Math.min(2.6,Math.hypot(x1-x0,y1-y0)/(SC()*(.55+.5*z))))}
+function planExit(b,ez,away){const m=SC()*.17*ez*1.3,r=SC()*.17*ez*.5,opts=[];
+  for(const side of[-1,1]){if(away&&side!==away)continue;
+    for(const dy of[-.15,0,.08])opts.push({x:offX(side,ez),y:b.y+dy*H});
+    opts.push({x:Math.max(-m,Math.min(W+m,b.x+side*W*.3)),y:-m});opts.push({x:Math.max(-m,Math.min(W+m,b.x+side*W*.55)),y:-m})}
+  let best=opts[0],bc=-1e9;for(const o of opts){const c=pathClear(b.x,b.y,o.x,o.y,b,r);if(c>bc){bc=c;best=o}}
+  return{best,bc}}
 function exitTo(b,z,dur,away){
-  b.perch=-1;
-  const side=away||(b.x<W/2?-1:1),up=Math.random()<.3;
-  const ez=z||b.z,m=SC()*.17*ez*1.3;
-  if(up)fly(b,Math.max(-m,Math.min(W+m,b.x+side*W*rnd(.2,.5))),-m,ez,dur,'in');
-  else fly(b,offX(side,ez),rnd(-H*.05,H*.45),ez,dur,'in');
+  b.perch=-1;const ez=z||b.z,{best}=planExit(b,ez,away);
+  fly(b,best.x,best.y,ez,dur||flyDur(b.x,b.y,best.x,best.y,ez),'in');b.arc=0;
   b.st='out';
 }
-function toPerch(b,i,dur){const q=perchXY(i);b.perch=i;fly(b,q.x,q.y-FEET*SC()*.17*q.z,q.z,dur,'out')}
+function toPerch(b,i,dur){const q=perchXY(i);b.perch=i;const tx=q.x,ty=q.y-FEET*SC()*.17*q.z;
+  fly(b,tx,ty,q.z,dur||flyDur(b.x,b.y,tx,ty,q.z),'out');b.arc=0}
 function addFBird(swoop){
-  const side=Math.random()<.5?-1:1,z0=swoop?rnd(.85,1):rnd(.75,1.1);
-  const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:offX(side,z0),y:rnd(H*.05,H*.45),z:z0,dir:-side,perch:-1,
-    st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9,
+  const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:0,y:0,z:1,dir:1,perch:-1,
+    st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:0,hy:0,ph:Math.random()*9,
     songT:0,turnT:0,flapT:0};
-  if(swoop){let best=null,bd=-1;
-    for(let k=0;k<8;k++){const x=rnd(W*.3,W*.7),y=rnd(H*.28,H*.5);let d=1e9;for(const o of fbirds){if(o.st==='out')continue;const q=birdSpot(o);d=Math.min(d,Math.hypot(q.x-x,q.y-y))}if(d>bd){bd=d;best={x,y}}}
-    if(bd<S*.35&&fbirds.some(o=>o.st!=='out'))return;
-    fly(b,best.x,best.y,rnd(1.5,1.8),rnd(1.6,2.1),'out')}
-  else{const i=freePerch(b);if(i<0)return;toPerch(b,i,rnd(1.8,2.6))}
+  if(swoop){
+    let best=null,bd=-1;
+    for(let k=0;k<10;k++){const x=rnd(W*.3,W*.7),y=rnd(H*.28,H*.5);let d=1e9;for(const o of fbirds){if(o.st==='out')continue;const q=birdSpot(o);d=Math.min(d,Math.hypot(q.x-x,q.y-y))}if(d>bd){bd=d;best={x,y}}}
+    const z1=rnd(1.4,1.7),r=SC()*.17*z1*.5;
+    if(fbirds.some(o=>o.st!=='out')&&bd<SC()*.17*z1+SC()*.12)return;
+    let st=null,bc=-1e9;for(let k=0;k<6;k++){const side=k%2?-1:1,z0=rnd(.9,1.05),sx=offX(side,z0),sy=best.y+rnd(-.2,.1)*H;const c=pathClear(sx,sy,best.x,best.y,b,r);if(c>bc){bc=c;st={sx,sy,side,z0}}}
+    if(bc<0&&fbirds.some(o=>o.st!=='out'))return;
+    b.x=st.sx;b.y=st.sy;b.z=st.z0;b.dir=-st.side;
+    fly(b,best.x,best.y,z1,rnd(1.6,2.1),'out');b.arc=0;
+  }else{
+    const i=freePerch(b);if(i<0)return;const q=perchXY(i),z=q.z,tx=q.x,ty=q.y-FEET*SC()*.17*z,r=SC()*.17*z*.5;
+    let st=null,bc=-1e9;
+    for(let k=0;k<8;k++){const side=k%2?-1:1,sx=offX(side,z),sy=Math.max(-H*.05,Math.min(H*.7,ty+rnd(-.3,.15)*H));const c=pathClear(sx,sy,tx,ty,b,r);if(c>bc){bc=c;st={sx,sy,side}}}
+    if(bc<0)return;                       // no clear way in right now: try again shortly
+    b.x=st.sx;b.y=st.sy;b.z=z;b.dir=-st.side;toPerch(b,i);
+  }
   fbirds.push(b);
 }
 function fbirdStep(b,dt){
@@ -681,11 +727,14 @@ function fbirdStep(b,dt){
     if(b.flapT>0)b.flapT-=dt;
     b.t-=dt;if(b.t<=0){
       const i=Math.random()<.5?freePerch(b):-1;
-      if(i>=0){b.st='move';toPerch(b,i,rnd(1.1,1.7))}else exitTo(b,b.z,rnd(1.3,1.9))}
+      let ok=false;if(i>=0){const q=perchXY(i);ok=pathClear(b.x,b.y,q.x,q.y-FEET*SC()*.17*q.z,b,SC()*.17*q.z*.5)>0}
+      if(ok){b.st='move';toPerch(b,i)}
+      else if(planExit(b,b.z).bc>0||(b.wait=(b.wait||0)+1)>8)exitTo(b,b.z);
+      else b.t=rnd(.6,1.2)}
     return}
   if(b.st==='hover'){b.t-=dt;b.y=b.hy+Math.sin(b.ph*5)*S*.012;
     if(b.t<=0){
-      if(b.swoop)exitTo(b,rnd(2.2,2.8),rnd(.8,1.1));
+      if(b.swoop)exitTo(b,rnd(2,2.4),rnd(.8,1.1));
       else if(--b.hops>0){b.st='move';fly(b,Math.max(W*.1,Math.min(W*.9,b.x+rnd(-.5,.5)*W)),rnd(H*.12,H*.55),rnd(.75,1.2),rnd(.8,1.4),'out')}
       else exitTo(b,b.z,rnd(1.2,1.8));
     }}
@@ -697,7 +746,7 @@ function drawFBird(b){
   if(b.st==='perch')f=b.flapT>0?1+Math.floor((.35-b.flapT)*20)%4:(Math.floor(b.ph*.7)%5===0?11:0);
   const h=fbirdH(b);
   if(b.st==='perch'&&b.perch>=GROUND)softShadow(b.x,b.y+FEET*h,h*.38,h*.08,.24);
-  sprite(b.sp,f,b.x,b.y,h,b.dir<0,1,b.z<.72?(.72-b.z)*.7+.04:.04);
+  sprite(b.sp,f,b.x,b.y,h,b.dir<0,1,b.z<.72?(.72-b.z)*.5:0,{soft:b.z<.6&&b.st!=='perch'});
 }
 function pawForest(x,y){
   let hit=false;
@@ -709,7 +758,7 @@ function pawForest(x,y){
   for(const b of fbirds){if(b.st==='out')continue;const h=fbirdH(b);
     if(Math.hypot(b.x-x,b.y-y)<Math.max(h*.55,S*.08)){hit=true;catches++;
       const c=FEATH[b.sp];for(let i=0;i<14;i++){const a=rnd(0,7),v=rnd(.1,.4)*S;parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-S*.1,l:1.3,c:c[i%2],s:rnd(3,6)})}
-      b.swoop=0;exitTo(b,Math.min(1.8,b.z*1.3),rnd(.55,.75),b.x<x?-1:1);wings()}}
+      b.swoop=0;exitTo(b,b.z*1.15,rnd(.55,.75),b.x<x?-1:1);wings()}}
   if(!hit)ripples.push({x,y,r:8,l:1,c:'255,255,255'});
   return hit;
 }
