@@ -387,6 +387,13 @@ function song(kind){
   else if(Math.random()<.5){tone(4100,4000,t,.32,.12);tone(3500,3350,t+.4,.35,.11)}
   else for(let i=0;i<4;i++)tone(rnd(5000,6200),rnd(3800,4600),t+i*.1,.05,.1);
 }
+/* a felt-more-than-heard thump for catches, and a soft pop for every touch */
+let shakeT=0;
+function thump(){
+  if(sound&&ac){const t=ac.currentTime;tone(160,45,t,.22,.6);tone(90,40,t+.01,.25,.4,'triangle');rustle(.35)}
+  shakeT=.22;
+}
+function pop(){if(sound&&ac)tone(700,260,ac.currentTime,.05,.18)}
 function tick(v){if(sound&&ac)tone(1800,900,ac.currentTime,.025,v,'square')}
 function flutter(){for(let i=0;i<8;i++)setTimeout(()=>rustle(.22),i*45)}
 function pawBirds(x,y){
@@ -502,7 +509,7 @@ function paw(x,y){
 }
 let down=new Set();
 const tg=$('tapL');
-tg.addEventListener('pointerdown',e=>{down.add(e.pointerId);if(running)buzz(paw(e.clientX,e.clientY))});
+tg.addEventListener('pointerdown',e=>{down.add(e.pointerId);if(!running)return;const h=paw(e.clientX,e.clientY);buzz(h);if(h)thump();else pop()});
 for(const ev of['pointerup','touchend'])tg.addEventListener(ev,()=>{if(running&&sound&&(!ac||ac.state!=='running'))audio()});
 tg.addEventListener('pointermove',e=>{if(down.has(e.pointerId)&&Math.random()<.35)paw(e.clientX,e.clientY)});
 for(const ev of['pointerup','pointercancel','pointerleave'])tg.addEventListener(ev,e=>down.delete(e.pointerId));
@@ -514,6 +521,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const B=toy==='birds';
+  cx.save();if(shakeT>0){shakeT-=dt;const m=S*.018*(shakeT/.22);cx.translate(rnd(-m,m),rnd(-m,m))}
   if(B)cx.drawImage(scene(),0,0,W,H);else ground();
   if(running&&B)birdsUpdate(dt);
   if(running&&!B){
@@ -530,7 +538,7 @@ function loop(now){
     if(toy!=='dot')for(const t of tufts)tuft(t,now)}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy=q.vy*.96+200*dt;q.l-=dt*1.1;
     if(q.l<=0){parts.splice(i,1);continue}cx.globalAlpha=q.l;cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,q.s,0,7);cx.fill()}
-  cx.globalAlpha=1;
+  cx.globalAlpha=1;cx.restore();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
