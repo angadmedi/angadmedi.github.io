@@ -530,14 +530,14 @@ function drawMunk(m){
 }
 
 /* ---------- Forest friends: painted woods, animated mice, squirrels and birds ---------- */
-const FMETA={"mouse": {"n": 12, "w": 248, "h": 134, "ax": 0.588, "ay": 0.994}, "squirrel": {"n": 12, "w": 253, "h": 146, "ax": 0.508, "ay": 0.99}, "bluebird": {"n": 12, "w": 198, "h": 149, "ax": 0.488, "ay": 0.527}, "blueyellow": {"n": 12, "w": 198, "h": 149, "ax": 0.488, "ay": 0.527}, "squirrel_idle": {"n": 15, "w": 407, "h": 254, "ax": 0.531, "ay": 0.987}, "yellowbird": {"n": 15, "w": 276, "h": 240, "ax": 0.526, "ay": 0.519}, "yellowblue": {"n": 15, "w": 261, "h": 233, "ax": 0.556, "ay": 0.512}, "bluebird2": {"n": 15, "w": 279, "h": 248, "ax": 0.527, "ay": 0.502}};
+const FMETA={"fmouse":{"n":12,"w":289,"h":154,"ax":0.565,"ay":0.987},"fsquirrel":{"n":12,"w":247,"h":173,"ax":0.463,"ay":0.993},"fbird":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483},"fbird2":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483}};
 const SPR={};let forestReady=false;
 {const names=Object.keys(FMETA).concat(['felt_wide','felt_tall']);let left=names.length;
   for(const n of names){const im=new Image();im.onload=im.onerror=()=>{if(--left===0)forestReady=true};
     im.src='forest/'+n+(n.startsWith('felt_')?'.jpg':'.webp');SPR[n]=im}}
-const FBIRDS=['bluebird','blueyellow','yellowbird','yellowblue','bluebird2'];
-const FSONG={bluebird:'bluebird',blueyellow:'robin',yellowbird:'goldfinch',yellowblue:'finch',bluebird2:'cardinal'};
-const FEATH={bluebird:['#4f8fe0','#f1d2b0'],blueyellow:['#3f7fe0','#f5c21b'],yellowbird:['#f2c94c','#e0b23a'],yellowblue:['#f2c94c','#5aa9e6'],bluebird2:['#3f7fe0','#f5c21b']};
+const FBIRDS=['fbird','fbird2'];
+const SONGS=['bluebird','robin','goldfinch','finch','cardinal','chickadee'];
+const FEATH={fbird:['#4a9be0','#f0c070'],fbird2:['#3c3fd0','#f0c070']};
 const runners=[],fbirds=[];let runT=1,fbirdT=1,fswoopT=4;
 function sprite(name,frame,x,y,h,flip,alpha){
   const m=FMETA[name],im=SPR[name];if(!m||!im||!im.complete||!im.naturalWidth)return;
@@ -587,23 +587,22 @@ function drawRunner(r){
   const h=runnerH(r),flip=r.dir<0,jit=r.stun>0?rnd(-3,3):0;
   const sg=cx.createRadialGradient(r.x,r.y,0,r.x,r.y,h*.7);sg.addColorStop(0,'rgba(0,0,0,.35)');sg.addColorStop(1,'rgba(0,0,0,0)');
   cx.fillStyle=sg;cx.beginPath();cx.ellipse(r.x,r.y,h*.7,h*.14,0,0,7);cx.fill();
-  if(r.st==='dash'||r.stun>0)sprite(r.kind,2+(Math.floor(r.fr)%10),r.x+jit,r.y,h,flip);
-  else if(r.kind==='squirrel')sprite('squirrel_idle',SQ_IDLE[Math.floor(r.fr)%SQ_IDLE.length],r.x,r.y,h*1.08,flip);
-  else sprite('mouse',0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.03,h,flip);
+  if(r.st==='dash'||r.stun>0)sprite('f'+r.kind,1+(Math.floor(r.fr)%11),r.x+jit,r.y,h,flip);
+  else sprite('f'+r.kind,0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip);
 }
 function fbirdH(b){return S*.17*b.z}
 function addFBird(swoop){
   const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:rnd(W*.2,W*.8),y:rnd(H*.1,H*.3),z:.15,dir:1,
-    st:swoop?'swoop':'in',t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9};
+    st:swoop?'swoop':'in',song:SONGS[Math.floor(Math.random()*SONGS.length)],t:0,fr:Math.random()*12,p:0,hops:2+Math.floor(rnd(0,3)),hy:0,ph:Math.random()*9};
   if(swoop)fly(b,rnd(W*.3,W*.7),rnd(H*.3,H*.45),rnd(1.5,1.9),rnd(1.3,1.7),'out');
   else fly(b,rnd(W*.12,W*.88),rnd(H*.12,H*.55),rnd(.75,1.15),rnd(1.3,1.9),'out');
   fbirds.push(b);
 }
 function fbirdStep(b,dt){
   b.fr+=dt*(b.st==='hover'?16:12);b.ph+=dt;
-  if(b.st==='in'||b.st==='move'){if(tween(b,dt)){b.st='hover';b.t=rnd(.7,2);b.hy=b.y;if(Math.random()<.55)sing(FSONG[b.sp],Math.min(1,b.z))}return}
+  if(b.st==='in'||b.st==='move'){if(tween(b,dt)){b.st='hover';b.t=rnd(.7,2);b.hy=b.y;if(Math.random()<.55)sing(b.song,Math.min(1,b.z))}return}
   if(b.st==='out'){tween(b,dt);return}
-  if(b.st==='swoop'){if(tween(b,dt)){b.st='hover';b.swoop=1;b.t=rnd(.6,1.2);b.hy=b.y;sing(FSONG[b.sp],1)}return}
+  if(b.st==='swoop'){if(tween(b,dt)){b.st='hover';b.swoop=1;b.t=rnd(.6,1.2);b.hy=b.y;sing(b.song,1)}return}
   if(b.st==='hover'){b.t-=dt;b.y=b.hy+Math.sin(b.ph*5)*S*.012;
     if(b.t<=0){
       if(b.swoop){b.st='out';const s=Math.random()<.5?-1:1;fly(b,W/2+s*W*rnd(.6,.9),rnd(-H*.1,H*.5),rnd(4,6),rnd(.7,1),'in')}
@@ -611,7 +610,7 @@ function fbirdStep(b,dt){
       else{b.st='out';fly(b,rnd(W*.15,W*.85),rnd(H*.05,H*.25),.12,rnd(1.3,1.8),'in')}
     }}
 }
-function drawFBird(b){sprite(b.sp,b.fr,b.x,b.y,fbirdH(b),b.dir<0,alphaOf(b))}
+function drawFBird(b){sprite(b.sp,1+Math.floor(b.fr)%10,b.x,b.y,fbirdH(b),b.dir<0,alphaOf(b))}
 function pawForest(x,y){
   let hit=false;
   for(const r of runners){if(r.stun>0||r.gone)continue;const h=runnerH(r);
