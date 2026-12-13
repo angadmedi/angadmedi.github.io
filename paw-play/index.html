@@ -26,6 +26,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style></head><body>
 <canvas id="c"></canvas>
+<label id="tapL" aria-hidden="true" style="position:fixed;inset:0;z-index:1;touch-action:none"><input type="checkbox" switch id="tapS" tabindex="-1" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"></label>
 
 <style>
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#1d3d6b 0%,var(--bg) 70%);z-index:5;overflow:auto;touch-action:pan-y}
@@ -465,10 +466,11 @@ function drawMunk(m){
 
 /* ---------- haptics: Android vibrates; iPhone (iOS 18+ Safari) clicks via a hidden switch toggle ---------- */
 let hapPending=0;
+/* iPhone: the whole play area is a <label> around a real switch, so each paw tap is a genuine
+   tap on that switch, and iOS clicks the haptic engine itself. Android: navigator.vibrate. */
 function buzz(strong){
-  if(!haptic)return;
-  if(navigator.vibrate){try{navigator.vibrate(strong?[22,40,22]:10)}catch(e){}return}
-  hapPending=strong?2:1;
+  if(!haptic||!navigator.vibrate)return;
+  try{navigator.vibrate(strong?[22,40,22]:10)}catch(e){}
 }
 function fireHaptic(){if(!hapPending)return;hapPending=0;try{$('hapL').click()}catch(e){}}
 
@@ -495,10 +497,11 @@ function paw(x,y){
   return hit;
 }
 let down=new Set();
-cv.addEventListener('pointerdown',e=>{e.preventDefault();down.add(e.pointerId);if(running)buzz(paw(e.clientX,e.clientY))});
-for(const ev of['pointerup','touchend'])cv.addEventListener(ev,()=>{fireHaptic();if(running&&sound&&(!ac||ac.state!=='running'))audio()});
-cv.addEventListener('pointermove',e=>{if(down.has(e.pointerId)&&Math.random()<.35)paw(e.clientX,e.clientY)});
-for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,e=>down.delete(e.pointerId));
+const tg=$('tapL');
+tg.addEventListener('pointerdown',e=>{down.add(e.pointerId);if(running)buzz(paw(e.clientX,e.clientY))});
+for(const ev of['pointerup','touchend'])tg.addEventListener(ev,()=>{if(running&&sound&&(!ac||ac.state!=='running'))audio()});
+tg.addEventListener('pointermove',e=>{if(down.has(e.pointerId)&&Math.random()<.35)paw(e.clientX,e.clientY)});
+for(const ev of['pointerup','pointercancel','pointerleave'])tg.addEventListener(ev,e=>down.delete(e.pointerId));
 for(const ev of['gesturestart','gesturechange','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.ov'))e.preventDefault()},{passive:false});
 
@@ -547,7 +550,7 @@ $('pace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('toys').addEventListener('click',e=>{const b=e.target.closest('.toy');if(!b)return;toy=b.dataset.t;
   for(const x of document.querySelectorAll('.toy'))x.setAttribute('aria-pressed',x===b)});
 $('snd').addEventListener('click',e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.textContent='Sounds: '+(sound?'on':'off')});
-$('hapB').addEventListener('click',e=>{haptic=!haptic;e.currentTarget.setAttribute('aria-pressed',haptic);e.currentTarget.textContent='Buzz on tap: '+(haptic?'on':'off');if(haptic){buzz(1);fireHaptic()}});
+$('hapB').addEventListener('click',e=>{haptic=!haptic;e.currentTarget.setAttribute('aria-pressed',haptic);e.currentTarget.textContent='Buzz on tap: '+(haptic?'on':'off');$('tapS').disabled=!haptic;buzz(1)});
 $('testS').addEventListener('click',()=>{audio();const was=sound;sound=true;squeak(2,.35);setTimeout(()=>song('finch'),450);sound=was});
 $('go').addEventListener('click',begin);
 $('resume').addEventListener('click',()=>{audio();running=true;show(null);awake()});
