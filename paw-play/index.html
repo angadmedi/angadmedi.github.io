@@ -4,10 +4,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Paw Play</title>
-<meta name="description" content="A free game for cats: birds, chipmunks and critters to chase on a phone.">
+<title>CAT-astrophe</title>
+<meta name="description" content="A free game for cats: mice, squirrels and birds to chase on a phone.">
 <meta name="theme-color" content="#0b1a2e">
-<meta name="apple-mobile-web-app-title" content="Paw Play">
+<meta name="apple-mobile-web-app-title" content="CAT-astrophe">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .tip b{color:var(--ink);font-weight:600}
 </style>
 <div class="ov" id="start"><div class="card">
-  <h1>Paw Play</h1>
+  <h1>CAT-astrophe</h1>
   <p>A woodland full of mice, squirrels and birds for your cat. Play hands her the screen to chase them; TV mode just lets her watch.</p>
   <div id="toys" hidden></div>
   <div class="row" id="pace"><button class="ghost" data-p=".6" aria-pressed="false">Slow</button><button class="ghost" data-p="1" aria-pressed="true">Medium</button><button class="ghost" data-p="1.5" aria-pressed="false">Fast</button></div>
@@ -626,7 +626,7 @@ function forestUpdate(dt){
 let hapPending=0;
 /* iPhone: the whole play area is a <label> around a real switch, so each paw tap is a genuine
    tap on that switch, and iOS clicks the haptic engine itself. Android: navigator.vibrate. */
-/* In the Paw Play iPhone app, the app plays real haptics: a tick per tap, a thump and purr per catch */
+/* In a native iPhone app, the app plays real haptics: a tick per tap, a thump and purr per catch */
 const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptic);
 function buzz(strong){
   if(!haptic)return;

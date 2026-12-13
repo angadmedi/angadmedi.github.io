@@ -1,5 +1,5 @@
-# Paw Play
+# CAT-astrophe
 
-A free game for cats. Birds, chipmunks and little critters to chase on a phone or tablet, with squeaks, birdsong and a buzz on every tap.
+A free game for cats. A painted forest full of mice, squirrels and birds to chase on a phone or tablet, or to watch on the TV in TV mode.
 
-To leave the game, hold the lock in the top corner for 3 seconds.
+To leave the game, hold the lock in the top corner for 3 seconds, or press Esc on a computer.
