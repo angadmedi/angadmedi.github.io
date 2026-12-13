@@ -535,23 +535,43 @@ function drawMunk(m){
 }
 
 /* ---------- Forest friends: painted woods, animated mice, squirrels and birds ---------- */
+/* depth layers cut from the painting: trunks and mushrooms, each with the line where it meets the ground (v) */
+const OCC={"treeL":{"u0":0.0484,"v0":0.1306,"u1":0.3109,"v1":0.8509,"base":0.86},"treeR":{"u0":0.7073,"v0":0.1,"u1":0.9568,"v1":0.8537,"base":0.86},"midL":{"u0":0.226,"v0":0.1769,"u1":0.3161,"v1":0.6546,"base":0.665},"midR":{"u0":0.7073,"v0":0.2889,"u1":0.7812,"v1":0.6472,"base":0.665},"mushL":{"u0":0.2,"v0":0.6685,"u1":0.2625,"v1":0.7843,"base":0.778},"mushR":{"u0":0.7422,"v0":0.6981,"u1":0.7974,"v1":0.8009,"base":0.797},"mushM":{"u0":0.676,"v0":0.587,"u1":0.7161,"v1":0.6546,"base":0.65}};
 const FMETA={"fmouse":{"n":12,"w":289,"h":154,"ax":0.565,"ay":0.987},"fsquirrel":{"n":12,"w":247,"h":173,"ax":0.463,"ay":0.993},"fbird":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483},"fbird2":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483}};
 const SPR={};let forestReady=false;
-{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall']);let left=names.length;
+{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall'],Object.keys(OCC).map(n=>'occ_'+n));let left=names.length;
   for(const n of names){const im=new Image();im.onload=im.onerror=()=>{if(--left===0)forestReady=true};
     im.src='forest/'+n+(n.startsWith('felt_')?'.jpg':'.webp');SPR[n]=im}}
 const FBIRDS=['fbird','fbird2'];
 const SONGS=['bluebird','robin','goldfinch','finch','cardinal','chickadee'];
 const FEATH={fbird:['#4a9be0','#f0c070'],fbird2:['#3c3fd0','#f0c070']};
 const runners=[],fbirds=[];let runT=1,fbirdT=1,fswoopT=4;
-function sprite(name,frame,x,y,h,flip,alpha){
+const tcv=document.createElement('canvas'),tcx=tcv.getContext('2d');
+function sprite(name,frame,x,y,h,flip,alpha,haze){
   const m=FMETA[name],im=SPR[name];if(!m||!im||!im.complete||!im.naturalWidth)return;
   const f=((Math.floor(frame)%m.n)+m.n)%m.n,dh=h,dw=h*m.w/m.h;
   cx.save();cx.globalAlpha=alpha==null?1:alpha;cx.translate(x,y);if(flip)cx.scale(-1,1);
-  cx.drawImage(im,f*m.w,0,m.w,m.h,-m.ax*dw,-m.ay*dh,dw,dh);cx.restore();
+  if(haze>.01){
+    /* tint toward the forest's warm, hazy light so the animal sits in the scene */
+    const w=Math.ceil(dw)+2,hh=Math.ceil(dh)+2;if(tcv.width!==w||tcv.height!==hh){tcv.width=w;tcv.height=hh}else tcx.clearRect(0,0,w,hh);
+    tcx.globalCompositeOperation='source-over';tcx.drawImage(im,f*m.w,0,m.w,m.h,0,0,dw,dh);
+    tcx.globalCompositeOperation='source-atop';tcx.fillStyle=`rgba(232,212,168,${Math.min(.45,haze)})`;tcx.fillRect(0,0,w,hh);
+    cx.drawImage(tcv,-m.ax*dw,-m.ay*dh);
+  }else cx.drawImage(im,f*m.w,0,m.w,m.h,-m.ax*dw,-m.ay*dh,dw,dh);
+  cx.restore();
 }
-function fground(){const l=H>W;return{top:H*(l?.66:.66),bot:H*.95}}
-function fz(y){const g=fground();return .7+.6*Math.max(0,Math.min(1,(y-g.top)/(g.bot-g.top)))}
+/* soft, blurred contact shadow: no hard edge */
+function softShadow(x,y,rx,ry,a){if(rx<1)return;cx.save();cx.translate(x,y);cx.scale(1,ry/rx);
+  const g=cx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(32,22,8,${a})`);g.addColorStop(.45,`rgba(32,22,8,${a*.55})`);g.addColorStop(1,'rgba(32,22,8,0)');
+  cx.fillStyle=g;cx.fillRect(-rx,-rx,rx*2,rx*2);cx.restore()}
+/* painting space <-> screen */
+function iu(u){return BGT&&BGT.tall?(u-.342)/.316:u}
+function toScr(u,v){return{x:BGT.ox+iu(u)*BGT.w,y:BGT.oy+v*BGT.h}}
+function SC(){return BGT?Math.min(BGT.h/1.06,S*1.6):S}   // scene scale: animals keep their size relative to the painting
+function drawOcc(n){const o=OCC[n],im=SPR['occ_'+n];if(!im||!im.naturalWidth||!BGT)return;const a=toScr(o.u0,o.v0),b=toScr(o.u1,o.v1);
+  if(b.x<0||a.x>W)return;cx.drawImage(im,a.x,a.y,b.x-a.x,b.y-a.y)}
+const FLOOR=[.64,.96];
+function zOfV(v){return .55+.6*Math.max(0,Math.min(1,(v-FLOOR[0])/(FLOOR[1]-FLOOR[0])))}
 /* the felt forest: crisp, with a very slow camera drift, a soft vignette and drifting motes of light */
 const motes=[];let vig=null,vigKey='',BGT=null;
 /* places in the painting a bird can land: branches, rocks, mushroom caps. [x, y, depth] as fractions of the wide image */
@@ -562,7 +582,7 @@ function perchXY(i){const q=PERCH[i];if(!BGT)return null;let u=q[0];if(BGT.tall)
   const x=BGT.ox+u*BGT.w,y=BGT.oy+q[1]*BGT.h;if(x<20||x>W-20||y<30||y>H-20)return null;return{x,y,z:q[2]}}
 function birdSpot(b){return b.st==='perch'||b.st==='in'||b.st==='move'||b.st==='swoop'?{x:b.x1,y:b.y1}:{x:b.x,y:b.y}}
 function roomAt(x,y,self){for(const o of fbirds){if(o===self||o.st==='out')continue;const q=birdSpot(o);if(Math.hypot(q.x-x,q.y-y)<S*.2)return false}return true}
-function freePerch(self){const c=[];for(let i=0;i<PERCH.length;i++){if(fbirds.some(b=>b!==self&&b.perch===i))continue;const q=perchXY(i);if(q&&roomAt(q.x,q.y-FEET*S*.17*q.z,self))c.push(i)}
+function freePerch(self){const c=[];for(let i=0;i<PERCH.length;i++){if(fbirds.some(b=>b!==self&&b.perch===i))continue;const q=perchXY(i);if(q&&roomAt(q.x,q.y-FEET*SC()*.17*q.z,self))c.push(i)}
   return c.length?c[Math.floor(Math.random()*c.length)]:-1}
 const FEET=.37;
 function forestBG(now){
@@ -572,6 +592,11 @@ function forestBG(now){
   const dx=Math.sin(t/29)*(w-W)*.35,dy=Math.cos(t/41)*(h-H)*.3;
   BGT={ox:(W-w)/2+dx,oy:(H-h)/2+dy,w,h,tall:H>W};
   cx.drawImage(im,BGT.ox,BGT.oy,w,h);
+  dOX=lastOX==null?0:BGT.ox-lastOX;lastOX=BGT.ox;
+}
+let lastOX=null,dOX=0;
+function forestFX(now){
+  if(!forestReady)return;const t=now/1000;
   const key=W+'x'+H;
   if(vigKey!==key){vigKey=key;vig=document.createElement('canvas');vig.width=W;vig.height=H;const v=vig.getContext('2d');
     const g=v.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.hypot(W,H)*.62);
@@ -586,8 +611,8 @@ function forestBG(now){
   cx.restore();
 }
 function addRunner(){
-  const g=fground(),fromL=Math.random()<.5,y=rnd(g.top,g.bot),kind=Math.random()<.5?'mouse':'squirrel';
-  const r={kind,x:fromL?-S*.25:W+S*.25,y,z:fz(y),dir:fromL?1:-1,st:'dash',tx:0,t:0,fr:Math.random()*9,
+  const fromL=Math.random()<.5,v=rnd(FLOOR[0],FLOOR[1]),kind=Math.random()<.5?'mouse':'squirrel',y=BGT?BGT.oy+v*BGT.h:H*v;
+  const r={kind,v,x:fromL?-SC()*.3:W+SC()*.3,y,z:zOfV(v),dir:fromL?1:-1,st:'dash',tx:0,t:0,fr:Math.random()*9,
     sp:S*rnd(1.3,2.1)*pace*(kind==='mouse'?1.1:1),stops:1+Math.floor(rnd(0,4)),stun:0,gone:false};
   r.tx=runSpot(r,W/2,.35);runners.push(r);
 }
@@ -598,8 +623,9 @@ function runSpot(self,x0,spread){let best=x0,bd=-1;
     for(const b of fbirds){if(b.st==='perch'&&b.perch>=GROUND&&Math.abs(b.y-self.y)<S*.2)d=Math.min(d,Math.abs(b.x-x)*1.4)}
     if(d>bd){bd=d;best=x}}
   return best}
-function runnerH(r){return S*(r.kind==='mouse'?.13:.15)*r.z}
+function runnerH(r){return SC()*(r.kind==='mouse'?.13:.15)*r.z}
 function runStep(r,dt){
+  if(BGT){r.y=BGT.oy+r.v*BGT.h;r.x+=dOX;if(r.tx>0&&r.tx<W)r.tx+=dOX}
   if(r.stun>0){r.stun-=dt;if(r.stun<=0){r.st='dash';r.stops=0;r.tx=r.x<W/2?-S*.4:W+S*.4;r.sp*=1.5}return}
   if(r.st==='sit'){r.t-=dt;r.fr+=dt*6;if(r.t<=0){r.st='dash';
     r.tx=--r.stops<=0?(Math.random()<.5?-S*.4:W+S*.4):runSpot(r,r.x,.55)}return}
@@ -610,23 +636,23 @@ function runStep(r,dt){
 const SQ_IDLE=[0,1,2,3,2,1];
 function drawRunner(r){
   const h=runnerH(r),flip=r.dir<0,jit=r.stun>0?rnd(-3,3):0;
-  const sg=cx.createRadialGradient(r.x,r.y,0,r.x,r.y,h*.7);sg.addColorStop(0,'rgba(0,0,0,.35)');sg.addColorStop(1,'rgba(0,0,0,0)');
-  cx.fillStyle=sg;cx.beginPath();cx.ellipse(r.x,r.y,h*.7,h*.14,0,0,7);cx.fill();
-  if(r.st==='dash'||r.stun>0)sprite('f'+r.kind,1+(Math.floor(r.fr)%11),r.x+jit,r.y,h,flip);
-  else sprite('f'+r.kind,0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip);
+  const hz=.03+(1-(r.z-.55)/.6)*.12;
+  softShadow(r.x,r.y,h*.62,h*.15,.26);softShadow(r.x,r.y-h*.01,h*.34,h*.06,.22);
+  if(r.st==='dash'||r.stun>0)sprite('f'+r.kind,1+(Math.floor(r.fr)%11),r.x+jit,r.y,h,flip,1,hz);
+  else sprite('f'+r.kind,0,r.x,r.y-Math.abs(Math.sin(r.fr*1.5))*h*.025,h*(1+Math.sin(r.fr*2.4)*.012),flip,1,hz);
 }
-function fbirdH(b){return S*.17*b.z}
+function fbirdH(b){return SC()*.17*b.z}
 /* birds always arrive from beyond an edge of the screen and leave past one: nothing pops in or fades out */
-function offX(side,z){return side<0?-S*.17*z*1.3:W+S*.17*z*1.3}
+function offX(side,z){return side<0?-SC()*.17*z*1.3:W+SC()*.17*z*1.3}
 function exitTo(b,z,dur,away){
   b.perch=-1;
   const side=away||(b.x<W/2?-1:1),up=Math.random()<.3;
-  const ez=z||b.z,m=S*.17*ez*1.3;
+  const ez=z||b.z,m=SC()*.17*ez*1.3;
   if(up)fly(b,Math.max(-m,Math.min(W+m,b.x+side*W*rnd(.2,.5))),-m,ez,dur,'in');
   else fly(b,offX(side,ez),rnd(-H*.05,H*.45),ez,dur,'in');
   b.st='out';
 }
-function toPerch(b,i,dur){const q=perchXY(i);b.perch=i;fly(b,q.x,q.y-FEET*S*.17*q.z,q.z,dur,'out')}
+function toPerch(b,i,dur){const q=perchXY(i);b.perch=i;fly(b,q.x,q.y-FEET*SC()*.17*q.z,q.z,dur,'out')}
 function addFBird(swoop){
   const side=Math.random()<.5?-1:1,z0=swoop?rnd(.85,1):rnd(.75,1.1);
   const b={sp:FBIRDS[Math.floor(Math.random()*FBIRDS.length)],x:offX(side,z0),y:rnd(H*.05,H*.45),z:z0,dir:-side,perch:-1,
@@ -649,7 +675,7 @@ function fbirdStep(b,dt){
   if(b.st==='swoop'){if(tween(b,dt)){b.st='hover';b.swoop=1;b.t=rnd(.6,1.2);b.hy=b.y}return}
   if(b.st==='perch'){
     const q=perchXY(b.perch);if(!q){exitTo(b,b.z,rnd(1.2,1.6));return}
-    b.x=q.x;b.y=q.y-FEET*S*.17*b.z;
+    b.x=q.x;b.y=q.y-FEET*SC()*.17*b.z;
     b.songT-=dt;if(b.songT<=0){sing(b.song,Math.min(1,b.z));b.songT=rnd(2.5,6)}   // birds sing only while perched
     b.turnT-=dt;if(b.turnT<=0){b.turnT=rnd(1.2,3.5);if(Math.random()<.5)b.dir*=-1;else b.flapT=.35}
     if(b.flapT>0)b.flapT-=dt;
@@ -664,12 +690,14 @@ function fbirdStep(b,dt){
       else exitTo(b,b.z,rnd(1.2,1.8));
     }}
 }
+/* how far back something is, in the painting's ground lines: lower draws first */
+function birdDepth(b){if(b.st==='perch'&&b.perch>=0)return b.perch<GROUND?.9:PERCH[b.perch][1]+.002;return b.z>=.62?1.5:.6}
 function drawFBird(b){
   let f=1+Math.floor(b.fr)%10;
   if(b.st==='perch')f=b.flapT>0?1+Math.floor((.35-b.flapT)*20)%4:(Math.floor(b.ph*.7)%5===0?11:0);
-  if(b.st==='perch'){const h=fbirdH(b),sg=cx.createRadialGradient(b.x,b.y+FEET*h,0,b.x,b.y+FEET*h,h*.35);sg.addColorStop(0,'rgba(0,0,0,.25)');sg.addColorStop(1,'rgba(0,0,0,0)');
-    cx.fillStyle=sg;cx.beginPath();cx.ellipse(b.x,b.y+FEET*h,h*.35,h*.07,0,0,7);cx.fill()}
-  sprite(b.sp,f,b.x,b.y,fbirdH(b),b.dir<0,1);
+  const h=fbirdH(b);
+  if(b.st==='perch'&&b.perch>=GROUND)softShadow(b.x,b.y+FEET*h,h*.38,h*.08,.24);
+  sprite(b.sp,f,b.x,b.y,h,b.dir<0,1,b.z<.72?(.72-b.z)*.7+.04:.04);
 }
 function pawForest(x,y){
   let hit=false;
@@ -761,8 +789,13 @@ function loop(now){
   }
   for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.r+=S*.6*dt;r.l-=dt*1.6;if(r.l<=0){ripples.splice(i,1);continue}
     cx.strokeStyle=`rgba(${r.c},${r.l})`;cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.stroke()}
-  if(F){for(const r of runners)r.kind2=1;for(const b of fbirds)b.kind2=0;
-    [...fbirds,...runners].sort((a,b)=>a.z-b.z||a.y-b.y).forEach(o=>o.kind2?drawRunner(o):drawFBird(o))}
+  if(F){if(BGT&&forestReady){const items=[];
+      for(const n in OCC)items.push({d:OCC[n].base,o:n});
+      for(const r of runners)items.push({d:r.v,r});
+      for(const b of fbirds)items.push({d:birdDepth(b),b});
+      items.sort((a,b)=>a.d-b.d);
+      for(const it of items){if(it.o)drawOcc(it.o);else if(it.r)drawRunner(it.r);else drawFBird(it.b)}}
+    forestFX(now)}
   else if(B){for(const m of munks)m.kind=1;for(const b of birds)b.kind=0;
     [...birds,...munks].sort((a,b)=>a.z-b.z||a.y-b.y).forEach(o=>o.kind?drawMunk(o):drawBird(o))}
   else{for(const p of prey){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);DRAW[toy](p);cx.restore()}
