@@ -628,28 +628,68 @@ function forestFX(now){
     cx.fillStyle=g;cx.beginPath();cx.arc(m.x,m.y,rr*3,0,7);cx.fill()}
   cx.restore();
 }
-function addRunner(){
-  const fromL=Math.random()<.5,v=rnd(FLOOR[0],FLOOR[1]),kind=Math.random()<.5?'mouse':'squirrel',y=BGT?BGT.oy+v*BGT.h:H*v;
-  const r={kind,v,x:fromL?-SC()*.3:W+SC()*.3,y,z:zOfV(v),dir:fromL?1:-1,st:'dash',tx:0,t:0,fr:Math.random()*9,
-    sp:S*rnd(1.3,2.1)*pace*(kind==='mouse'?1.1:1),stops:1+Math.floor(rnd(0,4)),stun:0,gone:false};
-  r.tx=runSpot(r,W/2,.35);runners.push(r);
-}
-/* pick a stopping spot on the ground away from other animals */
-function runSpot(self,x0,spread){let best=x0,bd=-1;
-  for(let k=0;k<8;k++){const x=Math.max(W*.08,Math.min(W*.92,x0+rnd(-spread,spread)*W));let d=1e9;
-    for(const o of runners){if(o===self||o.gone)continue;const ox=o.st==='dash'?o.tx:o.x;if(Math.abs(o.y-self.y)<S*.15)d=Math.min(d,Math.abs(ox-x))}
-    for(const b of fbirds){if(b.st==='perch'&&b.perch>=GROUND&&Math.abs(b.y-self.y)<S*.2)d=Math.min(d,Math.abs(b.x-x)*1.4)}
-    if(d>bd){bd=d;best=x}}
+/* ---------- walking map: where mice and squirrels can go on the painted floor ---------- */
+// the open floor (grass and the dirt path), in painting coordinates; it runs past both edges so animals can enter and leave off-screen
+const FLOORPOLY=[[-.32,.99],[1.32,.99],[1.32,.70],[.97,.68],[.80,.64],[.68,.60],[.56,.565],[.45,.57],[.34,.60],[.20,.64],[.05,.68],[-.32,.70]];
+// footprints you can't walk through: big trees with their roots, middle trunks, mushrooms, larger rocks. [u, v, half-width, half-depth]
+const OBST=[[.11,.80,.12,.075],[.87,.79,.13,.075],[.27,.645,.042,.024],[.745,.645,.038,.022],[.235,.772,.032,.015],[.77,.787,.037,.015],[.695,.647,.024,.012],[.38,.72,.024,.013],[.67,.877,.032,.013]];
+const NV={u0:-.32,u1:1.32,v0:.55,v1:.99,c:120,r:36,g:null},AR=1.78;
+function inPoly(u,v){let k=false;for(let i=0,j=FLOORPOLY.length-1;i<FLOORPOLY.length;j=i++){const[xi,yi]=FLOORPOLY[i],[xj,yj]=FLOORPOLY[j];if((yi>v)!==(yj>v)&&u<(xj-xi)*(v-yi)/(yj-yi)+xi)k=!k}return k}
+function walkable(u,v){if(!inPoly(u,v))return false;for(const o of OBST){const dx=(u-o[0])/o[2],dy=(v-o[1])/o[3];if(dx*dx+dy*dy<1)return false}return true}
+function navGrid(){if(NV.g)return NV.g;const g=new Uint8Array(NV.c*NV.r);
+  for(let j=0;j<NV.r;j++)for(let i=0;i<NV.c;i++){const p=cellUV(i,j);g[j*NV.c+i]=walkable(p.u,p.v)?1:0}return NV.g=g}
+function cellUV(i,j){return{u:NV.u0+(i+.5)/NV.c*(NV.u1-NV.u0),v:NV.v0+(j+.5)/NV.r*(NV.v1-NV.v0)}}
+function uvCell(u,v){return{i:Math.max(0,Math.min(NV.c-1,Math.floor((u-NV.u0)/(NV.u1-NV.u0)*NV.c))),j:Math.max(0,Math.min(NV.r-1,Math.floor((v-NV.v0)/(NV.v1-NV.v0)*NV.r)))}}
+function lineWalk(a,b){const n=Math.ceil(Math.hypot((b.u-a.u)*AR,b.v-a.v)/.005)+1;for(let k=0;k<=n;k++){const t=k/n;if(!walkable(a.u+(b.u-a.u)*t,a.v+(b.v-a.v)*t))return false}return true}
+/* shortest route around obstacles (A*), then pulled taut so it doesn't zig-zag */
+function findPath(a,b){
+  const g=navGrid(),C=NV.c,R=NV.r,s=uvCell(a.u,a.v),e=uvCell(b.u,b.v),si=s.j*C+s.i,ei=e.j*C+e.i;if(!g[ei])return null;
+  const N=C*R,gs=new Float32Array(N).fill(1e9),came=new Int32Array(N).fill(-1),closed=new Uint8Array(N),open=[];
+  const du=(NV.u1-NV.u0)/C*AR,dv=(NV.v1-NV.v0)/R,hf=(i,j)=>Math.hypot((i-e.i)*du,(j-e.j)*dv);
+  gs[si]=0;open.push([hf(s.i,s.j),si]);let found=si===ei;
+  while(open.length&&!found){let bi=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[bi][0])bi=k;const cur=open.splice(bi,1)[0][1];if(closed[cur])continue;closed[cur]=1;
+    if(cur===ei){found=true;break}const ci=cur%C,cj=(cur-ci)/C;
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=C||nj>=R)continue;
+      const n=nj*C+ni;if(!g[n]||closed[n])continue;if(di&&dj&&(!g[cj*C+ni]||!g[nj*C+ci]))continue;
+      const c=gs[cur]+Math.hypot(di*du,dj*dv);if(c<gs[n]){gs[n]=c;came[n]=cur;open.push([c+hf(ni,nj),n])}}}
+  if(!found)return null;
+  const pts=[];for(let k=ei;k!==si&&k>=0;k=came[k])pts.push(cellUV(k%C,Math.floor(k/C)));pts.reverse();pts.push({u:b.u,v:b.v});
+  const out=[];let from=a,k=0;while(k<pts.length){let far=k;for(let m=pts.length-1;m>k;m--)if(lineWalk(from,pts[m])){far=m;break}out.push(pts[far]);from=pts[far];k=far+1}
+  return out}
+function uOfX(x){const t=(x-BGT.ox)/BGT.w;return BGT.tall?.342+.316*t:t}
+function scrPerU(){return BGT.w/(BGT.tall?.316:1)}
+function placeR(r){const p=toScr(r.u,r.v);r.x=p.x;r.y=p.y;r.z=zOfV(r.v)}
+/* a stopping place in open ground, on screen, away from other animals */
+function floorSpot(self){const a=uOfX(0),b=uOfX(W);let best=null,bd=-1;
+  for(let k=0;k<30;k++){const u=rnd(a+(b-a)*.08,b-(b-a)*.08),v=rnd(.6,.95);if(!walkable(u,v))continue;const p=toScr(u,v);if(p.y>H-12||p.y<H*.35)continue;
+    let d=1e9;for(const o of runners){if(o===self||o.gone)continue;const q=o.goal||o;d=Math.min(d,Math.hypot((q.u-u)*AR,q.v-v))}
+    for(const bb of fbirds)if(bb.st==='perch'&&bb.perch>=GROUND){const P=PERCH[bb.perch];d=Math.min(d,Math.hypot((P[0]-u)*AR,P[1]-v)*1.3)}
+    if(d>bd){bd=d;best={u,v}}}
   return best}
+/* a point just past the left or right edge of the screen, on walkable ground, far enough that the animal is fully hidden */
+function edgeSpot(side){const m=SC()*.42/scrPerU(),u=side<0?uOfX(0)-m:uOfX(W)+m,c=[];
+  for(let v=.6;v<.97;v+=.01)if(walkable(u,v))c.push(v);return c.length?{u,v:c[Math.floor(Math.random()*c.length)]}:null}
+function routeTo(r,g){const p=findPath(r,g);if(!p)return false;r.goal=g;r.path=p;r.st='dash';return true}
+function leave(r,awayX){const side=awayX!=null?(r.x<awayX?-1:1):(Math.random()<.5?-1:1);
+  for(const sd of[side,-side])for(let k=0;k<3;k++){const e=edgeSpot(sd);if(e&&routeTo(r,e)){r.leaving=true;return}}
+  r.leaving=true;r.path=[{u:r.x<W/2?uOfX(0)-.3:uOfX(W)+.3,v:r.v}];r.st='dash'}
+function addRunner(){if(!BGT)return;
+  const side=Math.random()<.5?-1:1,st=edgeSpot(side);if(!st)return;const kind=Math.random()<.5?'mouse':'squirrel';
+  const r={kind,u:st.u,v:st.v,x:0,y:0,z:1,dir:-side,st:'dash',path:null,goal:null,t:0,fr:Math.random()*9,
+    sp:rnd(1.3,2.1)*pace*(kind==='mouse'?1.1:1),stops:1+Math.floor(rnd(0,4)),stun:0,gone:false,leaving:false};
+  const g=floorSpot(r);if(!g||!routeTo(r,g))return;placeR(r);runners.push(r);
+}
 function runnerH(r){return SC()*(r.kind==='mouse'?.13:.15)*r.z}
 function runStep(r,dt){
-  if(BGT){r.y=BGT.oy+r.v*BGT.h;r.x+=dOX;if(r.tx>0&&r.tx<W)r.tx+=dOX}
-  if(r.stun>0){r.stun-=dt;if(r.stun<=0){r.st='dash';r.stops=0;r.tx=r.x<W/2?-S*.4:W+S*.4;r.sp*=1.5}return}
-  if(r.st==='sit'){r.t-=dt;r.fr+=dt*6;if(r.t<=0){r.st='dash';
-    r.tx=--r.stops<=0?(Math.random()<.5?-S*.4:W+S*.4):runSpot(r,r.x,.55)}return}
-  const d=r.tx-r.x,s=r.sp*dt;r.dir=d>0?1:-1;r.fr+=dt*r.sp/(S*.09);
-  if(Math.abs(d)<=s){r.x=r.tx;if(r.tx<0||r.tx>W){r.gone=true;return}r.st='sit';r.t=rnd(.35,1.6);r.fr=0;tick(.04)}
-  else r.x+=r.dir*s;
+  if(!BGT)return;placeR(r);
+  if(r.stun>0){r.stun-=dt;if(r.stun<=0){r.sp*=1.5;leave(r)}return}
+  if(r.st==='sit'){r.t-=dt;r.fr+=dt*6;if(r.t<=0){if(--r.stops<=0)leave(r);else{const g=floorSpot(r);if(!(g&&routeTo(r,g)))leave(r)}}return}
+  if(!r.path||!r.path.length){if(r.leaving){r.gone=true;return}r.st='sit';r.t=rnd(.4,1.8);r.fr=0;tick(.04);return}
+  const n=r.path[0],a=toScr(r.u,r.v),b=toScr(n.u,n.v),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  const step=r.sp*SC()*r.z*dt;          // further back = smaller steps on screen
+  if(Math.abs(dx)>.5)r.dir=dx>0?1:-1;r.fr+=dt*r.sp/.09;
+  if(d<=step){r.u=n.u;r.v=n.v;r.path.shift()}else{const t=step/d;r.u+=(n.u-r.u)*t;r.v+=(n.v-r.v)*t}
+  placeR(r);
 }
 const SQ_IDLE=[0,1,2,3,2,1];
 function drawRunner(r){
@@ -754,7 +794,7 @@ function pawForest(x,y){
     if(Math.hypot(r.x-x,r.y-h*.45-y)<Math.max(h*.75,S*.08)){hit=true;catches++;r.stun=rnd(.3,.5);
       if(r.kind==='mouse')squeak(2,.3);else chatter();
       for(let i=0;i<10;i++){const a=rnd(Math.PI,7),v=rnd(.1,.35)*S;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.9,c:i%2?'#c9a77a':'#8a7a62',s:rnd(2,4)})}}
-    else if(Math.abs(r.x-x)<S*.45&&Math.abs(r.y-y)<S*.3&&r.st==='sit'){r.st='dash';r.stops=0;r.tx=x>r.x?-S*.4:W+S*.4;r.sp*=1.3;rustle(.25)}}
+    else if(Math.abs(r.x-x)<S*.45&&Math.abs(r.y-y)<S*.3&&r.st==='sit'){r.stops=0;r.sp*=1.3;leave(r,x);rustle(.25)}}
   for(const b of fbirds){if(b.st==='out')continue;const h=fbirdH(b);
     if(Math.hypot(b.x-x,b.y-y)<Math.max(h*.55,S*.08)){hit=true;catches++;
       const c=FEATH[b.sp];for(let i=0;i<14;i++){const a=rnd(0,7),v=rnd(.1,.4)*S;parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-S*.1,l:1.3,c:c[i%2],s:rnd(3,6)})}
@@ -844,6 +884,11 @@ function loop(now){
       for(const b of fbirds)items.push({d:birdDepth(b),b});
       items.sort((a,b)=>a.d-b.d);
       for(const it of items){if(it.o)drawOcc(it.o);else if(it.r)drawRunner(it.r);else drawFBird(it.b)}}
+    if(location.hash==='#nav'&&BGT){const g=navGrid();cx.save();cx.globalAlpha=.32;
+      for(let j=0;j<NV.r;j++)for(let i=0;i<NV.c;i++){const p=cellUV(i,j),q=toScr(p.u-.5*(NV.u1-NV.u0)/NV.c,p.v-.5*(NV.v1-NV.v0)/NV.r),w=(NV.u1-NV.u0)/NV.c*scrPerU(),hh=(NV.v1-NV.v0)/NV.r*BGT.h;
+        cx.fillStyle=g[j*NV.c+i]?'#3cff6a':'#ff3c3c';cx.fillRect(q.x,q.y,w-1,hh-1)}
+      cx.globalAlpha=1;cx.lineWidth=3;cx.strokeStyle='#fff';for(const r of runners){if(!r.path)continue;cx.beginPath();cx.moveTo(r.x,r.y);for(const n of r.path){const q=toScr(n.u,n.v);cx.lineTo(q.x,q.y)}cx.stroke()}
+      cx.restore()}
     forestFX(now)}
   else if(B){for(const m of munks)m.kind=1;for(const b of birds)b.kind=0;
     [...birds,...munks].sort((a,b)=>a.z-b.z||a.y-b.y).forEach(o=>o.kind?drawMunk(o):drawBird(o))}
