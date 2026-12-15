@@ -10,6 +10,21 @@
 @font-face{font-family:Quattrocento;font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/quattrocento-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:Gafata;font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/gafata-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Gafata;font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/gafata-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* solo: happiness meter replaces score, no clock */
+.wclock{display:none!important}
+.wright .mute{flex:none}
+.wright .mute.music{background:#fffdf8 url("assets/felt-cream-tile.jpg") 37px 61px/300px 300px;background-blend-mode:multiply;box-shadow:var(--shadow);border:0}
+#app.night .wright .mute.music{background:#fff url("assets/felt-purple-tile.jpg") 0 0/300px 300px;background-blend-mode:normal}
+#scoreBtn .yarn,.hap-needs .yarn{background:#e6d8bd url("assets/felt-cream-tile.jpg") center/160px 160px!important;background-blend-mode:multiply!important}
+.yarn i{border-right:0!important}
+#app .yarn.mid i,.hap-needs .yarn.mid i{background:#fff url("assets/felt-yellow-tile.jpg") center/160px 160px!important}
+#app .yarn.low i,.hap-needs .yarn.low i{background:#fff url("assets/felt-brown-tile.jpg") center/160px 160px!important;opacity:.85}
+.hap-big{font:600 54px Gafata,sans-serif;color:var(--ink);line-height:1;margin:4px 0 2px}
+.hap-needs{list-style:none;padding:0;margin:14px 0 6px;display:grid;gap:9px}
+.hap-needs li{display:grid;grid-template-columns:74px 1fr 42px;align-items:center;gap:10px;font:600 15px Gafata,sans-serif}
+.hap-needs .yarn{width:100%!important}
+.hap-needs em{font-style:normal;text-align:right;opacity:.75}
 </style>
 <style>
 /* Frida Frida stylesheet: base layout first, design system (felt, shadows, type) last */
@@ -935,7 +950,7 @@ body.inroom #topbar .rbar{display:flex}
 
   <div class="wtop" id="topbar"><div id="topbg" aria-hidden="true"><i></i></div>
     <button class="logobtn" id="logobtn" aria-label="Frida Frida, back to the village"><img class="logotype" src="assets/logo.webp" alt="Frida Frida"></button>
-    <div class="wcol"><span class="wright"><button class="pill score" id="scoreBtn" aria-label="Scoreboard"><img id="scA" alt=""><span class="scmid"><span class="yarn"><i id="scBar"></i></span><span class="sclab">Score</span></span><img id="scB" alt=""><span id="scoreTxt" class="sr">Scoreboard</span></button></span><div class="wrow2"><button class="mute music" data-music aria-label="Music"><span>♪</span></button><button class="mute" data-mute aria-label="Sound"></button><div class="wclock" id="wclock" aria-live="off"><span class="fc"><img src="assets/deco/clock.png" alt=""><img class="hh" src="assets/deco/hand-h.png" alt=""><img class="hm" src="assets/deco/hand-m.png" alt=""></span><b id="wtime"></b></div></div></div>
+    <div class="wcol"><span class="wright"><button class="mute music" data-music aria-label="Music"><span>♪</span></button><button class="mute" data-mute aria-label="Sound"></button><button class="pill score" id="scoreBtn" aria-label="How happy your kitten is"><img id="scA" alt=""><span class="scmid"><span class="yarn"><i id="scBar"></i></span><span class="sclab">Happy</span></span><img id="scB" alt=""><span id="scoreTxt" class="sr">Happiness</span></button></span><div class="wclock" id="wclock" hidden aria-hidden="true"><span class="fc"><img alt=""><img class="hh" alt=""><img class="hm" alt=""></span><b id="wtime"></b></div></div>
     </div>
 <section id="room" class="screen" hidden>
   <div class="roombox" id="roombox">
@@ -1558,8 +1573,8 @@ function tipsFor(now) {
   if (asleep(p, now)) return;
   if (!$('gift').hidden && tip('gift', 'A neighbor left a gift by the door. Tap it!')) return;
   if (urgent(p, now).v < 35 && tip('need', `The bubble shows what ${nm(o)} needs. Tap the glowing circle below.`)) return;
-  if (!$('wmark').hidden && tip('wish', `That badge is today's wish. Grant it for 3 bonus points.`)) return;
-  if (isNight() && new Date(now).getHours() < 23 && tip('bed', `It's getting late. Tap Sleep before 11pm for bonus points.`)) return;
+  if (!$('wmark').hidden && tip('wish', `That badge is today's wish. Grant it for extra lantern glow.`)) return;
+  if (isNight() && new Date(now).getHours() < 23 && tip('bed', `It's getting late. Tap Sleep before 11pm for extra lantern glow.`)) return;
   if (tip('baby', `Drag your finger across ${nm(o)} to pet them.`)) return;
 }
 setTimeout(() => $('tip').addEventListener('click', closeTip), 0);
@@ -1638,7 +1653,7 @@ function wishStep(o, p, ev, cid, patch) {
   if (!done) return 0;
   setTimeout(() => {
     celebrate('Wish granted!');
-    toast(`Wish granted! ${nm(o)} got ${w.label}. +3 points`, img(o, 'idle'), 4800);
+    toast(`Wish granted! ${nm(o)} got ${w.label}. +3 glow`, img(o, 'idle'), 4800);
     sfx('hatch');
     confetti();
   }, 900);
@@ -1696,7 +1711,7 @@ function movingDay(o) {
   celebrate('Moving day!', 2200); sfx('hatch');
   setTimeout(() => {
     openSheet(`<div class="grow"><img id="moveimg" class="moveimg" src="assets/${OWN[o].k}-move1.png" alt=""><h2>${esc(grad.name)} is moving out!</h2>
-      <p>After ${LIFE_DAYS} wonderful days, ${esc(grad.name)} is ready for a cottage of their own in the village. They'll always be your neighbor, and they're taking their ${grad.score} points with them into your score.</p>
+      <p>After ${LIFE_DAYS} wonderful days, ${esc(grad.name)} is ready for a cottage of their own in the village. They'll always be your neighbor.</p>
       <p>Look on the doorstep: a new star fell last night.</p></div>
       <button class="wide" id="bye">Wave goodbye</button>`, false);
     { const seq = [[1400, 1], [900, 2], [500, 1], [900, 2], [1300, 3], [1600, 4]], tot = seq.reduce((a, b) => a + b[0], 0), t0 = Date.now();
@@ -1775,7 +1790,7 @@ function openLantern() {
   const L = lanternNow(), g = L.glow || 0, full = g >= LANTERN_GOAL, other = who ? OWN[who].other : 'rachel';
   const share = o => (L.contrib || {})[o] || 0;
   openSheet(`<div class="evhead"><img src="assets/fx/lantern.png" alt="" class="${full ? 'ready' : ''}"><div><h2>The Wishing Lantern</h2><p>A lantern you fill with kindness.</p></div></div>
-    <p class="lead">Every point you earn adds a little glow. When it's full, light it to send a wish over the village.</p>
+    <p class="lead">Every kind thing you do adds a little glow. When it's full, light it to send a wish over the village.</p>
     <div class="lbar"><i style="width:${Math.round(g / LANTERN_GOAL * 100)}%"></i></div>
     <p class="lnum">${g} of ${LANTERN_GOAL} glow${L.lit ? ` · ${L.lit} lit this season` : ''}</p>
 
@@ -1935,7 +1950,7 @@ function gain(o, k, amt, label) {
 }
 function points(o, n, why) {
   const r = ROOM[o];
-  setTimeout(() => float(`+${n} ${why}`, r.idle[0], 40), 500);
+  setTimeout(() => float(`+${n} glow`, r.idle[0], 40), 500);
 }
 
 function care(spot, opts) {
@@ -2278,7 +2293,7 @@ function openHow() {
     <ul class="how">
       <li><span>${ICON.warm}</span>Keep your egg warm. It hatches in about ${HATCH / H} hours.</li>
       <li><span>${ICON.food}</span>When your kitten needs something, a bubble pops up. Tap the matching circle.</li>
-      <li><span>${HEART}</span>Every kind thing earns a point. Sad hours cost one.</li>
+      <li><span>${HEART}</span>Keep every need full and your kitten stays happy. The top bar shows how happy they are.</li>
       <li><span>${ICON.sleep}</span>Nights are gentle. Your kitten grows up over six months, then moves into the village.</li>
     </ul>
     <button class="wide" id="go">Go to my cottage</button>`, false);
@@ -2328,12 +2343,13 @@ function openVisit() {
 
 function openScore() {
   const now = Date.now(), p = pets.angad;
-  if (!p) { openSheet(`<h2>Your score</h2><p class="lead">No egg yet. Head into your cottage to start.</p><button class="wide" id="close">Done</button>`); $('close').addEventListener('click', closeSheet); return; }
-  const sc = scoreOf(p, now), sadH = Math.floor(sadLive(p, now) / H), care = (p.legacy || 0) + (p.points || 0);
-  openSheet(`<h2>Your score</h2>
-    <div class="duel"><div class="dp"><img src="${p.stage === 'baby' ? img('angad', 'idle') : eggImg('angad', 1)}" alt=""><span class="fw" aria-label="${sc} points">${feltWord(String(Math.max(0, sc)))}</span><small>${esc(nm('angad'))}</small></div></div>
-    <div class="rule"><h3>How the score works</h3><p>You earn a point for each kind thing you do before a need runs low, plus extras for bedtime before 11pm, playdates with Pip, wishes and hatching. You lose a point for every daytime hour your kitten spends sad. Nights don't count.</p>
-    <ul class="sbreak"><li style="--c:var(--coral)"><b>${esc(OWN.angad.name)}</b><span>+${care} for caring</span>${sadH ? `<span>−${sadH} for ${sadH} hour${sadH === 1 ? '' : 's'} sad</span>` : '<span>no sad hours</span>'}</li></ul></div>
+  if (!p) { openSheet(`<h2>How happy?</h2><p class="lead">No egg yet. Head into your cottage to start.</p><button class="wide" id="close">Done</button>`); $('close').addEventListener('click', closeSheet); return; }
+  const egg = p.stage === 'egg', m = moodVal(p, now);
+  const word = m >= 80 ? 'Over the moon' : m >= 60 ? 'Happy' : m >= 35 ? 'Okay' : 'Needs you';
+  const rows = needsOf(p).map(k => { const v = Math.round(val(p, k, now)); return `<li><span>${LABEL[k]}</span><span class="yarn${v < 35 ? ' low' : v < 60 ? ' mid' : ''}"><i style="width:${Math.max(4, v)}%"></i></span><em>${v}%</em></li>`; }).join('');
+  openSheet(`<div class="evhead"><img src="${egg ? eggImg('angad', 1) : img('angad', m < 35 ? 'sad' : 'idle')}" alt=""><div><h2>${esc(nm('angad'))} is ${egg ? 'cozy' : word.toLowerCase()}</h2><div class="hap-big">${m}%</div></div></div>
+    <ul class="hap-needs">${rows}</ul>
+    <div class="rule"><h3>How it works</h3><p>${egg ? 'Your egg is as cozy as its warmth and company. Keep the lamp on and talk to it.' : `Happiness is the average of ${esc(nm('angad'))}'s needs. Tend to a need when its circle runs low and the number climbs back up. Nights are gentle, so needs barely drop while ${esc(nm('angad'))} sleeps.`}</p></div>
     <button class="wide" id="close">Done</button>`);
   $('close').addEventListener('click', closeSheet);
 }
@@ -2351,7 +2367,7 @@ function openAlbum() {
     if (p.playdates) cards.push({ src: pets[OWN[o].other] && pets[OWN[o].other].stage === 'baby' ? img(OWN[o].other, 'idle') : eggImg(OWN[o].other, 1), t: `${p.playdates} playdate${p.playdates === 1 ? '' : 's'}`, s: `with ${nm(OWN[o].other)}` });
     if (p.wishes) cards.push({ src: 'assets/fx/star-y.png', t: `${p.wishes} wish${p.wishes === 1 ? '' : 'es'} granted`, s: 'Dreams come true' });
   }
-  const grads = (p.alumni || []).map(g => ({ src: `assets/${g.k}-move4.png`, t: `${g.name} lives in the village`, s: `${Math.round((g.movedAt - g.hatchedAt) / D)} days · ${g.score} points${g.best && g.best.length ? ` · best friends with ${g.best.join(', ')}` : ''}` }));
+  const grads = (p.alumni || []).map(g => ({ src: `assets/${g.k}-move4.png`, t: `${g.name} lives in the village`, s: `${Math.round((g.movedAt - g.hatchedAt) / D)} days ${g.best && g.best.length ? ` · best friends with ${g.best.join(', ')}` : ''}` }));
   const card = c => `<figure class="polaroid"><img src="${c.src}" alt=""><figcaption><b>${esc(c.t)}</b><small>${esc(c.s)}</small></figcaption></figure>`;
   openSheet(`<h2>${esc(nm(o))}'s album</h2>
     <div class="album">${cards.map(card).join('')}</div>
@@ -2387,7 +2403,7 @@ function takeGift() {
   const o = roomOf, p = pets[o]; if (!gift || o !== who || !p) return;
   const g = gift, c = CRITS.find(c => c.id === g); gift = null; ls.set('ff-gift-' + who, dayKey(Date.now()));
   sfx('good'); burst('star', ROOM[o].at.door[0], ROOM[o].at.door[1] - 12, 8);
-  toast(`${c.name} left you ${GIFTS[g][0]}. "${sweetLine(g, o)}" +1 point`, GIFTS[g][1], 5200);
+  toast(`${c.name} left you ${GIFTS[g][0]}. "${sweetLine(g, o)}" +1 glow`, GIFTS[g][1], 5200);
   if (p.stage === 'baby' || p.stage === 'egg') save(o, { points: (p.points || 0) + 1 });
   render();
 }
@@ -2484,7 +2500,7 @@ $('wmark').addEventListener('click', e => {
 $('wish').addEventListener('click', () => {
   const p = pets[roomOf]; if (!p) return;
   const { w, st } = wishState(roomOf, p, Date.now());
-  flash(st.done ? `Wish granted today. A new wish arrives tomorrow.` : `Grant ${nm(roomOf)}'s wish any time today for 3 bonus points. No pressure.`, 3600);
+  flash(st.done ? `Wish granted today. A new wish arrives tomorrow.` : `Grant ${nm(roomOf)}'s wish any time today for extra lantern glow. No pressure.`, 3600);
 });
 $('think').addEventListener('click', () => {
   const k = $('think').dataset.k || '';
@@ -2602,7 +2618,7 @@ $('star').addEventListener('click', () => {
   ls.set(key, '1');
   save(who, { points: (pets[who].points || 0) + 1 });
   celebrate('Make a wish!', 1900);
-  toast(`You wished on a shooting star for ${nm(who)}. +1 point`, pets[who].stage === 'egg' ? eggImg(who, 1) : img(who, 'sleep'), 4200);
+  toast(`You wished on a shooting star for ${nm(who)}. +1 glow`, pets[who].stage === 'egg' ? eggImg(who, 1) : img(who, 'sleep'), 4200);
 });
 function startCrits() { if (critsOn || view !== 'world' || document.hidden) return; critsOn = true; lastT = performance.now(); requestAnimationFrame(stepCrits); }
 startCrits();
@@ -2631,11 +2647,13 @@ function render() {
   if ($('app').classList.contains('hasnight')) { const want = $(ph === 'night' ? 'wnight' : ph === 'dusk' && $('app').classList.contains('hasdusk') ? 'wdusk' : 'wday').src; if ($('rwimg').src !== want) $('rwimg').src = want; }
 
   {
-    const mine = pets.angad ? Math.max(0, scoreOf(pets.angad, now)) : 0;
-    $('scoreTxt').textContent = 'Score ' + mine; $('scoreBtn').querySelector('.sclab').textContent = mine + (mine === 1 ? ' point' : ' points');
-    $('scoreBtn').setAttribute('aria-label', 'Scoreboard: ' + $('scoreTxt').textContent);
+    const mood = pets.angad ? moodVal(pets.angad, now) : null;
+    $('scoreTxt').textContent = mood == null ? 'No egg yet' : `${nm('angad')} is ${mood}% happy`;
+    $('scoreBtn').querySelector('.sclab').textContent = mood == null ? 'No egg' : (pets.angad.stage === 'egg' ? `${mood}% cozy` : `${mood}% happy`);
+    $('scoreBtn').setAttribute('aria-label', $('scoreTxt').textContent);
+    { const y = $('scoreBtn').querySelector('.yarn'); y.classList.toggle('mid', mood != null && mood < 60 && mood >= 35); y.classList.toggle('low', mood != null && mood < 35); }
     for (const [o, el] of [['angad', 'scA'], ['rachel', 'scB']]) { const st = statusOf(o, now); const src = st.icon || eggImg(o, 1); if (!$(el).src.endsWith(src)) $(el).src = src; }
-    let share = 50;
+    let share = 0;
     if (pets.angad) share = Math.max(6, moodVal(pets.angad, now));
     $('scBar').style.width = share + '%';
   }
