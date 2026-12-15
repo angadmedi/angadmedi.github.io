@@ -536,12 +536,22 @@ function drawMunk(m){
 
 /* ---------- Forest friends: painted woods, animated mice, squirrels and birds ---------- */
 /* depth layers cut from the painting: trunks and mushrooms, each with the line where it meets the ground (v) */
-const OCC={"treeL":{"u0":0.0484,"v0":0.1306,"u1":0.3109,"v1":0.8509,"base":0.86},"treeR":{"u0":0.7073,"v0":0.1,"u1":0.9568,"v1":0.8537,"base":0.86},"midL":{"u0":0.226,"v0":0.1769,"u1":0.3161,"v1":0.6546,"base":0.665},"midR":{"u0":0.7073,"v0":0.2889,"u1":0.7812,"v1":0.6472,"base":0.665},"mushL":{"u0":0.2,"v0":0.6685,"u1":0.2625,"v1":0.7843,"base":0.778},"mushR":{"u0":0.7422,"v0":0.6981,"u1":0.7974,"v1":0.8009,"base":0.797},"mushM":{"u0":0.676,"v0":0.587,"u1":0.7161,"v1":0.6546,"base":0.65}};
+/* the painting in real layers: sky, tree row behind the hill, ground; then the two front trees cut into pieces,
+   each with the line where it meets the ground (v), so animals pass in front of or behind them */
+const LAYERS={"L_row": {"u0": 0.0, "v0": 0.1, "u1": 1.0, "v1": 0.66144, "iw": 2720, "ih": 859}, "L_ground": {"u0": 0.0, "v0": 0.4366, "u1": 1.0, "v1": 1.0, "iw": 2720, "ih": 862}, "occ_L_top": {"u0": 0.0, "v0": 0.0, "u1": 0.51875, "v1": 0.85556, "iw": 1411, "ih": 1309}, "occ_L_low": {"u0": 0.02978, "v0": 0.76013, "u1": 0.3125, "v1": 0.92745, "iw": 769, "ih": 256}, "occ_L_mush": {"u0": 0.19007, "v0": 0.66013, "u1": 0.26507, "v1": 0.78562, "iw": 204, "ih": 192, "base": 0.778}, "occ_L_bits": {"u0": 0.05625, "v0": 0.84902, "u1": 0.32169, "v1": 0.97451, "iw": 722, "ih": 192, "pieces": [[0.2805, 0.849, 0.3217, 0.8908, 0.8868], [0.0562, 0.8882, 0.1147, 0.9699, 0.9659], [0.1691, 0.9026, 0.2272, 0.9745, 0.9705]]}, "occ_R_top": {"u0": 0.47721, "v0": 0.0, "u1": 1.0, "v1": 0.85556, "iw": 1422, "ih": 1309}, "occ_R_low": {"u0": 0.60404, "v0": 0.76013, "u1": 1.0, "v1": 1.0, "iw": 1077, "ih": 367}, "occ_R_mush": {"u0": 0.73529, "v0": 0.6902, "u1": 0.80037, "v1": 0.80523, "iw": 177, "ih": 176, "base": 0.797}};
+// rough footprints of the front trees and mushrooms, for keeping ground birds clear of them
+const BLOCK=[[.0484,.1306,.3109,.86],[.7073,.1,.9568,.86],[.19,.66,.265,.778],[.735,.69,.80,.797]];
+const OCCP=[];{for(const n in LAYERS){if(!n.startsWith("occ_"))continue;const I=LAYERS[n];
+  if(n.endsWith("_top"))OCCP.push({n,u0:I.u0,v0:I.v0,u1:I.u1,v1:I.v1,base:.86});
+  else if(n.endsWith("_mush"))OCCP.push({n,u0:I.u0,v0:I.v0,u1:I.u1,v1:I.v1,base:I.base});
+  else if(n.endsWith("_bits"))for(const q of I.pieces)OCCP.push({n,u0:q[0],v0:q[1],u1:q[2],v1:q[3],base:q[4]});
+  else{const rows=I.ih,st=Math.max(4,Math.round(rows/((I.v1-I.v0)/.01)));for(let r=0;r<rows;r+=st){const r1=Math.min(rows,r+st),v0=I.v0+(I.v1-I.v0)*r/rows,v1=I.v0+(I.v1-I.v0)*r1/rows;
+    OCCP.push({n,u0:I.u0,v0,u1:I.u1,v1,base:v1-.004})}}}}
 const FMETA={"fmouse":{"n":12,"w":289,"h":154,"ax":0.565,"ay":0.987},"fsquirrel":{"n":12,"w":247,"h":173,"ax":0.463,"ay":0.993},"fbird":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483},"fbird2":{"n":12,"w":210,"h":177,"ax":0.555,"ay":0.483}};
 const SPR={};let forestReady=false;
-{const names=Object.keys(FMETA).concat(['felt_wide','felt_tall'],Object.keys(OCC).map(n=>'occ_'+n),['fmouse','fsquirrel','fbird','fbird2'].map(n=>n+'_soft'));let left=names.length;
+{const names=Object.keys(FMETA).concat(Object.keys(LAYERS),['L_sky'],['fmouse','fsquirrel','fbird','fbird2'].map(n=>n+'_soft'));let left=names.length;
   for(const n of names){const im=new Image();im.onload=im.onerror=()=>{if(--left===0)forestReady=true};
-    im.src='forest/'+n+(n.startsWith('felt_')?'.jpg':'.webp');SPR[n]=im}}
+    im.src='forest/'+n+(n==='L_sky'?'.jpg':'.webp');SPR[n]=im}}
 const FBIRDS=['fbird','fbird2'];
 const SONGS=['bluebird','robin','goldfinch','finch','cardinal','chickadee'];
 const FEATH={fbird:['#4a9be0','#f0c070'],fbird2:['#3c3fd0','#f0c070']};
@@ -586,8 +596,10 @@ function softShadow(x,y,rx,ry,a){if(rx<1)return;cx.save();cx.translate(x,y);cx.s
 function iu(u){return BGT&&BGT.tall?(u-.342)/.316:u}
 function toScr(u,v){return{x:BGT.ox+iu(u)*BGT.w,y:BGT.oy+v*BGT.h}}
 function SC(){return BGT?Math.min(BGT.h/1.06,S*1.6):S}   // scene scale: animals keep their size relative to the painting
-function drawOcc(n){const o=OCC[n],im=SPR['occ_'+n];if(!im||!im.naturalWidth||!BGT)return;const a=toScr(o.u0,o.v0),b=toScr(o.u1,o.v1);
-  if(b.x<0||a.x>W)return;cx.drawImage(im,a.x,a.y,b.x-a.x,b.y-a.y)}
+function drawOcc(p){const im=SPR[p.n],I=LAYERS[p.n];if(!im||!im.naturalWidth||!BGT)return;const a=toScr(p.u0,p.v0),b=toScr(p.u1,p.v1);
+  if(b.x<0||a.x>W)return;const iw=im.naturalWidth,ih=im.naturalHeight,fu=iw/(I.u1-I.u0),fv=ih/(I.v1-I.v0);
+  const sx=(p.u0-I.u0)*fu,sy=Math.round((p.v0-I.v0)*fv),sw=(p.u1-p.u0)*fu,sh=Math.min(ih,Math.round((p.v1-I.v0)*fv))-sy;if(sh<=0)return;
+  const y0=Math.round(a.y),y1=Math.round(b.y);cx.drawImage(im,sx,sy,sw,sh,a.x,y0,b.x-a.x,y1-y0)}
 const FLOOR=[.64,.96];
 function zOfV(v){return .55+.6*Math.max(0,Math.min(1,(v-FLOOR[0])/(FLOOR[1]-FLOOR[0])))}
 /* the felt forest: crisp, with a very slow camera drift, a soft vignette and drifting motes of light */
@@ -603,7 +615,7 @@ function addGroundPerches(){if(groundDone)return;groundDone=true;
   for(let v=.76;v<=.93;v+=.085)for(let u=.06;u<=.95;u+=.075){const uu=u+(Math.round(v*100)%2?.03:0);
     let ok=true;for(const d of[[0,0],[.025,0],[-.025,0],[0,.015],[0,-.015]])if(!walkable(uu+d[0],v+d[1]))ok=false;
     const z=zOfV(v)*.62,hv=.17*z/1.06,m=FMETA.fbird,wu=hv*m.w/m.h*.5625;   // the sitting bird's footprint on the painting
-    if(ok)for(const n in OCC){const o=OCC[n];if(uu+wu*.6>o.u0-.005&&uu-wu*.6<o.u1+.005&&v>o.v0&&v-hv*1.1<o.base+.01){ok=false;break}}
+    if(ok)for(const o of BLOCK){if(uu+wu*.6>o[0]-.005&&uu-wu*.6<o[2]+.005&&v>o[1]&&v-hv*1.1<o[3]+.01){ok=false;break}}
     if(ok)PERCH.push([uu,v,z])}}
 function perchXY(i){const q=PERCH[i];if(!BGT)return null;let u=q[0];if(BGT.tall){u=(u-.342)/.316;if(u<.04||u>.96)return null}
   const x=BGT.ox+u*BGT.w,y=BGT.oy+q[1]*BGT.h;if(x<20||x>W-20||y<30||y>H-20)return null;return{x,y,z:q[2]}}
@@ -613,14 +625,22 @@ function freePerch(self){addGroundPerches();const c=[];for(let i=0;i<PERCH.lengt
   return c.length?c[Math.floor(Math.random()*c.length)]:-1}
 const FEET=.37;
 function forestBG(now){
-  const im=SPR[H>W?'felt_tall':'felt_wide'],t=now/1000;
-  if(!forestReady||!im.naturalWidth){cx.fillStyle='#2b3a22';cx.fillRect(0,0,W,H);return}
-  const z=1.06+Math.sin(t/37)*.015,s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,w=im.naturalWidth*s,h=im.naturalHeight*s;
-  const dx=Math.sin(t/29)*(w-W)*.35,dy=Math.cos(t/41)*(h-H)*.3;
-  BGT={ox:(W-w)/2+dx,oy:(H-h)/2+dy,w,h,tall:H>W};
-  cx.drawImage(im,BGT.ox,BGT.oy,w,h);
+  const sky=SPR.L_sky,t=now/1000;
+  if(!forestReady||!sky.naturalWidth){cx.fillStyle='#2b3a22';cx.fillRect(0,0,W,H);return}
+  const tall=H>W,IW=2720,IH=1530,vw=tall?IW*.316:IW,vh=IH;
+  const z=1.08+Math.sin(t/37)*.018,s=Math.max(W/vw,H/vh)*z,w=vw*s,h=vh*s;
+  const dx=Math.sin(t/29)*(w-W)*.42,dy=Math.cos(t/41)*(h-H)*.3;
+  BGT={ox:(W-w)/2+dx,oy:(H-h)/2+dy,w,h,tall};
+  // far things drift less than near things: sky and hills, then the tree row behind the crest, then the ground everyone walks on
+  layer(sky,null,.3,dx,dy);layer(SPR.L_row,LAYERS.L_row,.62,dx,dy);layer(SPR.L_ground,LAYERS.L_ground,1,dx,dy);
   dOX=lastOX==null?0:BGT.ox-lastOX;lastOX=BGT.ox;
 }
+function layer(im,I,f,dx,dy){if(!im||!im.naturalWidth)return;I=I||{u0:0,v0:0,u1:1,v1:1};
+  const ox=BGT.ox-dx*(1-f),oy=BGT.oy-dy*(1-f),c0=BGT.tall?.342:0,cw=BGT.tall?.316:1;
+  // the part of this layer inside the visible crop of the painting
+  const u0=Math.max(I.u0,c0),u1=Math.min(I.u1,c0+cw);if(u1<=u0)return;
+  const fu=im.naturalWidth/(I.u1-I.u0),fv=im.naturalHeight/(I.v1-I.v0);
+  cx.drawImage(im,(u0-I.u0)*fu,0,(u1-u0)*fu,im.naturalHeight,ox+(u0-c0)/cw*BGT.w,oy+I.v0*BGT.h,(u1-u0)/cw*BGT.w,(I.v1-I.v0)*BGT.h)}
 let lastOX=null,dOX=0;
 function forestFX(now){
   if(!forestReady)return;const t=now/1000;
@@ -641,7 +661,7 @@ function forestFX(now){
 // the open floor (grass and the dirt path), in painting coordinates; it runs past both edges so animals can enter and leave off-screen
 const FLOORPOLY=[[-.32,.99],[1.32,.99],[1.32,.70],[.97,.68],[.80,.64],[.68,.60],[.56,.565],[.45,.57],[.34,.60],[.20,.64],[.05,.68],[-.32,.70]];
 // footprints you can't walk through: big trees with their roots, middle trunks, mushrooms, larger rocks. [u, v, half-width, half-depth]
-const OBST=[[.11,.80,.12,.075],[.87,.79,.13,.075],[.27,.645,.042,.024],[.745,.645,.038,.022],[.235,.772,.032,.015],[.77,.787,.037,.015],[.695,.647,.024,.012],[.38,.72,.024,.013],[.67,.877,.032,.013]];
+const OBST=[[.11,.80,.12,.075],[.87,.79,.13,.075],[.235,.772,.032,.015],[.77,.787,.037,.015],[.38,.72,.024,.013],[.67,.877,.032,.013]];
 const NV={u0:-.32,u1:1.32,v0:.55,v1:.99,c:120,r:36,g:null},AR=1.78;
 function inPoly(u,v){let k=false;for(let i=0,j=FLOORPOLY.length-1;i<FLOORPOLY.length;j=i++){const[xi,yi]=FLOORPOLY[i],[xj,yj]=FLOORPOLY[j];if((yi>v)!==(yj>v)&&u<(xj-xi)*(v-yi)/(yj-yi)+xi)k=!k}return k}
 function walkable(u,v){if(!inPoly(u,v))return false;for(const o of OBST){const dx=(u-o[0])/o[2],dy=(v-o[1])/o[3];if(dx*dx+dy*dy<1)return false}return true}
@@ -888,7 +908,7 @@ function loop(now){
   for(let i=ripples.length-1;i>=0;i--){const r=ripples[i];r.r+=S*.6*dt;r.l-=dt*1.6;if(r.l<=0){ripples.splice(i,1);continue}
     cx.strokeStyle=`rgba(${r.c},${r.l})`;cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,r.r,0,7);cx.stroke()}
   if(F){if(BGT&&forestReady){const items=[];
-      for(const n in OCC)items.push({d:OCC[n].base,o:n});
+      for(const p of OCCP)items.push({d:p.base,o:p});
       for(const r of runners)items.push({d:r.v,r});
       for(const b of fbirds)items.push({d:birdDepth(b),b});
       items.sort((a,b)=>a.d-b.d);
