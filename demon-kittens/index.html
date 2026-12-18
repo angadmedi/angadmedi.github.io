@@ -100,6 +100,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
       <li>Set the Mac by the TV with its camera facing the couch.</li>
       <li>Make a finger gun. Point to aim, drop your thumb to fire.</li>
     </ol>
+    <label class="sl">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.7"><output id="stOut0">0.70</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
     <div class="row">
       <button id="goHand">Play with finger gun</button>
@@ -123,8 +124,9 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
   <div class="card">
     <h2>Paused</h2>
     <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
+    <label class="sl">Steadiness <input id="stIn" type="range" min="0" max="1" step="0.05" value="0.7"><output id="stOut">0.70</output></label>
     <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
-    <p class="small">Higher trigger means a smaller thumb drop fires.</p>
+    <p class="small">More steadiness means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
     <div class="row">
       <button id="resume">Resume</button>
       <button id="recal" class="ghost">Recalibrate</button>
@@ -567,14 +569,16 @@ class OneEuro {
     return this.x;
   }
 }
-const fX = new OneEuro(), fY = new OneEuro();
-const H = { lm: null, tip: null, thumb: 1, base: .8, ratio: .55, armed: true, center: { x: .5, y: .5 }, gain: 2.4, lastVT: -1, lastSeen: 0, calibT: 0, calibAcc: [], prev: null };
+const fX = new OneEuro(.5, .6), fY = new OneEuro(.5, .6);
+function setSteady(v) { const a = 2 - v * 1.8, b = 3 - v * 2.7; for (const f of [fX, fY]) { f.minCut = a; f.beta = b; } }
+const H = { lm: null, tip: null, thumb: 1, base: .8, ratio: .55, armed: true, center: { x: .5, y: .5 }, gain: 2.4, lastVT: -1, lastSeen: 0, calibT: 0, calibAcc: [], prev: null, raw: { x: 0, y: 0 }, steady: .7 };
+setSteady(.7);
 const video = $('vid'), camfx = $('camfx'), cc = camfx.getContext('2d');
 let landmarker = null;
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 
 async function startCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
   video.srcObject = stream; await video.play();
   const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const vision = await import(V + '/vision_bundle.mjs');
@@ -605,14 +609,17 @@ function trackHand(now) {
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const scale = d(P(0), P(5)) || 1;
   H.thumb = Math.min(d(P(4), P(5)), d(P(4), P(6)), d(P(4), P(9)), d(P(4), P(10))) / scale;
-  H.tip = { x: fX.f(1 - lm[8].x, now), y: fY.f(lm[8].y, now) };
+  const W = [[8, .4], [7, .3], [6, .2], [5, .1]];
+  const rx = 1 - W.reduce((a, [i, w]) => a + lm[i].x * w, 0), ry = W.reduce((a, [i, w]) => a + lm[i].y * w, 0);
+  H.tip = { x: fX.f(rx, now), y: fY.f(ry, now) };
   const lo = H.base * H.ratio, hi = H.base * (H.ratio + .2);
   $('trig').classList.toggle('armed', H.armed);
   $('trig').querySelector('i').style.width = clamp(H.thumb / (H.base * 1.3) * 100, 0, 100) + '%';
   $('trig').querySelector('b').style.left = clamp(lo / (H.base * 1.3) * 100, 0, 100) + '%';
   if (S.phase === 'calib') return;
-  aim.x = clamp((H.tip.x - H.center.x) * H.gain * 2, -1, 1);
-  aim.y = clamp(-(H.tip.y - H.center.y) * H.gain * 2.4, -1, 1);
+  const tx = clamp((H.tip.x - H.center.x) * H.gain * 2, -1, 1), ty = clamp(-(H.tip.y - H.center.y) * H.gain * 2.4, -1, 1);
+  const dx = tx - H.raw.x, dy = ty - H.raw.y, dd = Math.hypot(dx, dy), dz = .006 + H.steady * .03;
+  if (dd > dz) { const k = (dd - dz) / dd; H.raw.x += dx * k; H.raw.y += dy * k; }
   if (H.armed && H.thumb < lo) { H.armed = false; fire(); }
   else if (!H.armed && H.thumb > hi) H.armed = true;
 }
@@ -629,20 +636,21 @@ function calibStep(dt) {
   const p = clamp(H.calibT / 1.1, 0, 1);
   ring.style.setProperty('--p', p * 100); $('ringTxt').textContent = Math.ceil((1 - p) * 3) || 'Go';
   if (p >= 1) {
-    H.center = { ...H.tip };
+    H.center = { ...H.tip }; H.raw = { x: 0, y: 0 };
     const avg = H.calibAcc.reduce((a, b) => a + b, 0) / H.calibAcc.length;
     H.base = Math.max(avg, .5); H.armed = true;
     if (S.recal) { S.recal = false; S.phase = 'play'; show('calib', false); document.body.classList.add('aiming'); toast('Recalibrated'); }
     else startGame();
   }
 }
-function recenter() { if (S.mode === 'hand' && H.tip) { H.center = { ...H.tip }; toast('Recentered'); } }
+function recenter() { if (S.mode === 'hand' && H.tip) { H.center = { ...H.tip }; H.raw = { x: 0, y: 0 }; toast('Recentered'); } }
 
 /* ---------- menus ---------- */
 function bindGain(inId, outId) {
   $(inId).addEventListener('input', e => { H.gain = +e.target.value; ['gainIn', 'gainIn2'].forEach(i => $(i).value = H.gain); ['gainOut', 'gainOut2'].forEach(i => $(i).textContent = H.gain.toFixed(1)); });
 }
 bindGain('gainIn'); bindGain('gainIn2');
+['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { H.steady = +e.target.value; setSteady(H.steady); ['stIn', 'stIn0'].forEach(i => $(i).value = H.steady); ['stOut', 'stOut0'].forEach(i => $(i).textContent = H.steady.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { H.ratio = +e.target.value; $('trigOut').textContent = H.ratio.toFixed(2); });
 $('goMouse').onclick = () => { A().resume?.(); S.mode = 'mouse'; startGame(); };
 $('goHand').onclick = async () => {
@@ -685,6 +693,7 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
   trackHand(now);
   if (S.phase === 'calib') calibStep(dt);
+  if (S.mode === 'hand' && S.phase !== 'calib') { const g = Math.min(1, dt * 14); aim.x += (H.raw.x - aim.x) * g; aim.y += (H.raw.y - aim.y) * g; }
   aimHist.push({ t: now, x: aim.x, y: aim.y });
   while (aimHist.length && aimHist[0].t < now - 400) aimHist.shift();
 
