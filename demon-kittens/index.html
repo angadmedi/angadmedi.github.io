@@ -826,7 +826,7 @@ function drawCam(hands) {
   cc.clearRect(0, 0, w, h);
   hands.forEach(({ lm, p }) => {
     const P = i => [(1 - lm[i].x) * w, lm[i].y * h];
-    cc.lineWidth = 4; cc.strokeStyle = p.col;
+    cc.lineWidth = 4; cc.strokeStyle = p.isGun ? p.col : 'rgba(255,255,255,.45)';
     BONES.forEach(([a, b]) => { cc.beginPath(); cc.moveTo(...P(a)); cc.lineTo(...P(b)); cc.stroke(); });
     cc.fillStyle = p.armed ? '#fff' : '#ffc94a'; cc.beginPath(); cc.arc(...P(4), 12, 0, 7); cc.fill();
     if (p.meter) { const [wx, wy] = P(0), bw = 90; cc.fillStyle = 'rgba(0,0,0,.55)'; cc.fillRect(wx - bw / 2, wy + 44, bw, 12); cc.fillStyle = p.armed ? '#fff' : '#ffc94a'; cc.fillRect(wx - bw / 2, wy + 44, bw * p.meter.t, 12); cc.fillStyle = '#e8433a'; cc.fillRect(wx - bw / 2 + bw * p.meter.fire - 2, wy + 40, 4, 20); }
@@ -865,6 +865,12 @@ function trackHands(now) {
     const ar2 = video.videoWidth / video.videoHeight, Q = i => ({ x: lm[i].x * ar2, y: lm[i].y }), D = (a2, b2) => Math.hypot(Q(a2).x - Q(b2).x, Q(a2).y - Q(b2).y);
     const t2 = Math.min(D(4, 5), D(4, 6), D(4, 9), D(4, 10)) / (D(0, 5) || 1);
     p.thumb = Math.max(t2, t3);
+    // finger-gun pose: index straight out, middle/ring/pinky curled (3D so pointing at the camera still counts)
+    const ext = (tip, pip, mcp) => L(V(tip, mcp)) > L(V(pip, mcp)) * 1.6 && L(V(tip, 0)) > L(V(pip, 0)) * 1.05;
+    const curled = (tip, pip) => L(V(tip, 0)) < L(V(pip, 0)) * 1.08;
+    const gunNow = ext(8, 6, 5) && [[12, 10], [16, 14], [20, 18]].filter(([t, q]) => curled(t, q)).length >= 2;
+    p.gunN = gunNow ? Math.min((p.gunN || 0) + 1, 6) : Math.max((p.gunN || 0) - 1, 0);
+    p.isGun = p.gunN >= 3 || (p.isGun && p.gunN > 0);
     // pointing direction in 3D (knuckle to tip, blended with wrist to tip)
     const a = N(V(8, 5)), b = N(V(8, 0)), v = N({ x: a.x * .65 + b.x * .35, y: a.y * .65 + b.y * .35, z: a.z * .65 + b.z * .35 });
     const yawRaw = Math.atan2(-v.x, -v.z), pitchRaw = Math.atan2(-v.y, Math.hypot(v.x, v.z));
@@ -934,18 +940,19 @@ function trigger(p, now) {
   if (p.up - p.down < .18) { const c = (p.up + p.down) / 2; p.up = c + .09; p.down = c - .09; }
   const span = p.up - p.down, fireAt = p.down + span * CFG.ratio * .8, armAt = p.down + span * (CFG.ratio * .8 + .15);
   p.meter = { t: clamp((t - p.down) / span, 0, 1), fire: CFG.ratio * .8 };
-  if (p.armed && t < fireAt && now - p.lastFire > 180) { p.armed = false; p.lastFire = now; fire(p); }
+  if (p.armed && t < fireAt && now - p.lastFire > 180 && p.isGun) { p.armed = false; p.lastFire = now; fire(p); }
   else if (!p.armed && t > armAt) p.armed = true;
 }
 const needed = () => players.slice(0, S.nPlayers);
 function calibStep(dt) {
   if (!landmarker) return;
   const now = performance.now();
-  const present = needed().filter(p => p.tip && now - p.lastSeen < 250);
+  const seen = needed().filter(p => p.tip && now - p.lastSeen < 250);
+  const present = seen.filter(p => p.isGun);
   if (CAL.step < 0) {
     $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, show your finger guns' : 'Show your finger gun';
     const missing = needed().filter(p => !present.includes(p));
-    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
+    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : seen.length > present.length ? 'I see a hand, now make a finger gun: index finger out, other fingers curled, thumb up.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
     players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
     $('ring1').classList.toggle('hidden', S.nPlayers === 1);
     if (!missing.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) beginCalPoints(); }
@@ -956,6 +963,7 @@ function calibStep(dt) {
   players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
   if (CAL.msgT > 0) { CAL.msgT -= dt; if (CAL.msgT <= 0) calTarget(CAL.step); return; }
   const missing = needed().filter(p => !present.includes(p));
+  if (missing.length && seen.length > present.length) { $('cbar').textContent = 'Make a finger gun to continue: index finger out, other fingers curled · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
   if (missing.length) { $('cbar').textContent = "I can't see " + (S.nPlayers === 2 ? missing.map(p => p.name + "'s").join(' or ') + ' hand' : 'your hand') + '. Keep it inside the camera view · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
   if (CAL.lost) { CAL.lost = false; calTarget(CAL.step); }
   for (const p of present) {
