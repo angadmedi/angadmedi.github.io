@@ -43,6 +43,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #hint{position:fixed;left:18px;bottom:16px;background:rgba(255,246,230,.88);padding:7px 14px;border-radius:999px;font-size:14px;pointer-events:none}
 #cam{position:fixed;right:16px;bottom:16px;width:230px;border-radius:16px;overflow:hidden;background:#2a1f36;box-shadow:0 0 0 3px var(--cream),0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 #cam .view{position:relative;aspect-ratio:16/9}
+@media (max-height:520px),(max-width:700px){#cam{width:140px;right:10px;bottom:10px}}
 #vid,#camfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #vid{transform:scaleX(-1);opacity:.85}
 #msg{position:fixed;left:0;right:0;top:26%;padding:0 20px;text-align:center;font-size:clamp(40px,7.5vw,88px);color:#fff;text-shadow:0 5px 0 var(--ink);opacity:0;transform:scale(.9);transition:opacity .35s,transform .35s;pointer-events:none}
@@ -102,7 +103,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <ol>
       <li>Mirror the Mac or iPhone to the TV and go full screen.</li>
       <li>Put the camera by the TV, facing the couch.</li>
-      <li>Each player makes a finger gun. Point to aim, drop your thumb to fire.</li>
+      <li>Each player makes a finger gun and points it at the TV. Aim by pointing. Fire by dropping your thumb or flicking your wrist up.</li>
     </ol>
     <label class="sl">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.7"><output id="stOut0">0.70</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
@@ -124,7 +125,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
       <div class="ring off" id="ring0" style="--c:var(--pink)"><span>Janet</span></div>
       <div class="ring off" id="ring1" style="--c:var(--green)"><span>Dao</span></div>
     </div>
-    <p class="small">Janet on the left, Dao on the right. Thumbs up while you hold, like a cocked hammer. Playing solo? Just use one hand.</p>
+    <p class="small">Janet on the left, Dao on the right. Point your finger straight at the TV with your thumb up, like a cocked hammer. Playing solo? Just use one hand.</p>
   </div>
 </div>
 
@@ -629,12 +630,12 @@ class OneEuro {
     return this.x;
   }
 }
-const CFG = { gain: 2.4, steady: .7, ratio: .55 };
+const CFG = { gain: 2.4, steady: .7, ratio: .55, dirGain: 1.8, posMix: .45 };
 const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', '#8fd05a', 'rgba(143,208,90,A)', 0x8fd05a]].map(([name, col, rgba, hex], i) => ({
-  i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
+  i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), fYaw: new OneEuro(), fPitch: new OneEuro(), dir: null, dir0: { yaw: 0, pitch: 0 }, lastPitch: null, lastFire: 0, center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
   armed: true, base: .8, thumb: 1, tip: null, lastSeen: 0, prev: null, calT: 0, acc: [], joinT: 0, cross: $('cross' + i), gun: makeGun(hex), kick: 0, wrist: null
 }));
-function setSteady(v) { CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; players.forEach(p => { p.fX.minCut = p.fY.minCut = a; p.fX.beta = p.fY.beta = b; }); }
+function setSteady(v) { CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; players.forEach(p => { for (const f of [p.fX, p.fY, p.fYaw, p.fPitch]) { f.minCut = a; f.beta = b; } }); }
 setSteady(.7);
 
 /* ---------- game state ---------- */
@@ -712,7 +713,7 @@ function kill(k, p) {
   sfx.mew(); scene.remove(k.g); kittens.splice(kittens.indexOf(k), 1);
 }
 function pastAim(p) {
-  const target = performance.now() - (S.mode === 'hand' ? 110 : 0);
+  const target = performance.now() - (S.mode === 'hand' ? (p.flickShot ? 170 : 110) : 0); p.flickShot = false;
   for (let i = p.hist.length - 1; i >= 0; i--) if (p.hist[i].t <= target) return p.hist[i];
   return p.aim;
 }
@@ -815,7 +816,8 @@ function trackHands(now) {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
   lastVT = video.currentTime;
   let res; try { res = landmarker.detectForVideo(video, now); } catch (e) { return; }
-  const lms = (res.landmarks || []).slice().sort((a, b) => (1 - a[0].x) - (1 - b[0].x));
+  const wl = res.worldLandmarks || [];
+  const lms = (res.landmarks || []).map((lm, i) => { lm.w = wl[i]; return lm; }).sort((a, b) => (1 - a[0].x) - (1 - b[0].x));
   let pairs;
   if (lms.length >= 2) pairs = [[lms[0], players[0]], [lms[1], players[1]]];
   else if (lms.length === 1) {
@@ -830,28 +832,45 @@ function trackHands(now) {
   const ar = video.videoWidth / video.videoHeight;
   for (const [lm, p] of pairs) {
     p.lastSeen = now; p.wrist = 1 - lm[0].x;
-    const P = i => ({ x: (1 - lm[i].x) * ar, y: lm[i].y });
-    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const scale = d(P(0), P(5)) || 1;
-    p.thumb = Math.min(d(P(4), P(5)), d(P(4), P(6)), d(P(4), P(9)), d(P(4), P(10))) / scale;
+    const w = lm.w || lm;
+    const V = (a, b) => ({ x: w[a].x - w[b].x, y: w[a].y - w[b].y, z: w[a].z - w[b].z });
+    const L = v => Math.hypot(v.x, v.y, v.z) || 1e-6;
+    const N = v => { const l = L(v); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
+    // trigger: 3D thumb-tip distance to the side of the index finger, relative to hand size
+    p.thumb = Math.min(L(V(4, 5)), L(V(4, 6)), L(V(4, 9)), L(V(4, 10))) / L(V(0, 5));
+    // pointing direction in 3D (knuckle to tip, blended with wrist to tip)
+    const a = N(V(8, 5)), b = N(V(8, 0)), v = N({ x: a.x * .65 + b.x * .35, y: a.y * .65 + b.y * .35, z: a.z * .65 + b.z * .35 });
+    const yawRaw = Math.atan2(-v.x, -v.z), pitchRaw = Math.atan2(-v.y, Math.hypot(v.x, v.z));
+    p.dir = { yaw: p.fYaw.f(yawRaw, now), pitch: p.fPitch.f(pitchRaw, now) };
+    // hand position (fingertip area), used for steadiness checks and as a blend in aiming
     const W = [[8, .4], [7, .3], [6, .2], [5, .1]];
-    const rx = 1 - W.reduce((a, [i, w]) => a + lm[i].x * w, 0), ry = W.reduce((a, [i, w]) => a + lm[i].y * w, 0);
+    const rx = 1 - W.reduce((acc, [i, wt]) => acc + lm[i].x * wt, 0), ry = W.reduce((acc, [i, wt]) => acc + lm[i].y * wt, 0);
     const moved = p.tip ? Math.hypot(rx - p.tip.x, ry - p.tip.y) : 1;
     p.tip = { x: p.fX.f(rx, now), y: p.fY.f(ry, now) };
+    // flick-up detection (raw pitch speed)
+    let flick = false;
+    if (p.lastPitch) { const dtp = Math.max(.016, (now - p.lastPitch.t) / 1000), vel = (pitchRaw - p.lastPitch.v) / dtp; flick = vel > 5.5; }
+    p.lastPitch = { v: pitchRaw, t: now };
     if (S.phase === 'calib') continue;
     if (!p.active) {
       if (S.mode === 'hand' && ['play', 'intro'].includes(S.phase)) {
         p.joinT = moved < .02 ? p.joinT + 1 / 30 : 0;
-        if (p.joinT > 1.3) { p.active = true; p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; p.base = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
+        if (p.joinT > 1.3) { p.active = true; p.center = { ...p.tip }; p.dir0 = { ...p.dir }; p.raw = { x: 0, y: 0 }; p.base = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
       }
       continue;
     }
-    const tx = clamp((p.tip.x - p.center.x) * CFG.gain * 2, -1, 1), ty = clamp(-(p.tip.y - p.center.y) * CFG.gain * 2.4, -1, 1);
+    const DIR = CFG.dirGain, POS = CFG.gain * 2 * CFG.posMix;
+    const tx = clamp((p.dir.yaw - p.dir0.yaw) * DIR + (p.tip.x - p.center.x) * POS, -1, 1);
+    const ty = clamp((p.dir.pitch - p.dir0.pitch) * DIR * 1.2 - (p.tip.y - p.center.y) * POS * 1.2, -1, 1);
     const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .006 + CFG.steady * .03;
     if (dd > dz) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
-    const lo = p.base * CFG.ratio, hi = p.base * (CFG.ratio + .2);
-    if (p.armed && p.thumb < lo) { p.armed = false; fire(p); }
+    // thumb trigger with a self-adjusting baseline so it never gets stuck
+    p.base = Math.max(p.thumb, p.base * (1 - .004), .25);
+    const lo = p.base * CFG.ratio, hi = p.base * (CFG.ratio + .18);
+    const canFire = now - p.lastFire > 260;
+    if (p.armed && p.thumb < lo && canFire) { p.armed = false; p.lastFire = now; fire(p); }
     else if (!p.armed && p.thumb > hi) p.armed = true;
+    else if (flick && canFire) { p.lastFire = now; p.flickShot = true; fire(p); }
   }
 }
 function calibStep(dt) {
@@ -869,12 +888,12 @@ function calibStep(dt) {
   $('calibText').textContent = present.length === 2 ? 'Both of you: hold still…' : 'Hold still… (second player can join any time)';
   if (Math.min(...present.map(p => p.calT)) >= 1.1) {
     players.forEach(p => p.active = false);
-    present.forEach(p => { p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.base = Math.max(p.acc.reduce((a, b) => a + b, 0) / p.acc.length, .5); p.armed = true; p.active = true; });
+    present.forEach(p => { p.dir0 = { ...p.dir }; p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.base = Math.max(p.acc.reduce((a, b) => a + b, 0) / p.acc.length, .5); p.armed = true; p.active = true; });
     if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; show('calib', false); hudOn(true); toast('Recalibrated'); }
     else startGame();
   }
 }
-function recenter() { activePlayers().forEach(p => { if (p.tip) { p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
+function recenter() { activePlayers().forEach(p => { if (p.tip) { p.dir0 = { ...p.dir }; p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
 
 /* ---------- intro story ---------- */
 const ART = 'art/';
@@ -976,7 +995,7 @@ addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) 
 
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
-['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
+['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
 $('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
