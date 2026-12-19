@@ -108,12 +108,13 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <label class="sl">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
     <div class="row">
-      <button id="goHand">Play with finger guns</button>
+      <button id="goHand1">Finger gun · 1 player</button>
+      <button id="goHand2">Finger guns · 2 players</button>
       <button id="goMouse" class="ghost">Play with mouse or touch</button>
     </div>
     <div class="row"><button id="goStory" class="ghost">Watch the story</button></div>
     <p id="menuErr" class="err hidden"></p>
-    <p class="small">One or two players. Point at a screen edge to look around.</p>
+    <p class="small">Point at a screen edge to look around.</p>
   </div>
 </div>
 
@@ -138,7 +139,12 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 </style>
 <div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i></div>
 <div id="cbar" class="hidden"></div>
-<button id="calSkip" class="hidden" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30">Skip the rest</button>
+<style>
+.ptarget{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:8px solid var(--c);background:radial-gradient(circle,var(--c) 0 14px,#fff 15px 26px,var(--c) 27px 34px,#fff 35px);box-shadow:0 0 0 3px rgba(30,18,40,.6),0 0 24px var(--c);z-index:25;pointer-events:none;animation:pin .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pin{from{transform:scale(0)}}
+#calRedo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30}
+</style>
+<button id="calRedo" class="ghost hidden" style="background:var(--cream)">Recalibrate</button>
 
 <div id="pause" class="overlay hidden">
   <div class="card">
@@ -650,7 +656,7 @@ function setSteady(v) { CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; 
 setSteady(.4);
 
 /* ---------- game state ---------- */
-const S = { phase: 'menu', mode: 'mouse', score: 0, wave: 0, lives: 5, best: 0, yaw: 0, shake: 0, t: 0, overAt: 0, combo: 0, lastKill: 0, waveWait: 0 };
+const S = { nPlayers: 1, phase: 'menu', mode: 'mouse', score: 0, wave: 0, lives: 5, best: 0, yaw: 0, shake: 0, t: 0, overAt: 0, combo: 0, lastKill: 0, waveWait: 0 };
 try { S.best = +localStorage.getItem('dk-best') || 0; } catch (e) {}
 const kittens = []; let queue = [], spawnT = 0;
 const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), tmp = V3();
@@ -688,6 +694,7 @@ function hudOn(on) {
   document.body.classList.toggle('aiming', on);
 }
 function startGame() {
+  endPractice(); show('cbar', false);
   clearKittens(); resetFrida();
   Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, yaw: 0, waveWait: 0, wave: 0, introT: 0 });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
@@ -730,6 +737,7 @@ function pastAim(p) {
 }
 function fire(p) {
   if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) startGame(); return; }
+  if (S.phase === 'practice') { practiceShot(p); return; }
   if (S.phase !== 'play' || !p.active) return;
   const a = pastAim(p);
   sfx.pew(p.i); p.kick = 1;
@@ -832,12 +840,15 @@ function trackHands(now) {
   const wl = res.worldLandmarks || [];
   const lms = (res.landmarks || []).map((lm, i) => { lm.w = wl[i]; return lm; }).sort((a, b) => (1 - a[0].x) - (1 - b[0].x));
   let pairs;
-  if (lms.length >= 2) pairs = [[lms[0], players[0]], [lms[1], players[1]]];
+  if (lms.length >= 2 && S.nPlayers === 2) pairs = [[lms[0], players[0]], [lms[1], players[1]]];
+  else if (lms.length >= 2) {
+    const size = l => Math.hypot(l[0].x - l[9].x, l[0].y - l[9].y), pw = players[0].wrist;
+    pairs = [[pw != null && players[0].tip ? lms.reduce((a, b) => Math.abs(1 - b[0].x - pw) < Math.abs(1 - a[0].x - pw) ? b : a) : lms.reduce((a, b) => size(b) > size(a) ? b : a), players[0]]];
+  }
   else if (lms.length === 1) {
-    const wx = 1 - lms[0][0].x, act = activePlayers();
+    const wx = 1 - lms[0][0].x;
     let p = players[0];
-    if (act.length === 2) p = act.reduce((b, q) => Math.abs((q.wrist ?? .5) - wx) < Math.abs((b.wrist ?? .5) - wx) ? q : b);
-    else if (act.length === 1) p = act[0];
+    if (S.nPlayers === 2) p = (players[0].wrist != null && players[1].wrist != null) ? (Math.abs(players[0].wrist - wx) <= Math.abs(players[1].wrist - wx) ? players[0] : players[1]) : (wx < .5 ? players[0] : players[1]);
     pairs = [[lms[0], p]];
   } else pairs = [];
   players.forEach(p => { if (!pairs.some(([, q]) => q === p)) p.tip = null; });
@@ -866,7 +877,7 @@ function trackHands(now) {
     // flick-up detection (raw pitch speed)
     if (S.phase === 'calib') continue;
     if (!p.active) {
-      if (S.mode === 'hand' && ['play', 'intro'].includes(S.phase)) {
+      if (false) {
         p.joinT = moved < .02 ? p.joinT + 1 / 30 : 0;
         if (p.joinT > 1.3) { p.active = true; defaultModel(p); p.up = null; p.raw = { x: 0, y: 0 }; p.base = p.baseCal = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
       }
@@ -926,66 +937,109 @@ function trigger(p, now) {
   if (p.armed && t < fireAt && now - p.lastFire > 180) { p.armed = false; p.lastFire = now; fire(p); }
   else if (!p.armed && t > armAt) p.armed = true;
 }
+const needed = () => players.slice(0, S.nPlayers);
 function calibStep(dt) {
   if (!landmarker) return;
   const now = performance.now();
-  const present = players.filter(p => p.tip && p.dir && now - p.lastSeen < 250);
-  if (CAL.step < 0) { // waiting for hands on the card
-    $('calibTitle').textContent = 'Show your finger guns';
-    $('calibText').textContent = present.length ? 'Got you! Starting calibration…' : 'Make a finger gun so the camera can see it.';
+  const present = needed().filter(p => p.tip && now - p.lastSeen < 250);
+  if (CAL.step < 0) {
+    $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, show your finger guns' : 'Show your finger gun';
+    const missing = needed().filter(p => !present.includes(p));
+    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
     players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
-    if (present.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) { CAL.step = 0; CAL.wait = 0; show('calSkip', true); players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; p.calOn = present.includes(p); }); show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0); } }
+    $('ring1').classList.toggle('hidden', S.nPlayers === 1);
+    if (!missing.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) beginCalPoints(); }
     else CAL.wait = 0;
     return;
   }
   const rings = $('ctarget').querySelectorAll('i');
-  players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .7, 0, 1) * 100); rings[p.i].style.opacity = present.includes(p) ? 1 : .15; });
-  if (!present.length) { $('cbar').textContent = "I can't see a hand. Keep your finger gun inside the camera view" + ' · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
+  players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
+  if (CAL.msgT > 0) { CAL.msgT -= dt; if (CAL.msgT <= 0) calTarget(CAL.step); return; }
+  const missing = needed().filter(p => !present.includes(p));
+  if (missing.length) { $('cbar').textContent = "I can't see " + (S.nPlayers === 2 ? missing.map(p => p.name + "'s").join(' or ') + ' hand' : 'your hand') + '. Keep it inside the camera view · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
   if (CAL.lost) { CAL.lost = false; calTarget(CAL.step); }
   for (const p of present) {
     const cur = { ...feat(p) };
     const m = p.prev ? Math.hypot(cur.tx - p.prev.tx, cur.ty - p.prev.ty) : 0; p.prev = cur;
-    if (m > .02) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
+    if (m > .015) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
   }
-  if (CAL.hold) { CAL.hold -= dt; return; }
-  const steadyP = present.filter(p => p.calT >= .7);
-  if (steadyP.length && (steadyP.length === present.length || Math.max(...steadyP.map(p => p.calT)) >= 1.4)) {
+  if (CAL.hold) { CAL.hold -= dt; if (CAL.hold > 0) return; CAL.hold = 0; }
+  if (present.every(p => p.calT >= .8)) {
     const [x, y] = CAL_PTS[CAL.step];
-    for (const p of steadyP) {
+    for (const p of present) {
       const n = p.acc.length, avg = k => p.acc.reduce((a, s2) => a + s2.f[k], 0) / n;
       p.cal[CAL.step] = { f: { tx: avg('tx'), ty: avg('ty') }, x: x * 2 - 1, y: 1 - y * 2, th: p.acc.reduce((a, s2) => a + s2.th, 0) / n };
       p.calT = 0; p.acc = [];
     }
     tone(880 + CAL.step * 110, 880 + CAL.step * 110, .12, 'triangle', .1);
-    CAL.step++; CAL.hold = .45;
+    CAL.step++; CAL.hold = .5;
     if (CAL.step < CAL_PTS.length) { calTarget(CAL.step); return; }
-    // done: fit each player who took part
     finishCal();
   }
 }
-function finishCal(force) {
-    const enough = p => p.cal && p.cal.filter(Boolean).length >= 3;
-    if (!players.some(enough)) {
-      if (!force) { CAL.step = 0; calTarget(0); return; }
-      const now = performance.now(), here = players.filter(p => p.tip && now - p.lastSeen < 600);
-      if (!here.length) return;
-      players.forEach(p => p.active = false);
-      here.forEach(p => { defaultModel(p); p.up = null; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true; });
-      CAL.step = -1; show('ctarget', false); show('cbar', false); show('calSkip', false);
-      if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Ready'); } else startGame();
-      return;
-    }
-    players.forEach(p => p.active = false);
-    players.filter(enough).forEach(p => {
-      fitModel(p);
-      const ths = p.cal.filter(Boolean).map(c => c.th);
-      p.up = Math.max(ths.reduce((a, b) => a + b, 0) / ths.length, .4); p.down = p.up * .45;
-      p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true;
-    });
-    CAL.step = -1; show('ctarget', false); show('cbar', false); show('calSkip', false);
-    if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Calibrated'); }
-    else startGame();
+function beginCalPoints() {
+  CAL.step = 0; CAL.wait = 0; CAL.hold = .3; CAL.msgT = 0;
+  players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; });
+  show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0);
 }
+function calQuality(p) {
+  const c = p.cal, L = (c[1].f.tx + c[4].f.tx) / 2, Rr = (c[2].f.tx + c[3].f.tx) / 2, T = (c[1].f.ty + c[2].f.ty) / 2, B = (c[3].f.ty + c[4].f.ty) / 2;
+  if (Rr - L < .06) return 'move your hand farther left and right';
+  if (B - T < .045) return 'move your hand farther up and down';
+  let err = 0; for (const k of c) { const ax = p.mx[0] * k.f.tx + p.mx[1] * k.f.ty + p.mx[2], ay = p.my[0] * k.f.tx + p.my[1] * k.f.ty + p.my[2]; err += (ax - k.x) ** 2 + (ay - k.y) ** 2; }
+  if (Math.sqrt(err / c.length) > .22) return 'hold your hand steadier on each dot';
+  return null;
+}
+function finishCal() {
+  const bad = [];
+  for (const p of needed()) { fitModel(p); const q = calQuality(p); if (q) bad.push((S.nPlayers === 2 ? p.name + ': ' : '') + q); }
+  if (bad.length) {
+    sfx.hiss(); beginCalPoints(); CAL.msgT = 2.8;
+    $('cbar').textContent = "Let's redo that. " + bad.join(' · ') + '.';
+    return;
+  }
+  players.forEach(p => p.active = false);
+  for (const p of needed()) {
+    const ths = p.cal.map(c => c.th);
+    p.up = Math.max(ths.reduce((a, b) => a + b, 0) / ths.length, .4); p.down = p.up * .45;
+    p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true;
+  }
+  CAL.step = -1; show('ctarget', false);
+  if (S.recal) { show('cbar', false); S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Calibrated'); }
+  else startPractice();
+}
+/* ---------- test shots ---------- */
+const PR = { left: {} };
+function startPractice() {
+  S.phase = 'practice'; sfx.chime();
+  players.forEach(p => { p.cross.classList.toggle('hidden', !p.active); p.cross.querySelector('b').classList.toggle('hidden', S.nPlayers < 2); });
+  document.body.classList.add('aiming'); show('calRedo', true);
+  needed().forEach(p => { PR.left[p.i] = 3; placeTarget(p); });
+  practiceBar();
+}
+function practiceBar() { $('cbar').textContent = 'Test shots: move your hand onto ' + (S.nPlayers === 2 ? 'your colored target' : 'the target') + ' and drop your thumb · ' + needed().map(p => (S.nPlayers === 2 ? p.name + ' ' : '') + (3 - PR.left[p.i]) + '/3').join(' · '); }
+function placeTarget(p) {
+  document.querySelector('.ptarget.p' + p.i)?.remove();
+  const t = document.createElement('div'); t.className = 'ptarget p' + p.i; t.style.setProperty('--c', p.col);
+  const side = S.nPlayers === 2 ? (p.i ? [.55, .88] : [.12, .45]) : [.15, .85];
+  t.style.left = rand(...side) * innerWidth + 'px'; t.style.top = rand(.25, .78) * innerHeight + 'px';
+  document.body.appendChild(t); p.target = t;
+}
+function practiceShot(p) {
+  if (!p.target) return;
+  sfx.pew(p.i);
+  const r = p.target.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const x = innerWidth / 2 + p.px.x, y = innerHeight / 2 + p.px.y;
+  tracers.push({ a: [innerWidth * (S.nPlayers === 2 ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: [x, y], life: .14, col: p.rgba });
+  if (Math.hypot(x - cx, y - cy) < 70) {
+    tone(1046, 1568, .15, 'triangle', .12); p.target.remove(); p.target = null; PR.left[p.i]--;
+    if (PR.left[p.i] > 0) setTimeout(() => S.phase === 'practice' && placeTarget(p), 250);
+    practiceBar();
+    if (needed().every(q => PR.left[q.i] <= 0)) { show('cbar', false); show('calRedo', false); toast('Nice shooting!'); setTimeout(startGame, 700); }
+  }
+}
+function endPractice() { document.querySelectorAll('.ptarget').forEach(t => t.remove()); players.forEach(p => p.target = null); show('calRedo', false); }
+$('calRedo').onclick = () => { endPractice(); S.phase = 'calib'; players.forEach(p => { p.cross.classList.add('hidden'); }); document.body.classList.remove('aiming'); beginCalPoints(); };
 function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const a = modelAim(p), k = CFG.gain / 2.4; p.mx[2] -= a.x / k; p.my[2] -= a.y / k; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
 
 /* ---------- intro story ---------- */
@@ -1093,8 +1147,8 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
 $('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
 $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
-$('goHand').onclick = async () => {
-  A().resume?.(); show('menuErr', false);
+async function goHand(n) {
+  A().resume?.(); show('menuErr', false); S.nPlayers = n;
   if (!ST.seen) { show('menu', false); await playStory(); }
   S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; show('menu', false); show('calib', true); show('cam', true);
   $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
@@ -1104,12 +1158,15 @@ $('goHand').onclick = async () => {
     $('menuErr').textContent = e.name === 'NotSecure' ? 'The camera only works on the secure link: https://angadmedi.github.io/demon-kittens/' : e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'Camera or hand tracking could not start (' + (e.name || 'error') + '). Try reloading, or play with mouse or touch.';
     show('menuErr', true);
   }
-};
+  try { await landmarker?.setOptions({ numHands: n }); } catch (e) {}
+}
+$('goHand1').onclick = () => goHand(1);
+$('goHand2').onclick = () => goHand(2);
 function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
-$('calSkip').onclick = () => finishCal(true);
-$('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; CAL.step = -1; CAL.wait = 0; players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
+
+$('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
 document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
