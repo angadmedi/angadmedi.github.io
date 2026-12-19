@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demon Kittens</title>
 <meta name="claude:search" content="A cozy low-poly 3D co-op shooter set in Lake Placid. Two players aim finger guns at the TV to pop demon kittens sent by the Kitty King, starting in a wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
@@ -109,6 +110,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
       <button id="goHand">Play with finger guns</button>
       <button id="goMouse" class="ghost">Play with mouse or touch</button>
     </div>
+    <div class="row"><button id="goStory" class="ghost">Watch the story</button></div>
     <p id="menuErr" class="err hidden"></p>
     <p class="small">One or two players. Point at a screen edge to look around.</p>
   </div>
@@ -157,6 +159,32 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <p class="againHint">Drop a thumb to play again</p>
     <div class="row" style="justify-content:center"><button id="again2">Play again</button><button class="ghost toMenu">Menu</button></div>
   </div>
+</div>
+
+<style>
+#story{position:fixed;inset:0;background:#000;overflow:hidden;cursor:pointer}
+#stage{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
+#stage>*{position:absolute}
+#stage .bg{inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
+#stage .fig{transform-origin:50% 100%;filter:drop-shadow(0 18px 14px rgba(20,8,10,.45))}
+#stage .shade{inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(120,10,30,.35),rgba(20,0,10,.85));opacity:0;pointer-events:none}
+#stage .mist{inset:-10%;background:radial-gradient(ellipse 40% 18% at 30% 70%,rgba(255,235,240,.35),transparent),radial-gradient(ellipse 50% 20% at 75% 62%,rgba(255,230,235,.3),transparent);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translateX(6%)}}
+#stage .fly{width:.5%;aspect-ratio:1;border-radius:50%;background:#ffe9a8;box-shadow:0 0 12px 4px rgba(255,220,130,.8);animation:bob 3s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translate(20px,-30px);opacity:.3}}
+#cap{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);width:min(860px,90vw);background:rgba(255,246,230,.94);border-radius:20px;padding:18px 26px;font-size:clamp(17px,2.2vw,26px);line-height:1.35;font-weight:800;box-shadow:0 8px 0 rgba(59,42,74,.35);min-height:1.35em;opacity:0;transition:opacity .4s}
+#cap.on{opacity:1}
+#storyTitle{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 6px 0 var(--ink);font-family:"Lilita One";font-size:clamp(56px,11vw,140px);line-height:1;pointer-events:none;opacity:0}
+#storyTitle small{display:block;font-family:Nunito;font-weight:800;font-size:clamp(16px,2.4vw,28px);text-shadow:0 2px 0 var(--ink)}
+#skip{position:fixed;right:18px;top:18px;background:rgba(255,246,230,.9);color:var(--ink);box-shadow:none;padding:10px 18px;min-height:44px}
+#tapHint{position:fixed;left:18px;top:22px;color:rgba(255,255,255,.75);font-weight:800;font-size:14px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+</style>
+<div id="story" class="hidden">
+  <div id="stage"></div>
+  <div id="storyTitle"></div>
+  <div id="cap"></div>
+  <div id="tapHint">Tap to continue</div>
+  <button id="skip">Skip story</button>
 </div>
 
 <script type="module">
@@ -762,6 +790,7 @@ const video = $('vid'), camfx = $('camfx'), cc = camfx.getContext('2d');
 let landmarker = null, lastVT = -1;
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 async function startCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), { name: window.isSecureContext ? 'NoCamera' : 'NotSecure' });
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
   video.srcObject = stream; await video.play();
   const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -847,20 +876,120 @@ function calibStep(dt) {
 }
 function recenter() { activePlayers().forEach(p => { if (p.tip) { p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
 
+/* ---------- intro story ---------- */
+const ART = 'art/';
+['living.jpg', 'driveway.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].forEach(f => { const i = new Image(); i.src = ART + f; });
+const ST = { adv: null, skip: false, seen: false };
+const stage = $('stage');
+function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
+function el(tag, cls, css = {}) { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); stage.appendChild(e); return e; }
+function fig(src, left, bottom, h, z = 2) { const e = el('img', 'fig', { left: left + '%', bottom: bottom + '%', height: h + '%', zIndex: z, transform: 'translateX(-50%)' }); e.src = ART + src; e.alt = ''; return e; }
+const anim = (e, kf, ms, o = {}) => e.animate(kf, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards', ...o });
+async function caption(t) {
+  const c = $('cap'); c.classList.add('on'); c.textContent = '';
+  for (let i = 1; i <= t.length && !ST.skip; i++) { c.textContent = t.slice(0, i); await new Promise(r => setTimeout(r, 24)); }
+  c.textContent = t;
+}
+function bgImg(src) { const b = el('img', 'bg', { zIndex: 0 }); b.src = ART + src; b.alt = ''; return b; }
+function fadeTo(color, ms) { return anim(stage, [{ filter: 'brightness(1)' }, { filter: 'brightness(0)' }], ms); }
+sfx.thunder = () => { try { const a = A(), d = 2.2, b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = .9; s.connect(f).connect(g).connect(a.destination); s.start(); } catch (e) {} };
+sfx.chime = () => [659, 784, 988, 1318].forEach((f, i) => tone(f, f, .5, 'sine', .07, i * .16));
+sfx.fanfare = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, f, .22, 'triangle', .1, i * .12));
+async function playStory() {
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  try {
+    // 1. Lake Placid
+    let bg = bgImg('driveway.jpg'); el('div', 'mist', { zIndex: 1 });
+    for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
+    anim(bg, [{ transform: 'scale(1.02)' }, { transform: 'scale(1.14) translate(-1%,1%)' }], 9000, { easing: 'linear' });
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
+    sfx.chime();
+    const t = $('storyTitle'); t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
+    await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
+    await caption('A quiet evening at the cabin, up past the birches at number 14.');
+    await wait(2800);
+    if (ST.skip) return;
+    fadeTo(0, 700); await wait(750);
+    // 2. Living room, Janet, Dao and Frida
+    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
+    anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.0)' }], 9000, { easing: 'linear' });
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 900);
+    const janet = fig('janet3.webp', 24, 1, 74, 3), dao = fig('dao0.webp', 76, 1, 77, 3), frida = fig('frida0.webp', 51, -2, 34, 4);
+    anim(janet, [{ transform: 'translateX(-160%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 300 });
+    anim(dao, [{ transform: 'translateX(120%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 600 });
+    anim(frida, [{ transform: 'translateX(-50%) translateY(120%)' }, { transform: 'translateX(-50%) translateY(-18%)' , offset: .7 }, { transform: 'translateX(-50%) translateY(0)' }], 1000, { delay: 1300 });
+    setTimeout(() => !ST.skip && sfx.fridaMew(), 1900);
+    await wait(700);
+    await caption('Janet and Dao were hanging out with their favorite cat, Frida.');
+    await wait(3200);
+    if (ST.skip) return;
+    // 3. The Kitty King
+    const shade = el('div', 'shade', { zIndex: 5 });
+    sfx.thunder(); sfx.dread();
+    anim(shade, [{ opacity: 0 }, { opacity: 1 }], 900);
+    anim(stage, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(calc(-50% - 10px),calc(-50% + 6px))' }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 6px))' }, { transform: 'translate(-50%,-50%)' }], 500, { iterations: 2 });
+    const king = fig('king.webp', 50, 8, 92, 6);
+    king.style.filter = 'brightness(.75) drop-shadow(0 0 40px rgba(255,40,60,.75))';
+    anim(king, [{ opacity: 0, transform: 'translateX(-50%) scale(.85)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 1800, { delay: 400 });
+    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-6%) scaleX(1.05)' }], 400, { delay: 300, iterations: 3, direction: 'alternate' });
+    await wait(900);
+    await caption('But deep beneath the town, Meow Tse Tung, the Kitty King, had his eye on Frida.');
+    await wait(3600);
+    if (ST.skip) return;
+    // 4. The minions
+    anim(king, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-50%) scale(1.1)' }], 900);
+    anim(shade, [{ opacity: 1 }, { opacity: .45 }], 900);
+    const srcs = ['kitten1.webp', 'kitten3.webp', 'kitten0.webp'];
+    for (let i = 0; i < 12; i++) {
+      const k = fig(srcs[i % 3], 110, rand(25, 70), rand(16, 30), 7);
+      const dx = rand(-140, -60), dy = rand(-20, 20), r = rand(-15, 15);
+      anim(k, [{ transform: 'translateX(-50%) translate(0,0) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .1 }, { transform: `translateX(-50%) translate(${dx}vw,${dy}vh) rotate(${r}deg)`, opacity: 1 }], rand(2600, 4200), { delay: i * 230, easing: 'ease-in-out' });
+      setTimeout(() => !ST.skip && (i % 3 === 0 ? sfx.mew() : sfx.hiss()), 400 + i * 230);
+    }
+    frida.src = ART + 'frida3.webp';
+    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-14%)' }, { transform: 'translateX(-50%)' }], 700, { delay: 600 });
+    setTimeout(() => !ST.skip && sfx.fridaMew(), 700);
+    await wait(500);
+    await caption('He sent his demon minions to snatch her away!');
+    await wait(3000);
+    if (ST.skip) return;
+    // 5. Save Frida
+    anim(shade, [{ opacity: .45 }, { opacity: .15 }], 700);
+    anim(janet, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-30%) scale(1.12)' }], 900);
+    anim(dao, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-70%) scale(1.12)' }], 900);
+    janet.style.filter = 'drop-shadow(0 0 26px rgba(255,111,168,.9))'; dao.style.filter = 'drop-shadow(0 0 26px rgba(143,208,90,.9))';
+    await caption('Janet and Dao raised their finger guns. Nobody takes Frida.');
+    await wait(2600);
+    $('cap').classList.remove('on'); sfx.fanfare();
+    t.innerHTML = 'Save Frida!<small>Level 1 · The Living Room</small>';
+    anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
+    await wait(2600);
+  } finally {
+    ST.seen = true; ST.adv = null;
+    stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
+$('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.(); });
+$('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
+addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
+
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-$('goMouse').onclick = () => { A().resume?.(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
+$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
+$('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 $('goHand').onclick = async () => {
   A().resume?.(); show('menuErr', false);
+  if (!ST.seen) { show('menu', false); await playStory(); }
   S.mode = 'hand'; S.phase = 'calib'; S.recal = false; show('menu', false); show('calib', true); show('cam', true);
   $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
   try { if (!landmarker) await startCamera(); }
   catch (e) {
     S.phase = 'menu'; show('calib', false); show('cam', false); show('menu', true);
-    $('menuErr').textContent = 'Camera or hand tracking could not start here (' + (e.name || 'error') + '). Open angadmedi.github.io/demon-kittens in Chrome or Safari, or play with the mouse.';
+    $('menuErr').textContent = e.name === 'NotSecure' ? 'The camera only works on the secure link: https://angadmedi.github.io/demon-kittens/' : e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'Camera or hand tracking could not start (' + (e.name || 'error') + '). Try reloading, or play with mouse or touch.';
     show('menuErr', true);
   }
 };
