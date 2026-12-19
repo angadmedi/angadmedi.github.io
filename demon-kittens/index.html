@@ -103,7 +103,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <ol>
       <li>Mirror the Mac or iPhone to the TV and go full screen.</li>
       <li>Put the camera by the TV, facing the couch.</li>
-      <li>Each player makes a finger gun and points it at the TV. Aim by pointing. Fire by dropping your thumb or flicking your wrist up.</li>
+      <li>Each player makes a finger gun and points it at the TV. Aim by pointing, drop your thumb to fire.</li>
     </ol>
     <label class="sl">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.7"><output id="stOut0">0.70</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
@@ -671,7 +671,7 @@ function spawn(big) {
 function clearKittens() { kittens.forEach(k => scene.remove(k.g)); kittens.length = 0; queue = []; }
 function hudOn(on) {
   ['hud', 'hint'].forEach(id => show(id, on));
-  players.forEach(p => { p.cross.classList.toggle('hidden', !(on && p.active)); p.gun.visible = on && p.active; });
+  players.forEach(p => { p.cross.classList.toggle('hidden', !(on && p.active)); p.gun.visible = false; });
   const two = activePlayers().length > 1;
   players.forEach(p => { p.cross.querySelector('b').classList.toggle('hidden', !two); p.gun.position.set(two ? (p.i ? .3 : -.3) : .3, -.27, -.85); });
   document.body.classList.toggle('aiming', on);
@@ -713,7 +713,7 @@ function kill(k, p) {
   sfx.mew(); scene.remove(k.g); kittens.splice(kittens.indexOf(k), 1);
 }
 function pastAim(p) {
-  const target = performance.now() - (S.mode === 'hand' ? (p.flickShot ? 170 : 110) : 0); p.flickShot = false;
+  const target = performance.now() - (S.mode === 'hand' ? 110 : 0); p.flickShot = false;
   for (let i = p.hist.length - 1; i >= 0; i--) if (p.hist[i].t <= target) return p.hist[i];
   return p.aim;
 }
@@ -733,7 +733,8 @@ function fire(p) {
     end = h ? h.point : ray.ray.intersectPlane(groundPlane, V3()) || ray.ray.at(20, V3());
     burst(end, 3, 0xe6cfa6, 1, .5, true);
   }
-  tracers.push({ a: screenOf(p.gun.userData.tip.getWorldPosition(V3())), b: screenOf(end), life: .14, col: p.rgba });
+  const two = activePlayers().length > 1;
+  tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: screenOf(end), life: .14, col: p.rgba });
 }
 
 /* ---------- kidnap cutscene ---------- */
@@ -837,7 +838,10 @@ function trackHands(now) {
     const L = v => Math.hypot(v.x, v.y, v.z) || 1e-6;
     const N = v => { const l = L(v); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
     // trigger: 3D thumb-tip distance to the side of the index finger, relative to hand size
-    p.thumb = Math.min(L(V(4, 5)), L(V(4, 6)), L(V(4, 9)), L(V(4, 10))) / L(V(0, 5));
+    const t3 = Math.min(L(V(4, 5)), L(V(4, 6)), L(V(4, 9)), L(V(4, 10))) / L(V(0, 5));
+    const ar2 = video.videoWidth / video.videoHeight, Q = i => ({ x: lm[i].x * ar2, y: lm[i].y }), D = (a2, b2) => Math.hypot(Q(a2).x - Q(b2).x, Q(a2).y - Q(b2).y);
+    const t2 = Math.min(D(4, 5), D(4, 6), D(4, 9), D(4, 10)) / (D(0, 5) || 1);
+    p.thumb = Math.max(t2, t3);
     // pointing direction in 3D (knuckle to tip, blended with wrist to tip)
     const a = N(V(8, 5)), b = N(V(8, 0)), v = N({ x: a.x * .65 + b.x * .35, y: a.y * .65 + b.y * .35, z: a.z * .65 + b.z * .35 });
     const yawRaw = Math.atan2(-v.x, -v.z), pitchRaw = Math.atan2(-v.y, Math.hypot(v.x, v.z));
@@ -848,14 +852,11 @@ function trackHands(now) {
     const moved = p.tip ? Math.hypot(rx - p.tip.x, ry - p.tip.y) : 1;
     p.tip = { x: p.fX.f(rx, now), y: p.fY.f(ry, now) };
     // flick-up detection (raw pitch speed)
-    let flick = false;
-    if (p.lastPitch) { const dtp = Math.max(.016, (now - p.lastPitch.t) / 1000), vel = (pitchRaw - p.lastPitch.v) / dtp; flick = vel > 5.5; }
-    p.lastPitch = { v: pitchRaw, t: now };
     if (S.phase === 'calib') continue;
     if (!p.active) {
       if (S.mode === 'hand' && ['play', 'intro'].includes(S.phase)) {
         p.joinT = moved < .02 ? p.joinT + 1 / 30 : 0;
-        if (p.joinT > 1.3) { p.active = true; p.center = { ...p.tip }; p.dir0 = { ...p.dir }; p.raw = { x: 0, y: 0 }; p.base = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
+        if (p.joinT > 1.3) { p.active = true; p.center = { ...p.tip }; p.dir0 = { ...p.dir }; p.raw = { x: 0, y: 0 }; p.base = p.baseCal = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
       }
       continue;
     }
@@ -865,12 +866,12 @@ function trackHands(now) {
     const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .006 + CFG.steady * .03;
     if (dd > dz) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
     // thumb trigger with a self-adjusting baseline so it never gets stuck
-    p.base = Math.max(p.thumb, p.base * (1 - .004), .25);
-    const lo = p.base * CFG.ratio, hi = p.base * (CFG.ratio + .18);
-    const canFire = now - p.lastFire > 260;
-    if (p.armed && p.thumb < lo && canFire) { p.armed = false; p.lastFire = now; fire(p); }
-    else if (!p.armed && p.thumb > hi) p.armed = true;
-    else if (flick && canFire) { p.lastFire = now; p.flickShot = true; fire(p); }
+    p.base = Math.max(p.thumb, p.base * (1 - .002), (p.baseCal || .6) * .75);
+    const lo = p.base * CFG.ratio, hi = p.base * (CFG.ratio + .22);
+    p.lowN = p.thumb < lo ? (p.lowN || 0) + 1 : 0;
+    p.highN = p.thumb > hi ? (p.highN || 0) + 1 : 0;
+    if (p.armed && p.lowN >= 2 && now - p.lastFire > 350) { p.armed = false; p.lastFire = now; fire(p); }
+    else if (!p.armed && p.highN >= 3) p.armed = true;
   }
 }
 function calibStep(dt) {
@@ -888,7 +889,7 @@ function calibStep(dt) {
   $('calibText').textContent = present.length === 2 ? 'Both of you: hold still…' : 'Hold still… (second player can join any time)';
   if (Math.min(...present.map(p => p.calT)) >= 1.1) {
     players.forEach(p => p.active = false);
-    present.forEach(p => { p.dir0 = { ...p.dir }; p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.base = Math.max(p.acc.reduce((a, b) => a + b, 0) / p.acc.length, .5); p.armed = true; p.active = true; });
+    present.forEach(p => { p.dir0 = { ...p.dir }; p.center = { ...p.tip }; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.base = p.baseCal = Math.max(p.acc.reduce((a, b) => a + b, 0) / p.acc.length, .5); p.armed = true; p.active = true; });
     if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; show('calib', false); hudOn(true); toast('Recalibrated'); }
     else startGame();
   }
