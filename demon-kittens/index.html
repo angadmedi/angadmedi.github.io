@@ -138,6 +138,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 </style>
 <div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i></div>
 <div id="cbar" class="hidden"></div>
+<button id="calSkip" class="hidden" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30">Skip the rest</button>
 
 <div id="pause" class="overlay hidden">
   <div class="card">
@@ -897,7 +898,7 @@ function defaultModel(p) {
 }
 function fitModel(p) {
   const S5 = p.cal.filter(Boolean);
-  if (S5.length < 4) { defaultModel(p); return false; }
+  if (S5.length < 3) { defaultModel(p); return false; }
   const X = S5.map(c => [c.f.tx, c.f.ty, 1]);
   const mx = solve3(X, S5.map(c => c.x)), my = solve3(X, S5.map(c => c.y));
   if (!mx || !my) { defaultModel(p); return false; }
@@ -933,22 +934,24 @@ function calibStep(dt) {
     $('calibTitle').textContent = 'Show your finger guns';
     $('calibText').textContent = present.length ? 'Got you! Starting calibration…' : 'Make a finger gun so the camera can see it.';
     players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
-    if (present.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) { CAL.step = 0; CAL.wait = 0; players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; p.calOn = present.includes(p); }); show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0); } }
+    if (present.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) { CAL.step = 0; CAL.wait = 0; show('calSkip', true); players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; p.calOn = present.includes(p); }); show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0); } }
     else CAL.wait = 0;
     return;
   }
   const rings = $('ctarget').querySelectorAll('i');
   players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .7, 0, 1) * 100); rings[p.i].style.opacity = present.includes(p) ? 1 : .15; });
-  if (!present.length) return;
+  if (!present.length) { $('cbar').textContent = "I can't see a hand. Keep your finger gun inside the camera view" + ' · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
+  if (CAL.lost) { CAL.lost = false; calTarget(CAL.step); }
   for (const p of present) {
     const cur = { ...feat(p) };
     const m = p.prev ? Math.hypot(cur.tx - p.prev.tx, cur.ty - p.prev.ty) : 0; p.prev = cur;
-    if (m > .012) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
+    if (m > .02) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
   }
   if (CAL.hold) { CAL.hold -= dt; return; }
-  if (Math.min(...present.map(p => p.calT)) >= .7) {
+  const steadyP = present.filter(p => p.calT >= .7);
+  if (steadyP.length && (steadyP.length === present.length || Math.max(...steadyP.map(p => p.calT)) >= 1.4)) {
     const [x, y] = CAL_PTS[CAL.step];
-    for (const p of present) {
+    for (const p of steadyP) {
       const n = p.acc.length, avg = k => p.acc.reduce((a, s2) => a + s2.f[k], 0) / n;
       p.cal[CAL.step] = { f: { tx: avg('tx'), ty: avg('ty') }, x: x * 2 - 1, y: 1 - y * 2, th: p.acc.reduce((a, s2) => a + s2.th, 0) / n };
       p.calT = 0; p.acc = [];
@@ -957,18 +960,31 @@ function calibStep(dt) {
     CAL.step++; CAL.hold = .45;
     if (CAL.step < CAL_PTS.length) { calTarget(CAL.step); return; }
     // done: fit each player who took part
+    finishCal();
+  }
+}
+function finishCal(force) {
+    const enough = p => p.cal && p.cal.filter(Boolean).length >= 3;
+    if (!players.some(enough)) {
+      if (!force) { CAL.step = 0; calTarget(0); return; }
+      const now = performance.now(), here = players.filter(p => p.tip && now - p.lastSeen < 600);
+      if (!here.length) return;
+      players.forEach(p => p.active = false);
+      here.forEach(p => { defaultModel(p); p.up = null; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true; });
+      CAL.step = -1; show('ctarget', false); show('cbar', false); show('calSkip', false);
+      if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Ready'); } else startGame();
+      return;
+    }
     players.forEach(p => p.active = false);
-    players.filter(p => p.cal && p.cal.filter(Boolean).length >= 3).forEach(p => {
+    players.filter(enough).forEach(p => {
       fitModel(p);
       const ths = p.cal.filter(Boolean).map(c => c.th);
       p.up = Math.max(ths.reduce((a, b) => a + b, 0) / ths.length, .4); p.down = p.up * .45;
       p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true;
     });
-    if (!activePlayers().length) { CAL.step = 0; calTarget(0); return; }
-    CAL.step = -1; show('ctarget', false); show('cbar', false);
+    CAL.step = -1; show('ctarget', false); show('cbar', false); show('calSkip', false);
     if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Calibrated'); }
     else startGame();
-  }
 }
 function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const a = modelAim(p), k = CFG.gain / 2.4; p.mx[2] -= a.x / k; p.my[2] -= a.y / k; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
 
@@ -1092,6 +1108,7 @@ $('goHand').onclick = async () => {
 function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
+$('calSkip').onclick = () => finishCal(true);
 $('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; CAL.step = -1; CAL.wait = 0; players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
