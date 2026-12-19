@@ -101,19 +101,21 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <p class="lede">Janet and Dao are hanging out with Frida when Meow Tse Tung, the Kitty King, sends his demon minions to kidnap her. Fend them off and get Frida back.</p>
     <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
     <ol>
-      <li>Mirror the Mac or iPhone to the TV and go full screen.</li>
-      <li>Put the camera by the TV, facing the couch.</li>
-      <li>Each player makes a finger gun. Move your hand to aim, drop your thumb to fire.</li>
+      <li>Open this on the Mac, mirror it to the TV and go full screen.</li>
+      <li>Janet and Dao each scan the code with their phone.</li>
+      <li>Point your phone at the TV to aim and tap the trigger to shoot.</li>
     </ol>
-    <label class="sl">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
+    <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
     <div class="row">
-      <button id="goHand1">Finger gun · 1 player</button>
-      <button id="goHand2">Finger guns · 2 players</button>
+      <button id="goPhone">Play with phone blasters</button>
       <button id="goMouse" class="ghost">Play with mouse or touch</button>
     </div>
     <div class="row"><button id="goStory" class="ghost">Watch the story</button></div>
     <p id="menuErr" class="err hidden"></p>
+    <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Experimental: webcam finger guns</summary>
+      <div class="row"><button id="goHand1" class="ghost">Finger gun · 1 player</button><button id="goHand2" class="ghost">Finger guns · 2 players</button></div>
+    </details>
     <p class="small">Point at a screen edge to look around.</p>
   </div>
 </div>
@@ -145,6 +147,19 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 #calRedo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30}
 </style>
 <button id="calRedo" class="ghost hidden" style="background:var(--cream)">Recalibrate</button>
+
+<div id="lobby" class="overlay hidden">
+  <div class="card center">
+    <p class="kicker">Phone blasters</p>
+    <h2>Grab your phones</h2>
+    <div id="qr" style="width:190px;height:190px;margin:14px auto;background:#fff;border-radius:14px;padding:8px"></div>
+    <p>Scan the code with your phone camera, or open <b id="lobbyUrl">…</b><br>and enter the code <b id="lobbyCode" class="big" style="font-size:34px;letter-spacing:.12em;color:#e8436f">····</b></p>
+    <div class="duo" style="justify-content:center"><span id="slot0"><i style="background:var(--pink)"></i>Janet · waiting</span><span id="slot1"><i style="background:var(--green)"></i>Dao · waiting</span></div>
+    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start.</p>
+    <div class="row" style="justify-content:center"><button id="lobbyStart" disabled>Start</button><button id="lobbyBack" class="ghost">Back</button></div>
+    <p id="lobbyErr" class="err"></p>
+  </div>
+</div>
 
 <div id="pause" class="overlay hidden">
   <div class="card">
@@ -699,7 +714,7 @@ function startGame() {
   Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, yaw: 0, waveWait: 0, wave: 0, introT: 0 });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
-  $('hint').textContent = S.mode === 'hand' ? 'C recenter · P pause' : 'Point at an edge to look around · P pause';
+  $('hint').textContent = S.mode === 'phone' ? 'Recenter on your phone · P pause' : S.mode === 'hand' ? 'C recenter · P pause' : 'Point at an edge to look around · P pause';
   hudOn(true); hud();
   banner('Level 1', 'The Living Room', 2400);
   setTimeout(() => { if (S.phase === 'intro') { sfx.dread(); banner('Meow Tse Tung attacks!', 'His minions are coming for Frida', 2200); } }, 2500);
@@ -725,6 +740,7 @@ function kill(k, p) {
   S.score += pts; hud();
   const c = k.hit.getWorldPosition(V3());
   pop('+' + pts, c, 'p' + p.i);
+  try { NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'hit', pts }); } catch (e) {}
   if (mult > 1) setTimeout(() => pop('x' + mult + ' combo', c.clone().add(V3(0, -.4, 0)), 'small'), 120);
   burst(c, k.big ? 30 : 18, pMats, 4.5, .7);
   burst(c, 5, 0xfff6e6, 1.4, .6, true);
@@ -1148,6 +1164,82 @@ $('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.
 $('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
 addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
 
+/* ---------- phone blasters ---------- */
+const NET = { peer: null, code: null, conns: [null, null] };
+const makeCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); };
+const loadScript = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+async function openLobby() {
+  S.mode = 'phone'; S.phase = 'lobby'; S.nPlayers = 2; show('menu', false); show('lobby', true); $('lobbyErr').textContent = '';
+  try {
+    if (!window.Peer) await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
+    if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+  } catch (e) { $('lobbyErr').textContent = 'Could not load the connection tools. Check the internet connection and try again.'; return; }
+  if (!NET.peer || NET.peer.destroyed) {
+    NET.code = makeCode();
+    NET.peer = new Peer('demonkittens-' + NET.code);
+    NET.peer.on('connection', onConn);
+    NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) {} });
+    NET.peer.on('error', e => {
+      if (e.type === 'unavailable-id') { NET.peer.destroy(); NET.peer = null; openLobby(); }
+      else if (e.type !== 'peer-unavailable') $('lobbyErr').textContent = 'Connection problem (' + e.type + ').';
+    });
+    await new Promise(r => NET.peer.open ? r() : NET.peer.on('open', r));
+  }
+  const url = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'blaster.html#' + NET.code;
+  $('lobbyCode').textContent = NET.code; $('lobbyUrl').textContent = url.replace(/^https?:\/\//, '').replace(/#.*/, '');
+  const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
+  lobbyUI();
+}
+function lobbyUI() {
+  players.forEach(p => { const sl = $('slot' + p.i); sl.lastChild.textContent = p.name + (NET.conns[p.i]?.open ? ' · connected ✓' : ' · waiting'); });
+  $('lobbyStart').disabled = !NET.conns.some(c => c?.open);
+}
+function onConn(conn) {
+  conn.on('data', d => onPhone(conn, d));
+  conn.on('close', () => {
+    const i = NET.conns.indexOf(conn); if (i < 0) return;
+    NET.conns[i] = null; players[i].active = false; players[i].phone = null;
+    if (['play', 'intro', 'kidnap'].includes(S.phase)) { hudOn(true); toast(players[i].name + "'s phone disconnected"); }
+    lobbyUI();
+  });
+}
+function onPhone(conn, d) {
+  if (d.t === 'hi') {
+    let i = d.name === 'Dao' ? 1 : 0;
+    const taken = j => NET.conns[j] && NET.conns[j] !== conn && NET.conns[j].open;
+    if (taken(i)) i = 1 - i;
+    if (taken(i)) { conn.send({ t: 'full' }); return; }
+    NET.conns[i] = conn; const p = players[i];
+    p.phone = { yaw: 0, pitch: 0, ok: false }; p.active = true; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 };
+    conn.send({ t: 'role', i, name: p.name, col: p.col });
+    lobbyUI(); toast(p.name + "'s blaster connected");
+    if (['play', 'intro', 'kidnap'].includes(S.phase)) hudOn(true);
+    return;
+  }
+  const i = NET.conns.indexOf(conn); if (i < 0) return;
+  const p = players[i];
+  if (d.t === 'o') {
+    p.phone.yaw = d.y; p.phone.pitch = d.p; p.lastSeen = performance.now();
+    if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = d.y; p.phone.p0 = d.p; }
+  } else if (d.t === 'c') {
+    if (p.phone.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; toast(p.name + ' recentered'); }
+  } else if (d.t === 'f') {
+    if (!storyEl.classList.contains('hidden')) { ST.adv?.(); return; }
+    if (S.phase === 'lobby') { startFromLobby(); return; }
+    fire(p);
+  }
+}
+async function startFromLobby() {
+  if (!NET.conns.some(c => c?.open)) return;
+  show('lobby', false); players.forEach(p => p.active = !!NET.conns[p.i]?.open);
+  players.forEach(p => { if (p.phone?.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; } });
+  if (!ST.seen) { S.phase = 'story'; await playStory(); }
+  startGame();
+}
+$('lobbyStart').onclick = () => { A().resume?.(); startFromLobby(); };
+$('lobbyBack').onclick = () => { show('lobby', false); show('menu', true); S.phase = 'menu'; };
+$('goPhone').onclick = () => { A().resume?.(); openLobby(); };
+
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
@@ -1205,6 +1297,11 @@ function loop(now) {
   trackHands(now);
   if (S.phase === 'calib') calibStep(dt);
   for (const p of players) {
+    if (S.mode === 'phone' && p.active && p.phone?.ok) {
+      const deg = 58 / CFG.gain, dy = ((p.phone.yaw - p.phone.y0) % 360 + 540) % 360 - 180;
+      p.raw.x = clamp(dy / deg, -1.05, 1.05); p.raw.y = clamp((p.phone.pitch - p.phone.p0) / (deg * .75), -1.05, 1.05);
+      const g = Math.min(1, dt * 30); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g;
+    }
     if (S.mode === 'hand' && p.active) { const g = Math.min(1, dt * 24); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g; }
     p.hist.push({ t: now, x: p.aim.x, y: p.aim.y });
     while (p.hist.length && p.hist[0].t < now - 400) p.hist.shift();
