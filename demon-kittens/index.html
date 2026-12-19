@@ -914,7 +914,7 @@ async function playStory() {
     stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
     anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.0)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 900);
-    const janet = fig('janet3.webp', 24, 1, 74, 3), dao = fig('dao0.webp', 76, 1, 77, 3), frida = fig('frida0.webp', 51, -2, 34, 4);
+    const janet = fig('janet3.webp', 24, 1, 74, 3), dao = fig('dao0.webp', 76, 1, 77, 3), frida = fig('frida0.webp', 50, 13, 30, 4);
     anim(janet, [{ transform: 'translateX(-160%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 300 });
     anim(dao, [{ transform: 'translateX(120%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 600 });
     anim(frida, [{ transform: 'translateX(-50%) translateY(120%)' }, { transform: 'translateX(-50%) translateY(-18%)' , offset: .7 }, { transform: 'translateX(-50%) translateY(0)' }], 1000, { delay: 1300 });
@@ -943,7 +943,7 @@ async function playStory() {
     for (let i = 0; i < 12; i++) {
       const k = fig(srcs[i % 3], 110, rand(25, 70), rand(16, 30), 7);
       const dx = rand(-140, -60), dy = rand(-20, 20), r = rand(-15, 15);
-      anim(k, [{ transform: 'translateX(-50%) translate(0,0) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .1 }, { transform: `translateX(-50%) translate(${dx}vw,${dy}vh) rotate(${r}deg)`, opacity: 1 }], rand(2600, 4200), { delay: i * 230, easing: 'ease-in-out' });
+      anim(k, [{ transform: 'translateX(-50%) translate(0,0) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .85 }, { transform: `translateX(-50%) translate(${dx}vw,${dy}vh) rotate(${r}deg)`, opacity: 0 }], rand(2600, 4200), { delay: i * 230, easing: 'ease-in-out' });
       setTimeout(() => !ST.skip && (i % 3 === 0 ? sfx.mew() : sfx.hiss()), 400 + i * 230);
     }
     frida.src = ART + 'frida3.webp';
@@ -1017,10 +1017,12 @@ function resize() {
 addEventListener('resize', resize); resize(); hud();
 
 let last = performance.now();
+const storyEl = $('story');
 const aimTarget = V3();
 function liftAt(x, z) { let h = 0; for (const b of aabbs) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) h = Math.max(h, b.h); return h; }
 function loop(now) {
   requestAnimationFrame(loop);
+  if (!storyEl.classList.contains('hidden')) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
   trackHands(now);
   if (S.phase === 'calib') calibStep(dt);
