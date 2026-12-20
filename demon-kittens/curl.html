@@ -130,7 +130,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
       <div class="ring off" id="ring0" style="--c:var(--pink)"><span>Janet</span></div>
       <div class="ring off" id="ring1" style="--c:var(--green)"><span>Dao</span></div>
     </div>
-    <p class="small">Janet on the left, Dao on the right. Next you'll aim your fist at the middle and the four corners of the screen so the scope moves the way your arm does. Keep your arm out and still while you hold. Playing solo? Just use one hand.</p>
+    <p class="small">Janet on the left, Dao on the right. First you'll show an open hand, then a fist, then two curls. Then you'll aim at 5 dots. Playing solo? Just use one arm.</p>
   </div>
 </div>
 
@@ -946,7 +946,13 @@ async function startCamera() {
   const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate }, runningMode: 'VIDEO', numPoses: 2, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
   try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts('GPU')); }
   catch (e) { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts('CPU')); }
+  const hopts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+  try { handLm = await vision.HandLandmarker.createFromOptions(files, hopts('GPU')); }
+  catch (e) { try { handLm = await vision.HandLandmarker.createFromOptions(files, hopts('CPU')); } catch (e2) { handLm = null; } }
 }
+let handLm = null;
+const SET = { started: false, hands: null, wait: 0, doneT: 0, t: 0 };
+function stopHandTracker() { try { handLm?.close(); } catch (e) {} handLm = null; SET.hands = null; }
 const ARM = { L: [11, 13, 15], R: [12, 14, 16] };
 const BODY = [[11, 12], [11, 23], [12, 24], [23, 24]];
 function drawCam(bodies) {
@@ -997,7 +1003,9 @@ function trackHands(now) {
     // the blaster arm is whichever wrist is held higher (with a little stickiness so it doesn't flip-flop)
     const okL = vis(lm, 13) && vis(lm, 15), okR = vis(lm, 14) && vis(lm, 16);
     const hL = okL ? lm[11].y - lm[15].y : -9, hR = okR ? lm[12].y - lm[16].y : -9;
-    if (!p.side || (p.side === 'L' && !okL) || (p.side === 'R' && !okR)) p.side = hL >= hR ? 'L' : 'R';
+    p.pose = lm;
+    if (p.sideLock) {}
+    else if (!p.side || (p.side === 'L' && !okL) || (p.side === 'R' && !okR)) p.side = hL >= hR ? 'L' : 'R';
     else if (p.side === 'L' && hR > hL + .12) p.side = 'R';
     else if (p.side === 'R' && hL > hR + .12) p.side = 'L';
     if ((p.side === 'L' && !okL) || (p.side === 'R' && !okR)) { p.tip = null; p.isGun = false; continue; }
@@ -1008,7 +1016,7 @@ function trackHands(now) {
     const mx = (lm[11].x + lm[12].x) / 2, my = (lm[11].y + lm[12].y) / 2;
     const rx = .5 + (mx - lm[wr].x) / sw * .16, ry = .5 + (lm[wr].y - my) / sw * .16;
     p.tip = { x: p.fX.f(rx, now), y: p.fY.f(ry, now) };
-    const ang = lm.w ? elbowAngle(lm.w, p.side) : elbowAngle(lm, p.side);
+    const ang = lm.w ? elbowAngle(lm.w, p.side) : elbowAngle(lm, p.side); p.ang = ang;
     if (S.phase === 'calib') continue;
     if (!p.active) continue;
     if (!p.mx) defaultModel(p);
@@ -1018,13 +1026,16 @@ function trackHands(now) {
     curlTrigger(p, now, ang);
   }
   drawCam(pairs.map(([lm, p]) => ({ lm, p })));
+  if (S.phase === 'calib' && CAL.step < 0 && handLm) {
+    try { const hr = handLm.detectForVideo(video, now); SET.hands = (hr.landmarks || []).map((lm, i) => ({ lm, w: (hr.worldLandmarks || [])[i] })); } catch (e) { SET.hands = null; }
+  }
 }
 // Curl trigger: fires when the elbow bends quickly by CFG.curl degrees (a fast bicep curl).
 // The shot goes where the fist was aimed just before the curl started, and the crosshair holds still while the arm goes back out.
 function curlTrigger(p, now, ang) {
   p.ph = p.ph || []; p.ph.push({ t: now, v: ang, x: p.raw.x, y: p.raw.y });
   while (p.ph.length && p.ph[0].t < now - 900) p.ph.shift();
-  const need = CFG.curl;
+  const need = p.curlNeed ? p.curlNeed * CFG.curl / 50 : CFG.curl;
   let hi = null;
   for (const h of p.ph) if (h.t >= now - 450 && (!hi || h.v > hi.v)) hi = h;
   const bend = hi ? hi.v - ang : 0;
@@ -1115,16 +1126,7 @@ function calibStep(dt) {
   const now = performance.now();
   const seen = needed().filter(p => p.tip && now - p.lastSeen < 250);
   const present = seen.filter(p => p.isGun);
-  if (CAL.step < 0) {
-    $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, step into view' : 'Step into view';
-    const missing = needed().filter(p => !present.includes(p));
-    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : seen.length > present.length ? 'I see you. Now raise your blaster arm so the camera can see your elbow and fist.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Stand back so the camera sees your head, shoulders and arms.';
-    players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
-    $('ring1').classList.toggle('hidden', S.nPlayers === 1);
-    if (!missing.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) beginCalPoints(); }
-    else CAL.wait = 0;
-    return;
-  }
+  if (CAL.step < 0) { setupStep(dt, seen, present); return; }
   const rings = $('ctarget').querySelectorAll('i');
   players.forEach(p => { if (!present.includes(p) && now - p.lastSeen > 600) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
   if (CAL.msgT > 0) { CAL.msgT -= dt; if (CAL.msgT <= 0) calTarget(CAL.step); return; }
@@ -1155,6 +1157,73 @@ function calibStep(dt) {
     finishCal();
   }
 }
+/* guided setup: open hand -> fist -> two curls */
+const ICON = { open: '✋', fist: '✊', curl: '💪', done: '✅' };
+function handShape(h) {
+  const w = h.w || h.lm, L = (a, b) => Math.hypot(w[a].x - w[b].x, w[a].y - w[b].y, (w[a].z - w[b].z) || 0);
+  const F = [[8, 6], [12, 10], [16, 14], [20, 18]];
+  if (F.filter(([t, q]) => L(t, 0) > L(q, 0) * 1.12).length >= 4) return 'open';
+  if (F.filter(([t, q]) => L(t, 0) < L(q, 0) * 1.02).length >= 3) return 'fist';
+  return 'other';
+}
+function matchHand(p) {
+  if (!p.pose || !SET.hands) return null;
+  let best = null;
+  for (const h of SET.hands) for (const side of ['L', 'R']) {
+    const wi = ARM[side][2], d = Math.hypot(h.lm[0].x - p.pose[wi].x, h.lm[0].y - p.pose[wi].y);
+    if (d < .15 && (!best || d < best.d)) best = { h, side, d };
+  }
+  return best;
+}
+function ringShow(p, stage, prog) {
+  const r = $('ring' + p.i); r.classList.remove('off'); r.style.setProperty('--p', clamp(prog, 0, 1) * 100);
+  const html = '<span><b style="display:block;font-size:44px;line-height:1.1">' + ICON[stage] + '</b>' + p.name + '</span>';
+  if (r.dataset.k !== stage) { r.innerHTML = html; r.dataset.k = stage; r.animate([{ transform: 'scale(.8)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); }
+}
+function setupStep(dt, seen, present) {
+  const need = needed();
+  $('ring1').classList.toggle('hidden', S.nPlayers === 1);
+  if (!SET.started) {
+    $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, step into view' : 'Step into view';
+    const missing = need.filter(p => !present.includes(p));
+    $('calibText').textContent = !missing.length ? 'Got you!' : seen.length > present.length ? 'I see you. Raise your blaster arm so the camera can see your elbow and hand.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Stand back so the camera sees your head, shoulders and arms.';
+    players.forEach(p => { const r = $('ring' + p.i); r.classList.toggle('off', !present.includes(p)); r.style.setProperty('--p', 0); });
+    if (!missing.length) { SET.wait += dt; if (SET.wait > .8) { SET.started = true; SET.t = 0; need.forEach(p => { p.sideLock = false; p.curlNeed = 0; p.set = { stage: handLm ? 'open' : 'curl', t: 0, reps: 0, hi: 0, lo: 999, up: true }; }); } }
+    else SET.wait = 0;
+    return;
+  }
+  SET.t += dt; show('cskip', SET.t > 10);
+  for (const p of need) {
+    const st = p.set; let prog = 0;
+    if (st.stage === 'open' || st.stage === 'fist') {
+      const m = present.includes(p) ? matchHand(p) : null, shape = m ? handShape(m.h) : null;
+      if (shape === st.stage) { st.t += dt; if (st.stage === 'open') { p.side = m.side; p.sideLock = true; } }
+      else st.t = Math.max(0, st.t - dt * .5);
+      prog = st.t / .6;
+      if (st.t >= .6) { const nx = st.stage === 'open' ? 'fist' : 'curl'; tone(st.stage === 'open' ? 660 : 880, st.stage === 'open' ? 880 : 1175, .14, 'triangle', .1); st.stage = nx; st.t = 0; prog = 0; }
+    } else if (st.stage === 'curl') {
+      const a = present.includes(p) ? p.ang : null;
+      if (a != null) {
+        st.hi = Math.max(st.hi, a);
+        if (st.up && a < st.hi - 45) { st.up = false; st.lo = a; tone(523, 659, .08, 'triangle', .08); }
+        else if (!st.up) { st.lo = Math.min(st.lo, a); if (a > st.hi - 20) { st.up = true; st.reps++; st.range = Math.max(st.range || 0, st.hi - st.lo); tone(784, 1046, .1, 'triangle', .1); } }
+      }
+      prog = (st.reps + (st.up ? 0 : .5)) / 2;
+      if (st.reps >= 2) { p.curlNeed = clamp(st.range * .5, 30, 75); st.stage = 'done'; sfx.chime(); }
+    } else prog = 1;
+    ringShow(p, st.stage, prog);
+  }
+  const order = ['open', 'fist', 'curl', 'done'], lag = need.reduce((a, p) => order.indexOf(p.set.stage) < order.indexOf(a) ? p.set.stage : a, 'done');
+  const reps = need.map(p => p.set.reps).reduce((a, b) => Math.min(a, b), 9);
+  const T = {
+    open: ['Hold your hand out, open', 'Arm out toward the TV, palm to the camera, fingers spread.'],
+    fist: ['Now make a fist', "That fist is your blaster. Keep your arm out."],
+    curl: ['Now do 2 quick bicep curls', 'Curl your fist up to your shoulder, then back out. This teaches the game your curl. ' + Math.min(reps, 2) + ' of 2'],
+    done: ['Locked in!', 'Next, aim at 5 dots so the crosshair follows your fist.']
+  }[lag];
+  $('calibTitle').textContent = T[0]; $('calibText').textContent = T[1];
+  if (lag === 'done') { SET.doneT += dt; if (SET.doneT > 1.1) { stopHandTracker(); SET.started = false; SET.doneT = 0; beginCalPoints(); } }
+}
 function beginCalPoints() {
   CAL.step = 0; CAL.wait = 0; CAL.hold = .3; CAL.msgT = 0;
   players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; });
@@ -1180,7 +1249,7 @@ function finishCal() {
   endCal();
 }
 function endCal() {
-  show('cskip', false);
+  show('cskip', false); stopHandTracker(); SET.started = false; show('calib', false);
   players.forEach(p => p.active = false);
   for (const p of needed()) {
     const ths = p.cal.filter(Boolean).map(c => c.th); if (!ths.length) ths.push(.8);
@@ -1410,7 +1479,7 @@ $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu'
 async function goHand(n) {
   A().resume?.(); show('menuErr', false); S.nPlayers = n;
   if (!ST.seen) { show('menu', false); await playStory(); }
-  S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; show('menu', false); show('calib', true); show('cam', true);
+  S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; SET.started = false; SET.wait = 0; SET.doneT = 0; show('menu', false); show('calib', true); show('cam', true);
   $('calibTitle').textContent = 'Loading body tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
   try { if (!landmarker) await startCamera(); }
   catch (e) {
