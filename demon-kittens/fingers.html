@@ -103,7 +103,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <ol>
       <li>Open this in Chrome on the Mac, mirror it to the TV and go full screen.</li>
       <li>Allow the camera, then make a finger gun: index finger out, other fingers curled.</li>
-      <li>Aim with your index finger and drop your thumb to shoot.</li>
+      <li>Aim with your index finger and flick your wrist up to shoot.</li>
     </ol>
     <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
@@ -126,7 +126,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
       <div class="ring off" id="ring0" style="--c:var(--pink)"><span>Janet</span></div>
       <div class="ring off" id="ring1" style="--c:var(--green)"><span>Dao</span></div>
     </div>
-    <p class="small">Janet on the left, Dao on the right. Next you'll aim your hand at the middle and the four corners of the screen so the scope moves the way your hand does. Keep your thumb up while you hold. Playing solo? Just use one hand.</p>
+    <p class="small">Janet on the left, Dao on the right. Next you'll aim your hand at the middle and the four corners of the screen so the scope moves the way your hand does. Keep your hand still while you hold. Playing solo? Just use one hand.</p>
   </div>
 </div>
 
@@ -164,8 +164,8 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <h2>Paused</h2>
     <label class="sl">Steadiness <input id="stIn" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
-    <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
-    <p class="small">More steadiness means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
+    <label class="sl">Flick size <input id="trigIn" type="range" min="10" max="45" step="1" value="22"><output id="trigOut">22°</output></label>
+    <p class="small">More steadiness means less shake but a slightly slower crosshair. Flick size is how far your finger has to snap up to fire. Lower it if shots don't register; raise it if aiming sets off shots.</p>
     <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button></div>
   </div>
 </div>
@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <h2>The kittens won this round</h2>
     <p class="big" style="font-size:64px" id="finalScore">0</p>
     <p id="bestLine">Best 0</p>
-    <p class="againHint">Drop a thumb to try again</p>
+    <p class="againHint">Flick to try again</p>
     <div class="row" style="justify-content:center"><button id="again">Try again</button><button class="ghost toMenu">Menu</button></div>
   </div>
 </div>
@@ -187,7 +187,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <p>Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway.</p>
     <p class="big" style="font-size:56px" id="lvlScore">0</p>
     <p><b>Next: Level 2 · The Driveway</b> (coming soon)</p>
-    <p class="againHint">Drop a thumb to play again</p>
+    <p class="againHint">Flick to play again</p>
     <div class="row" style="justify-content:center"><button id="again2">Play again</button><button class="ghost toMenu">Menu</button></div>
   </div>
 </div>
@@ -660,7 +660,7 @@ class OneEuro {
     return this.x;
   }
 }
-const CFG = { gain: 2.4, steady: .7, ratio: .55, dirGain: 1.8, posMix: .45 };
+const CFG = { flick: 22, gain: 2.4, steady: .7, ratio: .55, dirGain: 1.8, posMix: .45 };
 const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', '#8fd05a', 'rgba(143,208,90,A)', 0x8fd05a]].map(([name, col, rgba, hex], i) => ({
   i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), fYaw: new OneEuro(), fPitch: new OneEuro(), dir: null, dir0: { yaw: 0, pitch: 0 }, lastPitch: null, lastFire: 0, center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
   armed: true, base: .8, thumb: 1, tip: null, lastSeen: 0, prev: null, calT: 0, acc: [], joinT: 0, cross: $('cross' + i), gun: makeGun(hex), kick: 0, wrist: null
@@ -745,6 +745,7 @@ function kill(k, p) {
   sfx.mew(); scene.remove(k.g); kittens.splice(kittens.indexOf(k), 1);
 }
 function pastAim(p) {
+  if (p.shotAim) { const a = p.shotAim; p.shotAim = null; return a; }
   const target = performance.now() - (S.mode === 'hand' ? 80 : 0); p.flickShot = false;
   for (let i = p.hist.length - 1; i >= 0; i--) if (p.hist[i].t <= target) return p.hist[i];
   return p.aim;
@@ -906,9 +907,9 @@ function trackHands(now) {
     if (!p.mx) defaultModel(p);
     const am = modelAim(p), tx = clamp(am.x, -1.05, 1.05), ty = clamp(am.y, -1.05, 1.05);
     const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .004 + CFG.steady * .02;
-    if (dd > dz) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
+    if (dd > dz && !(now < (p.freezeUntil || 0))) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
     // thumb trigger with a self-adjusting baseline so it never gets stuck
-    trigger(p, now);
+    flick(p, now, pitchRaw);
   }
 }
 const CAL_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
@@ -944,7 +945,29 @@ function calTarget(i) {
   t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px';
   $('cbar').textContent = (i === 0 ? 'Aim your hand at the glowing dot and hold still' : 'Now move your hand to aim at this corner') + ' · ' + (i + 1) + ' of ' + CAL_PTS.length;
 }
-// Thumb trigger: learns each player's thumb-up and thumb-down levels and fires the instant the thumb drops past the midpoint.
+// Wrist-flick trigger: fires when the finger snaps upward quickly (like recoil).
+// The shot uses the aim from just before the flick started, and the crosshair is held still while the hand comes back down.
+function flick(p, now, pitch) {
+  p.ph = p.ph || []; p.ph.push({ t: now, v: pitch, x: p.raw.x, y: p.raw.y });
+  while (p.ph.length && p.ph[0].t < now - 600) p.ph.shift();
+  const need = CFG.flick * Math.PI / 180;
+  let lo = null;
+  for (const h of p.ph) if (h.t >= now - 200 && (!lo || h.v < lo.v)) lo = h;
+  const rise = lo ? pitch - lo.v : 0;
+  p.meter = { t: clamp(rise / need * .8, 0, 1), fire: .8 };
+  if (p.armed && rise > need && now - p.lastFire > 300 && p.isGun) {
+    let pre = p.ph[0];
+    for (const h of p.ph) { if (h.t <= lo.t - 40) pre = h; else break; }
+    p.armed = false; p.lastFire = now; p.peak = pitch;
+    p.raw.x = pre.x; p.raw.y = pre.y; p.aim.x = pre.x; p.aim.y = pre.y;
+    p.shotAim = { x: pre.x, y: pre.y }; p.freezeUntil = now + 450;
+    fire(p);
+  } else if (!p.armed) {
+    p.peak = Math.max(p.peak, pitch);
+    if (pitch < p.peak - need * .5 || now - p.lastFire > 700) p.armed = true;
+  }
+}
+// (old) Thumb trigger: learns each player's thumb-up and thumb-down levels and fires the instant the thumb drops past the midpoint.
 function trigger(p, now) {
   const t = p.thumb;
   if (p.up == null) { p.up = Math.max(t, .5); p.down = p.up * .45; }
@@ -966,7 +989,7 @@ function calibStep(dt) {
   if (CAL.step < 0) {
     $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, show your finger guns' : 'Show your finger gun';
     const missing = needed().filter(p => !present.includes(p));
-    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : seen.length > present.length ? 'I see a hand, now make a finger gun: index finger out, other fingers curled, thumb up.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
+    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : seen.length > present.length ? 'I see a hand, now make a finger gun: index finger out, other fingers curled.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
     players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
     $('ring1').classList.toggle('hidden', S.nPlayers === 1);
     if (!missing.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) beginCalPoints(); }
@@ -1039,7 +1062,7 @@ function startPractice() {
   needed().forEach(p => { PR.left[p.i] = 3; placeTarget(p); });
   practiceBar();
 }
-function practiceBar() { $('cbar').textContent = 'Test shots: move your hand onto ' + (S.nPlayers === 2 ? 'your colored target' : 'the target') + ' and drop your thumb · ' + needed().map(p => (S.nPlayers === 2 ? p.name + ' ' : '') + (3 - PR.left[p.i]) + '/3').join(' · '); }
+function practiceBar() { $('cbar').textContent = 'Test shots: move your hand onto ' + (S.nPlayers === 2 ? 'your colored target' : 'the target') + ' and flick your wrist up · ' + needed().map(p => (S.nPlayers === 2 ? p.name + ' ' : '') + (3 - PR.left[p.i]) + '/3').join(' · '); }
 function placeTarget(p) {
   document.querySelector('.ptarget.p' + p.i)?.remove();
   const t = document.createElement('div'); t.className = 'ptarget p' + p.i; t.style.setProperty('--c', p.col);
@@ -1242,7 +1265,7 @@ $('goPhone').onclick = () => { A().resume?.(); openLobby(); };
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
-$('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
+$('trigIn').addEventListener('input', e => { CFG.flick = +e.target.value; $('trigOut').textContent = CFG.flick + '°'; });
 $('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
 $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 async function goHand(n) {
