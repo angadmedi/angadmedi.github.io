@@ -55,6 +55,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
+#pw{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#pw span{background:rgba(255,246,230,.92);color:var(--ink);font-weight:800;font-size:16px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 0 rgba(59,42,74,.35)}
+.frozen #gl{filter:saturate(.7) hue-rotate(-12deg) brightness(1.05)}
 </style>
 <div id="cross0" class="cross hidden"><b>Janet</b></div>
 <div id="cross1" class="cross hidden"><b>Dao</b></div>
@@ -62,6 +65,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   <div><div id="score" class="big">0</div><div id="wave"></div></div>
   <div id="hearts"></div>
 </div>
+<div id="pw"></div>
 <div id="hint" class="hidden">C recenter · P pause</div>
 <div id="cam" class="hidden"><div class="view"><video id="vid" playsinline muted></video><canvas id="camfx"></canvas></div></div>
 <div id="msg"></div>
@@ -710,7 +714,7 @@ function hudOn(on) {
 }
 function startGame() {
   endPractice(); show('cbar', false);
-  clearKittens(); resetFrida();
+  clearKittens(); resetFrida(); clearPickups();
   Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, yaw: 0, waveWait: 0, wave: 0, introT: 0 });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
@@ -736,7 +740,7 @@ function hurt() {
 function kill(k, p) {
   const now = performance.now();
   S.combo = now - S.lastKill < 1600 ? S.combo + 1 : 0; S.lastKill = now;
-  const mult = Math.min(1 + S.combo, 5), pts = (k.big ? 300 : 100) * mult;
+  const mult = Math.min(1 + S.combo, 5), pts = (k.big ? 300 : 100) * mult * (S.pfx.treat > 0 ? 2 : 1);
   S.score += pts; hud();
   const c = k.hit.getWorldPosition(V3());
   pop('+' + pts, c, 'p' + p.i);
@@ -758,18 +762,124 @@ function fire(p) {
   const a = pastAim(p);
   sfx.pew(p.i); p.kick = 1;
   p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.4)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 140 });
-  ray.setFromCamera(v2.set(a.x, a.y), camera);
-  const h = ray.intersectObjects([...kittens.map(k => k.hit), ...blockers], false)[0];
+  const shots = S.pfx.spread > 0 ? [[0, 0], [-.13, .02], [.13, .02]] : [[0, 0]];
+  for (const [ox, oy] of shots) shootRay(p, a.x + ox, a.y + oy, ox !== 0);
+}
+function shootRay(p, ax, ay, extra) {
+  ray.setFromCamera(v2.set(ax, ay), camera);
+  const h = ray.intersectObjects([...pickups.map(k => k.hit), ...kittens.map(k => k.hit), ...blockers], false)[0];
   let end;
-  if (h && h.object.userData.k) {
+  if (h && h.object.userData.pk) { end = h.point; grabPickup(h.object.userData.pk, p); }
+  else if (h && h.object.userData.k) {
     const k = h.object.userData.k; end = h.point; k.hp--; k.flash = .1;
     if (k.hp <= 0) kill(k, p); else { sfx.hit(); burst(h.point, 6, pMats, 3, .35); }
   } else {
     end = h ? h.point : ray.ray.intersectPlane(groundPlane, V3()) || ray.ray.at(20, V3());
-    burst(end, 3, 0xe6cfa6, 1, .5, true);
+    if (!extra) burst(end, 3, 0xe6cfa6, 1, .5, true);
   }
   const two = activePlayers().length > 1;
   tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: screenOf(end), life: .14, col: p.rgba });
+}
+
+
+/* ---------- pickups you can shoot ---------- */
+const PICK = [
+  { id: 'heart', label: '+1 HEART', w: 24, ok: () => S.lives < 5 },
+  { id: 'bomb', label: 'CATNIP BOMB', w: 14, ok: () => kittens.length >= 3 },
+  { id: 'freeze', label: 'FREEZE', w: 17 },
+  { id: 'spread', label: 'SPREAD SHOT', w: 17 },
+  { id: 'treat', label: '2x POINTS', w: 15 },
+  { id: 'fake', label: 'FAKE HEART', w: 13 }
+];
+function heartPath(g, cx, cy, s) {
+  g.beginPath(); g.moveTo(cx, cy + s * .62);
+  g.bezierCurveTo(cx - s * .95, cy + .02 * s, cx - s * .72, cy - s * .78, cx, cy - s * .32);
+  g.bezierCurveTo(cx + s * .72, cy - s * .78, cx + s * .95, cy + .02 * s, cx, cy + s * .62); g.closePath();
+}
+function pickTex(id) {
+  return canvasTex(256, 256, g => {
+    const bub = { heart: '#ffd6de', fake: '#ffd6de', bomb: '#d9f5c4', freeze: '#d4f0ff', spread: '#fff1b8', treat: '#ffe0c2' }[id];
+    const gr = g.createRadialGradient(128, 128, 60, 128, 128, 128);
+    gr.addColorStop(0, bub); gr.addColorStop(.72, bub); gr.addColorStop(.74, 'rgba(255,255,255,.95)'); gr.addColorStop(.8, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill();
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 10; g.strokeStyle = '#3b2a4a';
+    if (id === 'heart' || id === 'fake') {
+      if (id === 'fake') {
+        g.fillStyle = '#3b2a4a';
+        g.beginPath(); g.moveTo(80, 88); g.lineTo(66, 44); g.lineTo(100, 74); g.fill();
+        g.beginPath(); g.moveTo(176, 88); g.lineTo(190, 44); g.lineTo(156, 74); g.fill();
+      }
+      heartPath(g, 128, 134, 100); g.fillStyle = id === 'fake' ? '#b3203a' : '#e8433a'; g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(96, 104, 14, 9, -.6, 0, 7); g.fill();
+      if (id === 'fake') { g.lineWidth = 7; g.beginPath(); g.moveTo(104, 150); g.quadraticCurveTo(128, 168, 152, 150); g.stroke(); g.beginPath(); g.moveTo(100, 126); g.lineTo(116, 132); g.moveTo(156, 126); g.lineTo(140, 132); g.stroke(); }
+    } else if (id === 'bomb') {
+      g.fillStyle = '#4c3a5c'; g.beginPath(); g.arc(122, 142, 62, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#7ccf4a'; for (const [x, y, r] of [[100, 134, 16], [134, 120, 13], [136, 160, 15], [108, 168, 10]]) { g.beginPath(); g.ellipse(x, y, r, r * .55, .7, 0, 7); g.fill(); }
+      g.strokeStyle = '#8a6a3a'; g.beginPath(); g.moveTo(160, 92); g.quadraticCurveTo(176, 62, 196, 64); g.stroke();
+      g.fillStyle = '#ffc94a'; g.beginPath(); g.arc(198, 62, 14, 0, 7); g.fill();
+    } else if (id === 'freeze') {
+      g.strokeStyle = '#2f8fd8'; g.lineWidth = 14;
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + c * 82, 128 + s * 82); g.moveTo(128 + c * 52 - s * 20, 128 + s * 52 + c * 20); g.lineTo(128 + c * 66, 128 + s * 66); g.lineTo(128 + c * 52 + s * 20, 128 + s * 52 - c * 20); g.stroke(); }
+    } else if (id === 'spread') {
+      g.fillStyle = '#ff6fa8';
+      for (const a of [-.42, 0, .42]) { g.save(); g.translate(128, 196); g.rotate(a); g.beginPath(); g.moveTo(0, -150); g.lineTo(-24, -104); g.lineTo(-9, -104); g.lineTo(-9, -24); g.lineTo(9, -24); g.lineTo(9, -104); g.lineTo(24, -104); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    } else if (id === 'treat') {
+      g.fillStyle = '#f29a4a'; g.beginPath(); g.ellipse(116, 128, 66, 40, 0, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(176, 128); g.lineTo(214, 96); g.lineTo(214, 160); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#3b2a4a'; g.beginPath(); g.arc(82, 118, 8, 0, 7); g.fill();
+      g.font = '900 54px Nunito, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#3b2a4a'; g.lineWidth = 9; g.strokeText('2x', 128, 222); g.fillText('2x', 128, 222);
+    }
+  });
+}
+const PTEX = {}; PICK.forEach(k => PTEX[k.id] = pickTex(k.id));
+const pickups = []; let pickT = 9;
+S.pfx = { freeze: 0, spread: 0, treat: 0 };
+function spawnPickup() {
+  const opts = PICK.filter(k => !k.ok || k.ok()), tot = opts.reduce((a, k) => a + k.w, 0);
+  let r = Math.random() * tot, kind = opts[0]; for (const k of opts) { if ((r -= k.w) <= 0) { kind = k; break; } }
+  const g = new THREE.Group(), side = Math.random() < .5 ? -1 : 1;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PTEX[kind.id], transparent: true, depthWrite: false }));
+  sp.scale.set(1, 1, 1); g.add(sp);
+  const hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.setScalar(.6); g.add(hit);
+  const z = rand(-3, .8), y = rand(1.3, 2.1);
+  g.position.set(side * 7.2, y, z); scene.add(g);
+  const pk = { kind, g, sp, hit, dir: -side, y, speed: rand(1.25, 1.7), t: rand(0, 6) };
+  hit.userData.pk = pk; pickups.push(pk);
+}
+function clearPickups() { pickups.forEach(p => scene.remove(p.g)); pickups.length = 0; pickT = 9; for (const k in S.pfx) S.pfx[k] = 0; pwHud(); }
+function grabPickup(pk, p) {
+  const at = pk.g.position.clone(); scene.remove(pk.g); pickups.splice(pickups.indexOf(pk), 1);
+  const id = pk.kind.id;
+  if (id === 'fake') { burst(at, 16, [M(0x3b2a4a), M(0xb3203a)].map(m => new THREE.MeshBasicMaterial({ color: m.color })), 3, .6); pop('FAKE!', at, 'small'); hurt(); return; }
+  burst(at, 22, pMats, 4, .7); burst(at, 4, 0xfff6e6, 1.2, .5, true);
+  [880, 1175, 1568].forEach((f, i) => tone(f, f, .12, 'triangle', .1, i * .07));
+  pop(pk.kind.label, at, 'p' + p.i);
+  if (id === 'heart') { S.lives = Math.min(5, S.lives + 1); hud(); }
+  else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => kill(k, p)); }
+  else S.pfx[id] = id === 'freeze' ? 6 : 8;
+  pwHud();
+}
+let pwKey = '';
+function pwHud() {
+  const parts = [['freeze', 'Freeze'], ['spread', 'Spread'], ['treat', '2x']].filter(([k]) => S.pfx[k] > 0).map(([k, n]) => n + ' ' + Math.ceil(S.pfx[k]));
+  const key = parts.join('|'); if (key === pwKey) return; pwKey = key;
+  $('pw').innerHTML = parts.map(t => '<span>' + t + '</span>').join('');
+  document.body.classList.toggle('frozen', S.pfx.freeze > 0);
+}
+function updatePickups(dt) {
+  if (S.phase === 'play') {
+    for (const k in S.pfx) if (S.pfx[k] > 0) S.pfx[k] = Math.max(0, S.pfx[k] - dt);
+    pwHud();
+    if (!S.waveWait && (queue.length || kittens.length)) { pickT -= dt; if (pickT <= 0) { spawnPickup(); pickT = rand(7, 12); } }
+  }
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const pk = pickups[i]; pk.t += dt;
+    if (S.phase === 'play') pk.g.position.x += pk.dir * pk.speed * dt * (S.pfx.freeze > 0 ? .6 : 1);
+    pk.g.position.y = pk.y + Math.sin(pk.t * 2.4) * .18;
+    pk.sp.material.rotation = Math.sin(pk.t * 1.8) * .18;
+    const s = 1 + Math.sin(pk.t * 5) * .05; pk.sp.scale.set(s, s, 1);
+    if (Math.abs(pk.g.position.x) > 7.6) { scene.remove(pk.g); pickups.splice(i, 1); }
+  }
 }
 
 /* ---------- kidnap cutscene ---------- */
@@ -1335,7 +1445,7 @@ function loop(now) {
     const goal = k.via || V3(CAM.x, 0, CAM.z);
     tmp.set(goal.x - p.x, 0, goal.z - p.z); const dist = tmp.length(); tmp.normalize();
     if (moving) {
-      p.x += tmp.x * k.speed * dt; p.z += tmp.z * k.speed * dt;
+      const sl = S.pfx.freeze > 0 ? .25 : 1; p.x += tmp.x * k.speed * sl * dt; p.z += tmp.z * k.speed * sl * dt;
       if (k.via && dist < .4) { k.via = null; k.fly = false; }
     }
     k.g.rotation.y = Math.atan2(tmp.x, tmp.z);
@@ -1366,7 +1476,7 @@ function loop(now) {
     if (S.phase === 'play' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.head.getWorldPosition(V3()).add(V3(0, .3, 0)), 'small'); }
   }
   lights.forEach((l, i) => { l.userData.b ??= l.intensity; l.intensity = l.userData.b * (1 + Math.sin(S.t * 7 + i * 3) * .03); });
-  updateParts(dt);
+  updateParts(dt); updatePickups(dt);
 
   // crosshairs & guns
   for (const p of players) {
@@ -1374,7 +1484,7 @@ function loop(now) {
     p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
     ray.setFromCamera(v2.set(p.aim.x, p.aim.y), camera);
-    const over = ray.intersectObjects(kittens.map(k => k.hit), false)[0];
+    const over = ray.intersectObjects([...pickups.map(k => k.hit), ...kittens.map(k => k.hit)], false)[0];
     p.cross.classList.toggle('hot', !!over);
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
     aimTarget.copy(over ? over.point : ray.ray.at(12, aimTarget));
