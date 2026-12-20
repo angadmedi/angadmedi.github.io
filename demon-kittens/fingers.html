@@ -139,6 +139,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 </style>
 <div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i></div>
 <div id="cbar" class="hidden"></div>
+<button id="cskip" class="ghost hidden" style="position:fixed;left:16px;bottom:16px;z-index:31">Skip calibration</button>
 <style>
 .ptarget{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:8px solid var(--c);background:radial-gradient(circle,var(--c) 0 14px,#fff 15px 26px,var(--c) 27px 34px,#fff 35px);box-shadow:0 0 0 3px rgba(30,18,40,.6),0 0 24px var(--c);z-index:25;pointer-events:none;animation:pin .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pin{from{transform:scale(0)}}
@@ -997,16 +998,20 @@ function calibStep(dt) {
     return;
   }
   const rings = $('ctarget').querySelectorAll('i');
-  players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
+  players.forEach(p => { if (!present.includes(p) && now - p.lastSeen > 600) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
   if (CAL.msgT > 0) { CAL.msgT -= dt; if (CAL.msgT <= 0) calTarget(CAL.step); return; }
   const missing = needed().filter(p => !present.includes(p));
+  if (missing.length && missing.every(p => now - p.lastSeen < 600)) return;
   if (missing.length && seen.length > present.length) { $('cbar').textContent = 'Make a finger gun to continue: index finger out, other fingers curled · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
   if (missing.length) { $('cbar').textContent = "I can't see " + (S.nPlayers === 2 ? missing.map(p => p.name + "'s").join(' or ') + ' hand' : 'your hand') + '. Keep it inside the camera view · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
   if (CAL.lost) { CAL.lost = false; calTarget(CAL.step); }
   for (const p of present) {
     const cur = { ...feat(p) };
-    const m = p.prev ? Math.hypot(cur.tx - p.prev.tx, cur.ty - p.prev.ty) : 0; p.prev = cur;
-    if (m > .015) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
+    const n = p.acc.length, ax = n ? p.acc.reduce((a, s2) => a + s2.f.tx, 0) / n : cur.tx, ay = n ? p.acc.reduce((a, s2) => a + s2.f.ty, 0) / n : cur.ty;
+    const m = Math.hypot(cur.tx - ax, cur.ty - ay); p.prev = cur;
+    if (m > .06) { p.calT = 0; p.acc = []; }
+    else if (m > .035) { p.calT = Math.max(0, p.calT - dt); }
+    else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); if (p.acc.length > 40) p.acc.shift(); }
   }
   if (CAL.hold) { CAL.hold -= dt; if (CAL.hold > 0) return; CAL.hold = 0; }
   if (present.every(p => p.calT >= .8)) {
@@ -1025,7 +1030,7 @@ function calibStep(dt) {
 function beginCalPoints() {
   CAL.step = 0; CAL.wait = 0; CAL.hold = .3; CAL.msgT = 0;
   players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; });
-  show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0);
+  show('calib', false); show('ctarget', true); show('cbar', true); show('cskip', true); calTarget(0);
 }
 function calQuality(p) {
   const c = p.cal, L = (c[1].f.tx + c[4].f.tx) / 2, Rr = (c[2].f.tx + c[3].f.tx) / 2, T = (c[1].f.ty + c[2].f.ty) / 2, B = (c[3].f.ty + c[4].f.ty) / 2;
@@ -1043,9 +1048,13 @@ function finishCal() {
     $('cbar').textContent = "Let's redo that. " + bad.join(' · ') + '.';
     return;
   }
+  endCal();
+}
+function endCal() {
+  show('cskip', false);
   players.forEach(p => p.active = false);
   for (const p of needed()) {
-    const ths = p.cal.map(c => c.th);
+    const ths = p.cal.filter(Boolean).map(c => c.th); if (!ths.length) ths.push(.8);
     p.up = Math.max(ths.reduce((a, b) => a + b, 0) / ths.length, .4); p.down = p.up * .45;
     p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true;
   }
@@ -1265,6 +1274,7 @@ $('goPhone').onclick = () => { A().resume?.(); openLobby(); };
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
+$('cskip').onclick = () => { for (const p of needed()) { if (p.tip) defaultModel(p); else { p.mx = [4.8, 0, -2.4]; p.my = [0, -5.6, 2.8]; } } toast('Calibration skipped: wherever your hand is now is the middle of the screen'); endCal(); };
 $('trigIn').addEventListener('input', e => { CFG.flick = +e.target.value; $('trigOut').textContent = CFG.flick + '°'; });
 $('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
 $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
