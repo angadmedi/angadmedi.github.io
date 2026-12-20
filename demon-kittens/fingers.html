@@ -1043,11 +1043,12 @@ function calQuality(p) {
 function finishCal() {
   const bad = [];
   for (const p of needed()) { fitModel(p); const q = calQuality(p); if (q) bad.push((S.nPlayers === 2 ? p.name + ': ' : '') + q); }
-  if (bad.length) {
-    sfx.hiss(); beginCalPoints(); CAL.msgT = 2.8;
-    $('cbar').textContent = "Let's redo that. " + bad.join(' · ') + '.';
-    return;
+  // Never send players back to redo calibration. If the corners were too close together to trust, aim from the middle dot with default sensitivity.
+  for (const p of needed()) {
+    const q = calQuality(p);
+    if (q && q.startsWith('move') && p.cal[0]) { const c = p.cal[0].f; p.mx = [4.8, 0, -4.8 * c.tx]; p.my = [0, -5.6, 5.6 * c.ty]; }
   }
+  if (bad.length) toast('Calibrated. If aim feels off, change Aim speed in the pause menu.');
   endCal();
 }
 function endCal() {
