@@ -101,6 +101,10 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 .ring.off{opacity:.35}
 .err{color:var(--red);font-weight:800}
 .center{text-align:center}
+.chaps{align-items:center}
+button.chip{min-height:38px;padding:8px 16px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(59,42,74,.35)}
+button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+#hint.up{bottom:16px;left:50%;transform:translateX(-50%)}
 </style>
 <div id="menu" class="overlay">
   <div class="card">
@@ -115,6 +119,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     </ol>
     <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
+    <div class="row chaps"><span class="small" style="font-weight:800">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button></div>
     <div class="row">
       <button id="goPhone">Play with phone blasters</button>
       <button id="goMouse" class="ghost">Play with mouse or touch</button>
@@ -192,13 +197,13 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 
 <div id="lvlEnd" class="overlay hidden">
   <div class="card center">
-    <p class="kicker">Level 1 complete · The Living Room</p>
-    <h2>They took Frida!</h2>
-    <p>Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway.</p>
+    <p class="kicker" id="lvlKicker">Level 1 complete · The Living Room</p>
+    <h2 id="lvlTitle">They took Frida!</h2>
+    <p id="lvlText">Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway.</p>
     <p class="big" style="font-size:56px" id="lvlScore">0</p>
-    <p><b>Next: Level 2 · The Driveway</b> (coming soon)</p>
+    <p id="lvlNext"><b>Next: Level 2 · The Driveway</b></p>
     <p class="againHint">Drop a thumb to play again</p>
-    <div class="row" style="justify-content:center"><button id="again2">Play again</button><button class="ghost toMenu">Menu</button></div>
+    <div class="row" style="justify-content:center"><button id="nextLvl">Chapter 2</button><button id="again2" class="ghost">Play again</button><button class="ghost toMenu">Menu</button></div>
   </div>
 </div>
 
@@ -238,22 +243,45 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------- 2.5D stage: painted cabin + cut-out layers ---------- */
 const cv = $('gl'), g2 = cv.getContext('2d');
 const ART = 'art/';
-const SW = 2172, SH = 724;
+let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp'];
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp', 'd2/driveway-wide.jpg',
+  'd2/back-rock.webp', 'd2/middle-rock.webp', 'd2/front-rock.webp', 'd2/mossy-rock.webp', 'd2/road-rock.webp', 'd2/logs.webp', 'd2/small-left-rock.webp', 'd2/bin-shed.webp', 'd2/lantern-rock.webp', 'd2/drive-rock.webp', 'd2/near-fence.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
-const LAYERS = [
+const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
+  waves: [{ n: 6, big: 0 }, { n: 9, big: 0 }, { n: 12, big: 1 }],
+  doors: [{ x: 1635, y: 527, w: 100, drift: 160 }, { x: 1635, y: 527, w: 100, drift: 320 }],
+  fliers: [{ x: 352, y: 330 }],
+  layers: [
   { id: 'island', file: 'island.webp', x: 255, y: 363, pops: [{ x: 310, y: 375, w: 96 }] },
   { id: 'chair', file: 'chair.webp', x: 1015, y: 392, sc: .72, pops: [] },
   { id: 'lamptable', file: 'lamptable.webp', x: 905, y: 398, sc: .85, pops: [] },
   { id: 'loveseat', file: 'loveseat.webp', x: 380, y: 380, pops: [{ x: 500, y: 420, w: 128 }, { x: 790, y: 420, w: 128 }], frida: true },
   { id: 'sofa', file: 'sofa.webp', x: 1030, y: 400, pops: [{ x: 1150, y: 438, w: 130 }, { x: 1330, y: 438, w: 130 }, { x: 1480, y: 438, w: 130 }] },
   { id: 'table', file: 'table.webp', x: 640, y: 535, pops: [{ x: 860, y: 545, w: 150 }] }
-];
-const DOORS = [{ x: 1635, y: 527, w: 100, drift: 160 }, { x: 1635, y: 527, w: 100, drift: 320 }];
-const DECK = { x: 352, y: 330 };
+] };
+// Chapter 2: the driveway panorama with cut-out hideouts (rocks, logs, shed, fence) that reuse the painting's own pixels
+const L2 = { n: 2, name: 'The Driveway', bg: 'd2/driveway-wide.jpg', SW: 3240, SH: 1080, k: 1.5, frida: false, nades: true, startRail: 1660, flyBox: [250, 3000, 360, 640],
+  waves: [{ n: 8, big: 0 }, { n: 11, big: 1 }, { n: 0, big: 0, boss: 1 }],
+  doors: [{ x: 1615, y: 522, w: 46, drift: -30, dy: 400, grow: 3.4 }, { x: 1700, y: 522, w: 46, drift: 70, dy: 400, grow: 3.4 }],
+  fliers: [{ x: 560, y: 150 }, { x: 1900, y: 190 }, { x: 2950, y: 170 }],
+  layers: [
+    { id: 'back-rock', file: 'd2/back-rock.webp', x: 2787, y: 368, mask: 1, pops: [{ x: 2920, y: 399, w: 137 }] },
+    { id: 'middle-rock', file: 'd2/middle-rock.webp', x: 2634, y: 438, mask: 1, pops: [{ x: 2816, y: 468, w: 143 }] },
+    { id: 'front-rock', file: 'd2/front-rock.webp', x: 2727, y: 497, mask: 1, pops: [{ x: 2935, y: 531, w: 161 }] },
+    { id: 'mossy-rock', file: 'd2/mossy-rock.webp', x: 33, y: 440, mask: 1, pops: [{ x: 289, y: 484, w: 195 }] },
+    { id: 'road-rock', file: 'd2/road-rock.webp', x: 2028, y: 722, mask: 1, pops: [{ x: 2090, y: 738, w: 90 }] },
+    { id: 'logs', file: 'd2/logs.webp', x: 214, y: 597, mask: 1, pops: [{ x: 413, y: 642, w: 150 }] },
+    { id: 'small-left-rock', file: 'd2/small-left-rock.webp', x: 5, y: 752, mask: 1, pops: [{ x: 122, y: 773, w: 101 }] },
+    { id: 'bin-shed', file: 'd2/bin-shed.webp', x: 2900, y: 618, mask: 1, pops: [{ x: 2988, y: 654, w: 140 }] },
+    { id: 'lantern-rock', file: 'd2/lantern-rock.webp', x: 831, y: 771, mask: 1, pops: [{ x: 919, y: 797, w: 119 }] },
+    { id: 'drive-rock', file: 'd2/drive-rock.webp', x: 1061, y: 877, mask: 1, pops: [{ x: 1146, y: 907, w: 130 }] },
+    { id: 'near-fence', file: 'd2/near-fence.webp', x: 0, y: 839, mask: 1, pops: [{ x: 860, y: 947, w: 179 }] }
+  ] };
+let LV = L1, LAYERS = L1.layers, DOORS = L1.doors, DECK = L1.fliers[0], WAVES = L1.waves;
+function setLevel(n) { LV = n === 2 ? L2 : L1; SW = LV.SW; SH = LV.SH; LAYERS = LV.layers; DOORS = LV.doors; DECK = LV.fliers[0]; WAVES = LV.waves; busySpots?.clear(); layoutView(); }
 const FRIDA_SPOT = { x: 640, y: 575, h: 150 };
 const VIEW = { s: 1, rail: 0, vw: SW, dpr: 1, ox: 0, oy: 0 };
 function layoutView() {
@@ -296,6 +324,7 @@ const fx = $('fx'), fxc = fx.getContext('2d');
 const tracers = [];
 function drawFx(dt) {
   fxc.clearRect(0, 0, innerWidth, innerHeight);
+  drawNades(dt);
   for (let i = tracers.length - 1; i >= 0; i--) {
     const t = tracers[i]; t.life -= dt;
     if (t.life <= 0) { tracers.splice(i, 1); continue; }
@@ -396,18 +425,17 @@ setSteady(.4);
 /* ---------- game state ---------- */
 const S = { pfx: { freeze: 0, spread: 0, treat: 0 }, nPlayers: 1, phase: 'menu', mode: 'mouse', score: 0, wave: 0, lives: 5, best: 0, shake: 0, t: 0, overAt: 0, combo: 0, lastKill: 0, waveWait: 0, railGoal: null };
 try { S.best = +localStorage.getItem('dk-best') || 0; } catch (e) {}
-const WAVES = [{ n: 6, big: 0 }, { n: 9, big: 0 }, { n: 12, big: 1 }];
 const kittens = []; let queue = [], spawnT = 0;
 const heartSvg = on => `<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.4 5c2.1 0 3.5 1.2 4.6 2.7C12.1 6.2 13.5 5 15.6 5 19 5 21.1 8.6 19.6 11.9 17.5 16.4 12 21 12 21z" fill="${on ? '#e8433a' : 'rgba(255,246,230,.45)'}" stroke="#fff" stroke-width="1.6"/></svg>`;
 function hud() {
   $('score').textContent = S.score.toLocaleString();
-  $('wave').textContent = 'Level 1 · Wave ' + Math.max(1, S.wave) + ' of ' + WAVES.length;
+  $('wave').textContent = 'Level ' + LV.n + ' · Wave ' + Math.max(1, S.wave) + ' of ' + WAVES.length;
   $('hearts').innerHTML = Array.from({ length: 5 }, (_, i) => heartSvg(i < S.lives)).join('');
 }
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 const activePlayers = () => players.filter(p => p.active);
 const frida = { state: 'sofa', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp', mewT: 0 };
-function resetFrida() { Object.assign(frida, { state: 'sofa', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp' }); }
+function resetFrida() { Object.assign(frida, { state: LV.frida ? 'sofa' : 'gone', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp' }); }
 
 /* ---------- kittens ---------- */
 const KH = 1.32; // kitten image height / width
@@ -415,10 +443,11 @@ const busySpots = new Set();
 function freeSpots() { const out = []; LAYERS.forEach((l, li) => l.pops.forEach((s, si) => { const key = li + ':' + si; if (!busySpots.has(key)) out.push({ li, s, key }); })); return out; }
 function waveSpeed() { return 1 + (S.wave - 1) * .22; }
 function spawn(big) {
+  if (big === 'boss') return spawnBoss();
   const w = S.wave, r = Math.random(), spots = freeSpots();
   let k;
-  if (big || r < .22) { const d = big ? DOORS[1] : DOORS[Math.floor(Math.random() * 2)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0 }; }
-  else if (r < .42 || !spots.length) { const tx = rand(450, 1950), ty = rand(250, 380); k = { type: 'fly', x: DECK.x, y: DECK.y, w: 60, sx: DECK.x, sy: DECK.y, tx, ty, fly: 0 }; }
+  if (big || r < .22) { const d = big && LV.n === 1 ? DOORS[1] : DOORS[Math.floor(Math.random() * DOORS.length)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, dy: d.dy || 170, grow: d.grow || 1.5, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0 }; }
+  else if (r < .42 || !spots.length) { const f = LV.fliers[Math.floor(Math.random() * LV.fliers.length)], [bx0, bx1, by0, by1] = LV.flyBox, tx = clamp(f.x + rand(-900, 900), bx0, bx1), ty = rand(by0, by1); k = { type: 'fly', x: f.x, y: f.y, w: 60 * LV.k, sx: f.x, sy: f.y, tx, ty, fly: 0 }; }
   else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, rise: 0 }; }
   Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 1.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
   if (big) k.w *= 1;
@@ -432,7 +461,7 @@ function kRect(k) { // visible rect in scene coords: [x0,y0,x1,y1]
 function startCharge(k) {
   if (k.type === 'pop') { busySpots.delete(k.key); const h = k.w * KH; k.y = k.clip - h * .64 * k.rise + h; k.type = 'free'; }
   k.state = 'charge'; k.t = 0; k.cx0 = k.x; k.cy0 = k.y; k.cw0 = k.w;
-  k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560;
+  k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560 * LV.k;
   SFX.hiss(); setTimeout(() => SFX.whoosh(), 150);
 }
 function updateKittens(dt) {
@@ -442,9 +471,10 @@ function updateKittens(dt) {
     const k = kittens[i]; k.t += dt; k.seed += rdt;
     if (k.flash > 0) k.flash -= dt;
     if (!play) continue;
+    if (k.boss) { updateBoss(k, dt); if (S.phase !== 'play') break; continue; }
     if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
-    else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .55 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = 60 + 60 * e; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
-    else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + 170 * e; k.w = k.w0 * (1 + 1.5 * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
+    else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .55 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
+    else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + k.dy * e; k.w = k.w0 * (1 + k.grow * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'warn') { if (k.t > .55) startCharge(k); }
     else if (k.state === 'charge') {
@@ -462,6 +492,15 @@ function whiteOf(name) {
   const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   return WHITE[name] = c;
 }
+const TINT = {};
+function tintOf(name, col) {
+  const key = name + col; if (TINT[key]) return TINT[key];
+  const im = IMG[name]; if (!im?.complete || !im.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  return TINT[key] = c;
+}
+const BOSSCOL = { pink: '#ff6fa8', blue: '#25e3ed' };
 function drawKitten(k) {
   const [x0, y0, x1, y1] = kRect(k), w = x1 - x0;
   const charging = k.state === 'charge', warn = k.state === 'warn';
@@ -472,8 +511,11 @@ function drawKitten(k) {
   if (charging || k.type !== 'pop') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
   const top = k.type === 'pop' && !charging ? y0 : y1 - h;
   g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
-  if (k.big) { g2.shadowColor = 'rgba(255,40,60,.8)'; g2.shadowBlur = 24; }
+  const bc = k.boss ? BOSSCOL[k.col] : null;
+  if (k.boss) { g2.shadowColor = bc || 'rgba(255,214,90,.75)'; g2.shadowBlur = 40 + Math.sin(S.t * 6) * 12; }
+  else if (k.big) { g2.shadowColor = 'rgba(255,40,60,.8)'; g2.shadowBlur = 24; }
   if (img?.complete) g2.drawImage(img, -w / 2, -h, w, h);
+  if (bc) { const ti = tintOf(imgName, bc); if (ti) { g2.shadowBlur = 0; g2.globalAlpha = .5 + Math.sin(S.t * 5) * .08; g2.drawImage(ti, -w / 2, -h, w, h); g2.globalAlpha = 1; } }
   if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; g2.drawImage(wi, -w / 2, -h, w, h); g2.globalAlpha = 1; } }
   g2.restore();
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
@@ -489,11 +531,12 @@ function drawScene() {
   const dpr = VIEW.dpr, sh = S.shake * S.shake * 14;
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#120e16'; g2.fillRect(0, 0, cv.width, cv.height);
   g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + rand(-sh, sh)) * dpr);
-  if (IMG['cabin.jpg'].complete) g2.drawImage(IMG['cabin.jpg'], 0, 0);
+  if (IMG[LV.bg].complete) g2.drawImage(IMG[LV.bg], 0, 0);
   LAYERS.forEach((l, li) => {
     const im = IMG[l.file];
     for (const k of kittens) if (k.type === 'pop' && k.li === li && k.state !== 'charge') drawKitten(k);
     if (!im?.complete) return;
+    if (l.mask) { g2.drawImage(im, l.x, l.y); return; }
     const sc = l.sc || 1, iw = im.width * sc, ih = im.height * sc;
     g2.save(); g2.translate(l.x + iw / 2, l.y + ih - 12); g2.scale(iw * .5, 20);
     const gr = g2.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(22,7,32,.55)'); gr.addColorStop(1, 'rgba(22,7,32,0)');
@@ -507,6 +550,7 @@ function drawScene() {
   drawPickups();
   kittens.filter(k => k.state === 'charge').sort((a, b) => a.w - b.w).forEach(drawKitten);
   drawParts();
+  for (const r of rings) { const f = 1 - r.life / r.max; g2.strokeStyle = `rgba(255,220,120,${r.life / r.max})`; g2.lineWidth = 18 * (1 - f) + 2; g2.beginPath(); g2.arc(r.x, r.y, r.r * (.3 + .7 * Math.sqrt(f)), 0, 7); g2.stroke(); }
   // off-screen markers
   g2.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const k of kittens) {
@@ -518,7 +562,18 @@ function drawScene() {
     g2.beginPath(); g2.moveTo(ex + (left ? -12 : 12) * pulse, ey); g2.lineTo(ex + (left ? 10 : -10) * pulse, ey - 14 * pulse); g2.lineTo(ex + (left ? 10 : -10) * pulse, ey + 14 * pulse); g2.fill();
   }
 }
+function drawBossBar() {
+  const b = kittens.find(k => k.boss); if (!b || b.state === 'enter' && b.t < .6) return;
+  const W = Math.min(560, innerWidth * .5), x = (innerWidth - W) / 2, y = 64, f = Math.max(0, b.hp / b.max), two = activePlayers().length > 1;
+  g2.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+  g2.fillStyle = 'rgba(30,18,40,.75)'; g2.beginPath(); g2.roundRect(x - 6, y - 6, W + 12, 30, 15); g2.fill();
+  g2.fillStyle = BOSSCOL[b.col] || '#ffd84a'; g2.beginPath(); g2.roundRect(x, y, W * f, 18, 9); g2.fill();
+  g2.font = '24px "Luckiest Guy", sans-serif'; g2.textAlign = 'center'; g2.fillStyle = '#fff'; g2.strokeStyle = '#3b2a4a'; g2.lineWidth = 6;
+  const lbl = 'MEGA MITTENS  ·  ' + (two ? (b.col === 'pink' ? 'PINK: JANET ONLY' : 'BLUE: DAO ONLY') : b.col === 'open' ? 'NORMAL: FIRE!' : 'GLOWING: IMMUNE');
+  g2.strokeText(lbl, innerWidth / 2, y + 52); g2.fillText(lbl, innerWidth / 2, y + 52);
+}
 function drawFrida() {
+  if (frida.state === 'gone') return;
   const im = IMG[frida.img]; if (!im?.complete) return;
   const h = frida.h, w = h * im.width / im.height, breathe = 1 + Math.sin(S.t * 2.4) * .012;
   g2.drawImage(im, frida.x - w / 2, frida.y - h * breathe, w, h * breathe);
@@ -530,9 +585,10 @@ function startWave(n) {
   const w = WAVES[n - 1];
   for (let i = 0; i < w.n; i++) queue.push(false);
   for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
-  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? 'Protect Frida!' : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
+  if (w.boss) queue.unshift('boss');
+  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? (LV.n === 1 ? 'Protect Frida!' : 'Something BIG is in the garage…') : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
 }
-function clearKittens() { kittens.length = 0; queue = []; busySpots.clear(); carriers.length = 0; }
+function clearKittens() { kittens.length = 0; queue = []; busySpots.clear(); carriers.length = 0; nadeFly.length = 0; rings.length = 0; }
 function hudOn(on) {
   ['hud', 'hint'].forEach(id => show(id, on));
   players.forEach(p => p.cross.classList.toggle('hidden', !(on && p.active)));
@@ -540,23 +596,23 @@ function hudOn(on) {
   players.forEach(p => p.cross.querySelector('b').classList.toggle('hidden', !two));
   document.body.classList.toggle('aiming', on);
 }
-function startGame() {
-  endPractice(); show('cbar', false);
+function startGame(n = LV.n) {
+  endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
-  Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: 300 });
+  Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
-  hudOn(true); hud(); music('waltz', MZ.cur !== 'waltz', 1.06);
-  banner('Level 1', 'The Living Room', 2400);
-  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
+  hudOn(true); hud(); music('waltz', MZ.cur !== 'waltz', 1.06); $('hint').classList.toggle('up', !!LV.nades);
+  banner('Level ' + LV.n, LV.name, 2400);
+  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 2500);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
   S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('caper', true, .85);
   $('finalScore').textContent = S.score.toLocaleString();
-  $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level 1, wave ' + S.wave;
+  $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level ' + LV.n + ', wave ' + S.wave;
   document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
   show('over', true); hudOn(false);
 }
@@ -568,7 +624,7 @@ function hurt() {
 function kill(k, p) {
   const now = performance.now();
   S.combo = now - S.lastKill < 1600 ? S.combo + 1 : 0; S.lastKill = now;
-  const mult = Math.min(1 + S.combo, 5), base = (k.big ? 300 : 100) + (k.state === 'charge' ? 50 : 0), pts = base * mult * (S.pfx.treat > 0 ? 2 : 1);
+  const mult = Math.min(1 + S.combo, 5), base = k.boss ? 2500 : (k.big ? 300 : 100) + (k.state === 'charge' ? 50 : 0), pts = base * mult * (S.pfx.treat > 0 ? 2 : 1);
   S.score += pts; hud();
   const [x0, y0, x1, y1] = kRect(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   pop('+' + pts, cx, cy, 'p' + p.i);
@@ -578,6 +634,7 @@ function kill(k, p) {
   burst(cx, cy, k.big ? 30 : 18, PCOL, 420 * sz, .7);
   burst(cx, cy, 5, '#fff6e6', 90 * sz, .6, true);
   sfx.mew(); if (k.key) busySpots.delete(k.key); kittens.splice(kittens.indexOf(k), 1);
+  if (k.boss) bossDown(k);
 }
 function pastAim(p) {
   const target = performance.now() - (S.mode === 'hand' ? 80 : S.mode === 'phone' ? 70 : 0);
@@ -585,13 +642,15 @@ function pastAim(p) {
   return p.aim;
 }
 function fire(p) {
-  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) startGame(); return; }
+  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else startGame(); } return; }
   if (S.phase === 'practice') { practiceShot(p); return; }
   if (S.phase !== 'play' || !p.active) return;
   const a = pastAim(p);
+  if (LV.nades && nadeButtonHit(p, a)) return;
   sfx.pew(p.i);
   p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.25)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 160 });
   p.cross.classList.add('shot'); clearTimeout(p.shotT); p.shotT = setTimeout(() => p.cross.classList.remove('shot'), 170);
+  if (LV.nades && S.armed[p.i]) { throwNade(p, a.x, a.y); return; }
   const shots = S.pfx.spread > 0 ? [[0, 0], [-.13, .02], [.13, .02]] : [[0, 0]];
   for (const [ox, oy] of shots) shoot(p, a.x + ox, a.y + oy, ox !== 0);
 }
@@ -600,10 +659,137 @@ function shoot(p, ax, ay, extra) {
   let [x, y] = at(ax, ay), pk = pickAt(x, y), k = pk ? null : hitTest(x, y);
   if (!pk && !k) { const m = magnetize(ax, ay); if (m) { const [mx, my] = at(m[0], m[1]); const pk2 = pickAt(mx, my), k2 = pk2 ? null : hitTest(mx, my); if (pk2 || k2) { pk = pk2; k = k2; x = mx; y = my; ax = m[0]; ay = m[1]; } } }
   if (pk) grabPickup(pk, p);
-  else if (k) { k.hp--; k.flash = .12; if (k.hp <= 0) kill(k, p); else { sfx.hit(); burst(x, y, 6, PCOL, 200, .35); } }
+  else if (k && k.boss && !bossCanHit(k, p)) bossDeflect(k, p, x, y);
+  else if (k) { k.hp--; k.flash = .12; if (k.boss && k.state === 'warn') k.stag++; if (k.hp <= 0) kill(k, p); else { sfx.hit(); burst(x, y, 6, PCOL, 200, .35); } }
   else if (!extra) { burst(x, y, 3, '#e6cfa6', 60, .5, true); SFX.thud(); }
   const two = activePlayers().length > 1;
   tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: [(ax + 1) / 2 * innerWidth, (1 - ay) / 2 * innerHeight], life: .14, col: p.rgba });
+}
+
+
+/* ---------- grenades (chapter 2+): each player has 3. Shoot your button to arm it, your next shot throws one. ---------- */
+const nadeFly = [], rings = [];
+const NADE = { r: 44 };
+function nadePos(i) {
+  const two = activePlayers().length > 1, y = innerHeight - 118;
+  return two ? [i ? innerWidth - 92 : 92, y] : [92, y];
+}
+function aimPx(a) { return [(a.x + 1) / 2 * innerWidth, (1 - a.y) / 2 * innerHeight]; }
+function nadeOver(p, a) { const [bx, by] = nadePos(p.i), [sx, sy] = aimPx(a); return Math.hypot(sx - bx, sy - by) < NADE.r * 1.35; }
+function nadeButtonHit(p, a) {
+  if (!nadeOver(p, a)) return false;
+  const i = p.i, [bx, by] = nadePos(i);
+  if (S.nades[i] <= 0) { SFX.thud(); toast((p.name) + ' is out of grenades. Shoot a grenade token!'); return true; }
+  S.armed[i] = !S.armed[i]; SFX.cock();
+  if (S.armed[i]) toast(p.name + ': grenade armed. Fire to throw!');
+  return true;
+}
+function drawGrenade(g, ring) {
+  // body
+  g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#2a2236';
+  g.fillStyle = '#6f8a3c'; g.beginPath(); g.ellipse(0, 8, 44, 52, 0, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(42,34,54,.45)'; g.lineWidth = 4;
+  for (const y of [-12, 8, 28]) { g.beginPath(); g.moveTo(-40, y); g.quadraticCurveTo(0, y + 8, 40, y); g.stroke(); }
+  for (const x of [-18, 18]) { g.beginPath(); g.moveTo(x, -38); g.quadraticCurveTo(x * 1.25, 8, x, 56); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-16, -14, 9, 14, -.5, 0, 7); g.fill();
+  // cap, lever, pin ring
+  g.lineWidth = 6; g.strokeStyle = '#2a2236'; g.fillStyle = '#b9b3c4';
+  g.beginPath(); g.roundRect(-16, -58, 32, 18, 5); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(10, -56); g.lineTo(40, -40); g.lineTo(44, -6); g.stroke();
+  g.strokeStyle = ring; g.lineWidth = 6; g.beginPath(); g.arc(-26, -56, 12, 0, 7); g.stroke();
+}
+function drawNades(dt) {
+  if (!LV.nades || !['play', 'intro', 'won'].includes(S.phase)) { nadeFly.length = 0; return; }
+  const g = fxc;
+  for (const p of activePlayers()) {
+    const [bx, by] = nadePos(p.i), n = S.nades[p.i], armed = S.armed[p.i], pulse = armed ? 1 + Math.sin(S.t * 12) * .08 : 1;
+    g.save(); g.translate(bx, by); g.scale(pulse, pulse);
+    if (armed) { g.shadowColor = p.col; g.shadowBlur = 30; }
+    g.fillStyle = armed ? p.col : 'rgba(255,246,230,.92)'; g.beginPath(); g.arc(0, 0, NADE.r, 0, 7); g.fill();
+    g.shadowBlur = 0; g.lineWidth = 5; g.strokeStyle = n ? p.col : 'rgba(59,42,74,.4)'; g.stroke();
+    g.globalAlpha = n ? 1 : .35; g.save(); g.scale(.42, .42); drawGrenade(g, armed ? '#fff' : p.col); g.restore(); g.globalAlpha = 1;
+    for (let j = 0; j < 3; j++) { g.fillStyle = j < n ? p.col : 'rgba(59,42,74,.35)'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(-18 + j * 18, NADE.r + 14, 6.5, 0, 7); g.fill(); g.stroke(); }
+    g.font = '18px "Luckiest Guy", sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#3b2a4a'; g.fillStyle = '#fff';
+    const lbl = armed ? 'ARMED! FIRE' : n ? 'SHOOT TO ARM' : 'EMPTY';
+    g.strokeText(lbl, 0, -NADE.r - 10); g.fillText(lbl, 0, -NADE.r - 10);
+    g.restore();
+  }
+  for (let i = nadeFly.length - 1; i >= 0; i--) {
+    const f = nadeFly[i]; f.t += dt;
+    const e = Math.min(1, f.t / f.dur), [tx, ty] = toScreen(f.tx, f.ty);
+    const x = f.sx + (tx - f.sx) * e, y = f.sy + (ty - f.sy) * e - Math.sin(e * Math.PI) * innerHeight * .28, sc = .34 * (1 - e * .55);
+    g.save(); g.translate(x, y); g.rotate(f.t * 14); g.scale(sc, sc); drawGrenade(g, f.col); g.restore();
+    if (e >= 1) { nadeFly.splice(i, 1); nadeBoom(f.tx, f.ty, f.p); }
+  }
+}
+function throwNade(p, ax, ay) {
+  S.armed[p.i] = false; S.nades[p.i]--;
+  const two = activePlayers().length > 1, [tx, ty] = toScene((ax + 1) / 2 * innerWidth, (1 - ay) / 2 * innerHeight);
+  nadeFly.push({ sx: innerWidth * (two ? (p.i ? .78 : .22) : .5), sy: innerHeight + 20, tx, ty, t: 0, dur: .45, p, col: p.col });
+  SFX.whoosh();
+}
+function nadeBoom(x, y, p) {
+  const R = 250 * LV.k;
+  S.shake = Math.max(S.shake, .8); SFX.boom(); noise(.5, .25, 300);
+  burst(x, y, 40, ['#ffd84a', '#ff9a3a', '#ff6fa8', '#fff6e6'], 700 * LV.k, .9);
+  burst(x, y, 10, '#6b5580', 220 * LV.k, 1.1, true);
+  rings.push({ x, y, r: R, life: .5, max: .5 });
+  for (const k of [...kittens]) {
+    if (!kittens.includes(k)) continue;
+    const [x0, y0, x1, y1] = kRect(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (Math.hypot(cx - x, cy - y) > R + (x1 - x0) * .35) continue;
+    k.hp -= k.boss ? 4 : 3; k.flash = .2;
+    if (k.hp <= 0) kill(k, p);
+  }
+  for (const pk of [...pickups]) if (Math.hypot(pk.x - x, pk.y - y) < R * .7) grabPickup(pk, p);
+}
+function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i].life -= dt; if (rings[i].life <= 0) rings.splice(i, 1); } }
+
+/* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
+function spawnBoss() {
+  const two = activePlayers().length > 1, hp = two ? 40 : 28;
+  const k = { type: 'boss', boss: true, big: true, x: 1658, y: 528, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0 };
+  kittens.push(k); music('lurk', true, 1.1); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
+  S.railGoal = 1658 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
+  banner('MEGA MITTENS!', two ? 'Pink: only Janet can hurt it · Blue: only Dao' : 'Shoot it when it stops glowing', 3400);
+}
+function bossCanHit(k, p) { return activePlayers().length > 1 ? (k.col === 'pink') === (p.i === 0) : k.col === 'open'; }
+function bossDeflect(k, p, x, y) {
+  burst(x, y, 6, ['#ffffff', BOSSCOL[k.col] || '#fff'], 260, .3); tone(2400, 1700, .09, 'triangle', .08);
+  const now = performance.now(); if (now - (k.defT || 0) < 700) return; k.defT = now;
+  const two = activePlayers().length > 1;
+  pop(two ? (k.col === 'pink' ? "JANET'S TURN!" : "DAO'S TURN!") : 'IMMUNE! WAIT', x, y - 40, 'small');
+}
+function bossColor(k, dt) {
+  const two = activePlayers().length > 1; k.colT += dt;
+  if (k.state === 'warn' && !two) { if (k.col !== 'open') { k.col = 'open'; k.colT = 0; } return; }
+  const dur = two ? 3.4 : k.col === 'open' ? 3.2 : 2.2;
+  if (k.colT > dur) { k.colT = 0; k.col = two ? (k.col === 'pink' ? 'blue' : 'pink') : (k.col === 'open' ? (k.last = k.last === 'pink' ? 'blue' : 'pink') : 'open'); SFX.poof(); burst(k.x, k.y - k.w * .7, 14, [BOSSCOL[k.col] || '#fff', '#fff'], 300, .5); }
+}
+function updateBoss(k, dt) {
+  if (k.state === 'enter') {
+    const e = Math.min(1, k.t / 4.2), q = 1 - (1 - e) ** 2;
+    k.y = 528 + 400 * q; k.w = 60 + 560 * q; k.x = 1658 + Math.sin(k.t * 3) * 10 * e;
+    if (Math.random() < dt * 2.2) { S.shake = Math.max(S.shake, .25); SFX.thud(); }
+    if (e >= 1) { k.state = 'fight'; k.t = 0; k.x0 = k.x; SFX.laugh(.75); }
+    return;
+  }
+  bossColor(k, dt);
+  if (k.state === 'fight') {
+    k.x = 1658 + Math.sin(k.t * .42) * 420; k.y = 928 + Math.sin(k.t * 1.6) * 8;
+    k.sumT -= dt; k.atkT -= dt;
+    if (k.sumT <= 0) { k.sumT = rand(6, 8.5); if (kittens.length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
+    if (k.atkT <= 0) { k.state = 'warn'; k.wt = 0; k.stag = 0; SFX.growl(); setTimeout(() => SFX.growl(), 260); banner('IT\u2019S WINDING UP!', 'Hit it fast to stun it', 1400); }
+  } else if (k.state === 'warn') {
+    k.wt += dt; k.y = 928 + Math.sin(k.wt * 40) * 4;
+    if (k.stag >= 4) { k.state = 'fight'; k.atkT = rand(7, 9); pop('STUNNED!', k.x, k.y - k.w * 1.1, 'small'); SFX.ice(); }
+    else if (k.wt > 1.9) { k.state = 'fight'; k.atkT = rand(7, 9); S.shake = 1; hurt(); setTimeout(() => SFX.laugh(.8), 300); }
+  }
+}
+function bossDown(k) {
+  S.shake = 1.2; SFX.boom(); setTimeout(() => SFX.meow(.7), 250); setTimeout(() => SFX.boom(), 400);
+  for (let i = 0; i < 5; i++) setTimeout(() => burst(k.x + rand(-k.w * .4, k.w * .4), k.y - rand(0, k.w * 1.2), 26, ['#ff6fa8', '#25e3ed', '#ffd84a', '#fff'], 600, .9), i * 140);
+  banner('MEGA MITTENS IS DOWN!', null, 2200); music('waltz', false, 1.06);
 }
 
 /* ---------- kidnap cutscene ---------- */
@@ -629,7 +815,19 @@ function updateKidnap(dt) {
   S.railGoal = frida.x - VIEW.vw / 2;
   if (t > 6.6) {
     carriers.length = 0; frida.state = 'gone';
-    S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
+    showLevelEnd();
+  }
+}
+function showLevelEnd() {
+  S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
+  const one = LV.n === 1;
+  $('lvlKicker').textContent = one ? 'Level 1 complete · The Living Room' : 'Level 2 complete · The Driveway';
+  $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
+  $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down. Janet and Dao dive into the Subaru. Frida\'s trail leads into town.';
+  $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The Subaru chase</b> (coming soon)';
+  $('nextLvl').classList.toggle('hidden', !one);
+  $('lvlEnd').querySelector('.againHint').textContent = one ? 'Drop a thumb for Chapter 2' : 'Drop a thumb to play again';
+  {
     $('lvlScore').textContent = S.score.toLocaleString();
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
     hudOn(false); show('lvlEnd', true);
@@ -682,7 +880,8 @@ const PICK = [
   { id: 'freeze', label: 'FREEZE', w: 17 },
   { id: 'spread', label: 'SPREAD SHOT', w: 17 },
   { id: 'treat', label: '2x POINTS', w: 15 },
-  { id: 'fake', label: 'FAKE HEART', w: 13 }
+  { id: 'fake', label: 'FAKE HEART', w: 13 },
+  { id: 'nade', label: 'GRENADES REFILLED', w: 22, ok: () => LV.nades && (S.nades[0] < 3 || S.nades[1] < 3) }
 ];
 function heartPath(g, cx, cy, s) {
   g.beginPath(); g.moveTo(cx, cy + s * .62);
@@ -691,7 +890,7 @@ function heartPath(g, cx, cy, s) {
 }
 function pickTex(id) {
   return canvasTex(256, 256, g => {
-    const bub = { heart: '#ffd6de', fake: '#ffd6de', bomb: '#d9f5c4', freeze: '#d4f0ff', spread: '#fff1b8', treat: '#ffe0c2' }[id];
+    const bub = { heart: '#ffd6de', fake: '#ffd6de', bomb: '#d9f5c4', freeze: '#d4f0ff', spread: '#fff1b8', treat: '#ffe0c2', nade: '#e6f0c8' }[id];
     const gr = g.createRadialGradient(128, 128, 60, 128, 128, 128);
     gr.addColorStop(0, bub); gr.addColorStop(.72, bub); gr.addColorStop(.74, 'rgba(255,255,255,.95)'); gr.addColorStop(.8, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill();
@@ -716,6 +915,9 @@ function pickTex(id) {
     } else if (id === 'spread') {
       g.fillStyle = '#ff6fa8';
       for (const a of [-.42, 0, .42]) { g.save(); g.translate(128, 196); g.rotate(a); g.beginPath(); g.moveTo(0, -150); g.lineTo(-24, -104); g.lineTo(-9, -104); g.lineTo(-9, -24); g.lineTo(9, -24); g.lineTo(9, -104); g.lineTo(24, -104); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    } else if (id === 'nade') {
+      g.save(); g.translate(128, 136); g.scale(1.25, 1.25); drawGrenade(g, '#ffd84a'); g.restore();
+      g.font = '900 46px Nunito, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#3b2a4a'; g.lineWidth = 9; g.strokeText('x3', 190, 222); g.fillText('x3', 190, 222);
     } else if (id === 'treat') {
       g.fillStyle = '#f29a4a'; g.beginPath(); g.ellipse(116, 128, 66, 40, 0, 0, 7); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(176, 128); g.lineTo(214, 96); g.lineTo(214, 160); g.closePath(); g.fill(); g.stroke();
@@ -733,7 +935,7 @@ function spawnPickup() {
   let r = Math.random() * tot, kind = opts[0]; for (const k of opts) { if ((r -= k.w) <= 0) { kind = k; break; } }
   if (S.lives <= 2 && !pickups.some(q => q.kind.id === 'heart') && Math.random() < .7) kind = PICK[0];
   const fromLeft = Math.random() < .5, x = fromLeft ? VIEW.rail - 60 : VIEW.rail + VIEW.vw + 60;
-  pickups.push({ kind, x, y0: rand(170, 330), y: 0, r: 48, dir: fromLeft ? 1 : -1, speed: rand(150, 200), t: rand(0, 6) });
+  pickups.push({ kind, x, y0: rand(170, 330) * LV.k, y: 0, r: 48 * LV.k, dir: fromLeft ? 1 : -1, speed: rand(150, 200) * LV.k, t: rand(0, 6) });
 }
 function clearPickups() { pickups.length = 0; pickT = 9; for (const k in S.pfx) S.pfx[k] = 0; pwHud(); }
 function pickAt(x, y) { for (const pk of pickups) if (Math.hypot(x - pk.x, y - pk.y) < pk.r) return pk; return null; }
@@ -745,7 +947,8 @@ function grabPickup(pk, p) {
   if (id === 'bomb') SFX.boom(); else if (id === 'freeze') SFX.ice(); else SFX.chime();
   pop(pk.kind.label, pk.x, pk.y, 'p' + p.i);
   if (id === 'heart') { S.lives = Math.min(5, S.lives + 1); hud(); }
-  else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => kill(k, p)); }
+  else if (id === 'nade') { const two = activePlayers().length > 1; if (S.nades[p.i] >= 3 && two) S.nades[1 - p.i] = 3; S.nades[p.i] = 3; SFX.cock(); }
+  else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => { if (k.boss) { k.hp -= 5; k.flash = .2; if (k.hp <= 0) kill(k, p); } else kill(k, p); }); }
   else S.pfx[id] = id === 'freeze' ? 6 : 8;
   pwHud();
 }
@@ -1032,7 +1235,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'driveway.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'driveway.jpg', 'd2/driveway-wide.jpg', 'cabin.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1120,6 +1323,115 @@ async function playStory() {
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
 }
+
+/* ---------- chapter 2 story: "Don't tell Rachel", gear up, out to the driveway ---------- */
+function hawkShadow() {
+  const h = el('div', '', { zIndex: 7, left: '0', top: '6%', width: '34%', pointerEvents: 'none', opacity: .9 });
+  h.innerHTML = '<svg viewBox="0 0 200 80" style="width:100%;filter:blur(1.5px)"><path fill="#140c14" d="M100 38c-6-8-18-14-34-18C44 14 22 18 2 10c14 14 30 22 48 26 10 2 22 6 30 10l-8 10 14-4 6 12 4-12 14 4-8-10c8-4 20-8 30-10 18-4 34-12 48-26-20 8-42 4-64 10-16 4-28 10-34 18z"/></svg>';
+  anim(h, [{ transform: 'translate(-40%,30%) scale(.7) rotate(8deg)' }, { transform: 'translate(120%,-10%) scale(1.5) rotate(-6deg)' }, { transform: 'translate(320%,10%) scale(1.1) rotate(4deg)' }], 1500, { easing: 'cubic-bezier(.4,.1,.6,.9)' });
+  setTimeout(() => h.remove(), 1600);
+}
+function jump(e, px = 60) { e.animate([{ translate: '0 0' }, { translate: `0 -${px}px` }, { translate: '0 0' }, { translate: `0 -${px * .3}px` }, { translate: '0 0' }], { duration: 650, easing: 'ease-out' }); }
+function tremble(e) { return e.animate([{ rotate: '-1.2deg' }, { rotate: '1.2deg' }], { duration: 90, iterations: Infinity, direction: 'alternate' }); }
+function gearCard(title, sub, col) {
+  const c = el('div', '', { zIndex: 9, left: '50%', top: '14%', transform: 'translateX(-50%)', textAlign: 'center', color: '#fff', font: '400 clamp(34px,6vw,96px) "Luckiest Guy",sans-serif', textShadow: `0 6px 0 ${col},0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
+  c.innerHTML = title + (sub ? `<div style="font:800 clamp(14px,2vw,26px) Nunito,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.6)">${sub}</div>` : '');
+  anim(c, [{ opacity: 0, transform: 'translateX(-50%) scale(2) rotate(-5deg)' }, { opacity: 1, transform: 'translateX(-50%) scale(1) rotate(-3deg)' }], 280, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
+  return c;
+}
+async function playStory2() {
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  const t = $('storyTitle'), two = activePlayers().length > 1 || S.mode === 'phone';
+  try {
+    // 1. The empty room
+    let bg = bgImg('cabin.jpg'); bg.style.objectPosition = '32% 50%'; bg.style.filter = 'brightness(.62) saturate(.8)';
+    anim(bg, [{ transform: 'scale(1.0)' }, { transform: 'scale(1.1)' }], 16000, { easing: 'linear' });
+    const jan = fig('janet0.webp', 33, 1, 80, 3), dao = fig('dao0.webp', 67, 1, 80, 3);
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1200);
+    music(null); sfx.dread();
+    t.innerHTML = 'Chapter 2<small>The Driveway</small>'; anim(t, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 900, { delay: 300 });
+    await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500);
+    await caption("Frida was gone. The cabin was very, very quiet."); await wait(2200); if (ST.skip) return;
+    await say('Dao', 'We have to get that cat back.'); await wait(1600); if (ST.skip) return;
+    await say('Janet', "We'll do whatever it takes."); await wait(1600); if (ST.skip) return;
+    await say('Dao', "But there's one thing we can't do…"); await wait(1500); if (ST.skip) return;
+    // 2. True fear
+    $('cap').classList.remove('on'); sfx.dread();
+    anim(jan, [{ left: '33%' }, { left: '39%' }], 1800); anim(dao, [{ left: '67%' }, { left: '61%' }], 1800);
+    anim(bg, [{ filter: 'brightness(.62) saturate(.8)' }, { filter: 'brightness(.35) saturate(.6)' }], 1800);
+    await caption('They looked at each other in true fear for the first time.'); await wait(1900); if (ST.skip) return;
+    const tr = [tremble(jan), tremble(dao)];
+    $('cap').classList.remove('on');
+    stamp("DON'T TELL RACHEL!!", 50, '#e8436f'); shake(12, 400); redPulse(); jump(jan, 40); jump(dao, 40);
+    await say('Janet & Dao', "DON'T TELL RACHEL!!"); await wait(1400); if (ST.skip) return;
+    // 3. A hawk screams
+    stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 200));
+    $('cap').classList.remove('on'); await wait(500); if (ST.skip) return;
+    SFX.hawk(); hawkShadow(); setTimeout(() => { if (!ST.skip) { jump(jan, 110); jump(dao, 130); shake(10, 300); } }, 250);
+    await wait(700); await caption('SKREEEEEEE!'); await wait(1900); tr.forEach(a => a.cancel()); if (ST.skip) return;
+    await say('Dao', '…was that a hawk?'); await wait(1300); if (ST.skip) return;
+    await say('Janet', 'Not. One. Word.'); await wait(1500); if (ST.skip) return;
+    // 4. Gear up
+    fadeTo(0, 500); await wait(550); if (ST.skip) return;
+    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = '';
+    bg = bgImg('cabin.jpg'); bg.style.objectPosition = '60% 50%'; bg.style.filter = 'brightness(.4) saturate(.7) hue-rotate(-10deg)';
+    el('div', 'shade', { zIndex: 1, opacity: 1, background: 'radial-gradient(ellipse at 50% 70%,rgba(255,80,60,.25),rgba(10,0,10,.75))' });
+    music('waltz', true, 1.12);
+    gearCard('TIME TO GEAR UP', null, '#e8436f'); SFX.drum(); await wait(1500); if (ST.skip) return;
+    stage.lastChild.remove();
+    const j2 = fig('janet3.webp', 30, 0, 84, 3); j2.style.filter = 'drop-shadow(0 0 22px rgba(255,40,40,.75)) contrast(1.1)'; anim(j2, [{ translate: '-60vw 0' }, { translate: '0 0' }], 600, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    SFX.cock(); setTimeout(() => !ST.skip && SFX.cock(), 350);
+    const c1 = gearCard('JANET', 'Terminator mode · laser blaster', '#ff6fa8'); c1.style.left = '30%'; c1.style.top = '1%';
+    await say('Janet', "I'll be back… with Frida."); await wait(1400); if (ST.skip) return;
+    const d2 = fig('dao0.webp', 70, 0, 84, 3); d2.style.filter = 'drop-shadow(0 0 22px rgba(37,227,237,.7)) contrast(1.1)'; anim(d2, [{ translate: '60vw 0' }, { translate: '0 0' }], 600, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    SFX.cock(); setTimeout(() => !ST.skip && SFX.cock(), 350);
+    const c2 = gearCard('DAO', 'Rambo mode · laser blaster', '#25e3ed'); c2.style.left = '70%'; c2.style.top = '1%';
+    await say('Dao', 'They drew first blood. Well… first fur.'); await wait(1500); if (ST.skip) return;
+    [c1, c2].forEach(c => anim(c, [{ opacity: 1 }, { opacity: 0 }], 250));
+    // grenade tutorial
+    const gc = el('canvas', '', { zIndex: 8, left: '50%', top: '34%', width: 'clamp(120px,16vw,240px)', transform: 'translate(-50%,-50%)' }); gc.width = gc.height = 240;
+    { const g = gc.getContext('2d'); g.translate(120, 128); g.scale(1.7, 1.7); drawGrenade(g, '#ffd84a'); }
+    anim(gc, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2) rotate(-90deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-8deg)' }], 600, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    SFX.cock(); gearCard('+3 GRENADES', 'each', '#ffd84a').style.top = '50%';
+    await caption('Shoot the grenade button at the bottom of your side of the screen to arm it, then fire to throw. Boom: everything nearby. Shoot a floating grenade token to refill.'); await wait(3600); if (ST.skip) return;
+    // 5. Outside
+    fadeTo(0, 450); await wait(500); if (ST.skip) return;
+    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; $('cap').classList.remove('on');
+    bg = bgImg('d2/driveway-wide.jpg'); bg.style.objectPosition = '50% 50%';
+    anim(bg, [{ transform: 'scale(1.0)' }, { transform: 'scale(1.12) translate(0,1%)' }], 12000, { easing: 'linear' });
+    el('div', 'mist', { zIndex: 1 });
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 700);
+    await caption('They burst outside, and the driveway was crawling with creatures.'); 
+    const peek = [[18, 44, 9], [33, 30, 7], [78, 38, 8], [88, 52, 9], [62, 26, 6]].map(([l, b, h], i) => { const k = fig('kitten0.webp', l, b, h, 2); anim(k, [{ translate: '0 60%', opacity: 0 }, { translate: '0 0', opacity: 1 }], 400, { delay: i * 260, easing: 'cubic-bezier(.2,1.4,.4,1)' }); return k; });
+    setTimeout(() => !ST.skip && SFX.cackle(), 400); setTimeout(() => !ST.skip && SFX.giggle(), 1100);
+    await wait(2000); if (ST.skip) return;
+    // the enormous kitty in the garage
+    const big = fig('kitten0.webp', 50.5, 47, 16, 2);
+    big.animate([{ filter: 'drop-shadow(0 0 30px #ff6fa8) drop-shadow(0 0 12px #ff6fa8)' }, { filter: 'drop-shadow(0 0 30px #25e3ed) drop-shadow(0 0 12px #25e3ed)' }], { duration: 900, iterations: Infinity, direction: 'alternate' });
+    anim(big, [{ transform: 'translateX(-50%) scale(.3)', opacity: 0 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], 1200, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.35) translate(0,-4%)' }], 2600, { easing: 'ease-in-out' });
+    music('lurk', true, 1.1); SFX.laugh(.75); shake(10, 500);
+    await caption(two ? 'Including one ENORMOUS kitty. When it glows pink, only Janet can hurt it. Blue? Only Dao.' : "Including one ENORMOUS kitty. When it glows pink or blue it can't be hurt. Hit it when it's back to normal."); await wait(3200); if (ST.skip) return;
+    // 6. Let's do this
+    peek.forEach(k => k.remove());
+    anim(bg, [{ transform: 'scale(1.35) translate(0,-4%)' }, { transform: 'scale(1.08)' }], 900, { easing: 'ease-out' });
+    const jf = fig('janet0.webp', 20, -18, 105, 4); anim(jf, [{ translate: '-40vw 0' }, { translate: '0 0' }], 500, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    jf.style.filter = 'drop-shadow(0 0 18px rgba(255,111,168,.6))';
+    SFX.cock(); await wait(500); if (ST.skip) return;
+    const c = $('cap'); c.classList.add('on');
+    const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + SPK.Janet + '">Janet</b>';
+    c.innerHTML = tag + "Let's fa…"; await wait(450); SFX.bleep(); c.innerHTML = tag + "Let's fa… <span style=\"background:#3b2a4a;color:#ffd84a;border-radius:6px;padding:0 6px\">*&amp;#!</span>"; await wait(500);
+    c.innerHTML += " do thisss."; await wait(900); if (ST.skip) return;
+    sfx.fanfare(); music('waltz', true, 1.06); $('cap').classList.remove('on');
+    t.innerHTML = 'Chapter 2<small>Clear the driveway</small>';
+    anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 600);
+    await wait(2200);
+  } finally {
+    ST.seen2 = true; ST.adv = null;
+    stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
 /* storyboard helpers: each panel fades over the last with a slow camera move */
 function panel(n, from, to, dur, fade = 600) {
   const old = [...stage.querySelectorAll('.bg')];
@@ -1129,7 +1441,7 @@ function panel(n, from, to, dur, fade = 600) {
   setTimeout(() => old.forEach(o => o.remove()), fade + 60);
   return b;
 }
-const SPK = { Janet: '#ff6fa8', Dao: '#6fae3c', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a' };
+const SPK = { 'Janet & Dao': '#e8436f', Janet: '#ff6fa8', Dao: '#25a9b3', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a' };
 async function say(who, text) {
   const c = $('cap'); c.classList.add('on');
   const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + (SPK[who] || '#3b2a4a') + '">' + who + '</b>';
@@ -1201,7 +1513,25 @@ const SFX = {
   drum() { try { const t = sxT(); sxOsc('sine', t, 160, 60, .35, .45); sxNz(t, .18, { type: 'highpass', f: 1500, peak: .15 }); sxOsc('sine', t + .18, 160, 60, .35, .35); } catch (e) {} },
   powerdown() { try { const t = sxT(); sxOsc('sawtooth', t, 240, 35, .9, .1); sxNz(t, .9, { type: 'lowpass', f: 1200, f2: 60, peak: .1 }); } catch (e) {} },
   trombone() { try { const t = sxT(); [[294, .35], [277, .35], [262, .35], [247, 1]].forEach(([f, d], i) => { const t0 = t + i * .42; sxVoice(t0, f, f * (i === 3 ? .97 : 1), d, VOW.u, .2, { echo: false, vib: i === 3 ? 8 : 0 }); }); } catch (e) {} },
-  thunder() { try { const t = sxT(); sxNz(t, .15, { type: 'highpass', f: 2000, peak: .4 }); sxNz(t + .05, 2.4, { type: 'lowpass', f: 380, f2: 90, peak: .7, att: .05 }); } catch (e) {} }
+  thunder() { try { const t = sxT(); sxNz(t, .15, { type: 'highpass', f: 2000, peak: .4 }); sxNz(t + .05, 2.4, { type: 'lowpass', f: 380, f2: 90, peak: .7, att: .05 }); } catch (e) {} },
+  // a red-tailed hawk's scream: a rough, falling whistle with a fast flutter, then a fainter second call
+  hawk() {
+    try {
+      const a = sxBus().a, t = sxT();
+      [[0, 1.25, .34], [1.15, .9, .16]].forEach(([d, dur, pk]) => {
+        const t0 = t + d, o = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), bp = a.createBiquadFilter(), bp2 = a.createBiquadFilter(), g = a.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(2200, t0); o.frequency.linearRampToValueAtTime(3200, t0 + .1); o.frequency.exponentialRampToValueAtTime(1350, t0 + dur);
+        l.frequency.value = 42; lg.gain.value = 160; l.connect(lg).connect(o.frequency);
+        bp.type = 'bandpass'; bp.frequency.value = 2700; bp.Q.value = 2.2; bp2.type = 'highpass'; bp2.frequency.value = 900;
+        sxEnv(g, t0, .03, pk, dur * .35, dur * .6); o.connect(bp).connect(bp2).connect(g); sxDest(true).forEach(x => g.connect(x));
+        o.start(t0); l.start(t0); o.stop(t0 + dur + .1); l.stop(t0 + dur + .1);
+        sxNz(t0, dur, { type: 'bandpass', f: 3400, f2: 2000, q: 3, peak: pk * .35, att: .03, echo: true });
+      });
+    } catch (e) {}
+  },
+  // gear clack: two metal clicks and a thunk
+  cock() { try { const t = sxT(); sxNz(t, .03, { type: 'highpass', f: 4000, peak: .35 }); sxOsc('square', t, 2600, 1800, .03, .06); sxNz(t + .11, .04, { type: 'highpass', f: 3000, peak: .4 }); sxOsc('sine', t + .11, 220, 90, .12, .25); } catch (e) {} },
+  bleep() { try { const t = sxT(); sxOsc('sine', t, 1000, 1000, .5, .22); } catch (e) {} }
 };
 // upgrade the existing effects
 sfx.pew = p => SFX.zap(p);
@@ -1286,7 +1616,7 @@ async function startFromLobby() {
   show('lobby', false); players.forEach(p => p.active = !!NET.conns[p.i]?.open);
   players.forEach(p => { if (p.phone?.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; } });
   if (!await phoneCalibrate()) return;
-  if (!ST.seen) { S.phase = 'story'; await playStory(); }
+  S.phase = 'story'; await maybeStory();
   startGame();
 }
 /* ---------- phone calibration: aim at each dot and tap the trigger to lock it in ---------- */
@@ -1369,11 +1699,18 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); music('caper'); };
-$('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
+async function maybeStory() { if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); setLevel(+b.dataset.lv); });
+async function goChapter2() {
+  show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
+  setLevel(2); await playStory2(); startGame(2);
+}
+$('nextLvl').onclick = () => goChapter2();
+$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await (LV.n === 2 ? playStory2() : playStory()); show('menu', true); music('caper'); };
+$('goMouse').onclick = async () => { A().resume?.(); show('menu', false); await maybeStory(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 async function goHand(n) {
   A().resume?.(); show('menuErr', false); S.nPlayers = n;
-  if (!ST.seen) { show('menu', false); await playStory(); }
+  show('menu', false); await maybeStory();
   S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; show('menu', false); show('calib', true); show('cam', true);
   $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
   try { if (!landmarker) await startCamera(); }
@@ -1446,15 +1783,15 @@ function loop(now) {
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
     else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 2 + S.wave) { spawn(queue.shift()); spawnT = Math.max(.5, 1.5 - S.wave * .25) * rand(.6, 1.3); } }
-    else if (!kittens.length) { if (S.wave >= WAVES.length) startKidnap(); else S.waveWait = 2.4; }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } } else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
   updateKittens(dt);
   updatePickups(dt);
   if (S.phase === 'play' && frida.state === 'sofa' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.x, frida.y - frida.h - 10, 'small'); }
   S.shake = Math.max(0, S.shake - dt * 1.6);
-  updateParts(dt);
-  drawScene();
+  updateParts(dt); updateRings(dt);
+  drawScene(); drawBossBar();
 
   // crosshairs
   for (const p of players) {
@@ -1462,12 +1799,13 @@ function loop(now) {
     p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
     const [sx, sy] = aimScene(p.aim);
-    p.cross.classList.toggle('hot', S.phase === 'play' && !!(hitTest(sx, sy) || pickAt(sx, sy)));
+    p.cross.classList.toggle('hot', S.phase === 'play' && !!(hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
   }
   drawFx(dt);
 }
 requestAnimationFrame(loop);
+if (/[?&]debug/.test(location.search)) window.__dk = { S, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup };
 }
 </script>
 </body>
