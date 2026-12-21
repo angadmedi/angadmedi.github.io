@@ -382,7 +382,7 @@ let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
-  'd3/boulders.webp', 'd3/mossy-rock.webp', 'd3/mid-rock.webp', 'd3/road-rock.webp', 'd3/woodpile.webp', 'd3/bin-shed.webp', 'd3/left-rock.webp', 'd3/lantern-rock.webp', 'd3/front-rock.webp', 'd3/near-fence.webp'];
+  'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -403,16 +403,21 @@ const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, S
   doors: [{ x: 1658, y: 566, w: 46, drift: -30, dy: 380, grow: 3.4 }, { x: 1748, y: 566, w: 46, drift: 40, dy: 380, grow: 3.4 }],
   fliers: [{ x: 560, y: 150 }, { x: 1900, y: 190 }, { x: 2950, y: 170 }],
   layers: [
-    { id: 'boulders', file: 'd3/boulders.webp', x: 2616, y: 346, mask: 1, pops: [{ x: 2780, y: 472, w: 150 }, { x: 2900, y: 409, w: 160 }] },
-    { id: 'mossy-rock', file: 'd3/mossy-rock.webp', x: 18, y: 418, mask: 1, pops: [{ x: 250, y: 477, w: 170 }, { x: 430, y: 522, w: 150 }] },
-    { id: 'mid-rock', file: 'd3/mid-rock.webp', x: 1104, y: 610, mask: 1, pops: [{ x: 1215, y: 668, w: 105 }] },
-    { id: 'road-rock', file: 'd3/road-rock.webp', x: 2020, y: 700, mask: 1, pops: [{ x: 2090, y: 741, w: 90 }] },
-    { id: 'woodpile', file: 'd3/woodpile.webp', x: 200, y: 580, mask: 1, pops: [{ x: 430, y: 643, w: 160 }] },
-    { id: 'bin-shed', file: 'd3/bin-shed.webp', x: 2886, y: 594, mask: 1, pops: [{ x: 2995, y: 653, w: 130 }] },
-    { id: 'left-rock', file: 'd3/left-rock.webp', x: 0, y: 730, mask: 1, pops: [{ x: 110, y: 775, w: 120 }] },
-    { id: 'lantern-rock', file: 'd3/lantern-rock.webp', x: 820, y: 750, mask: 1, pops: [{ x: 930, y: 797, w: 125 }] },
-    { id: 'front-rock', file: 'd3/front-rock.webp', x: 1040, y: 860, mask: 1, pops: [{ x: 1150, y: 906, w: 130 }] },
-    { id: 'near-fence', file: 'd3/near-fence.webp', x: 0, y: 820, mask: 1, pops: [{ x: 420, y: 1013, w: 170 }, { x: 860, y: 943, w: 160 }] }
+    { id: 'west-cliff', file: 'd3/west-cliff.webp', x: 24, y: 430, mask: 1, pops: [{ x: 298, y: 484, w: 150, top: 326, show: 0.799 }] },
+    { id: 'east-cliff', file: 'd3/east-cliff.webp', x: 2772, y: 360, mask: 1, pops: [{ x: 2910, y: 411, w: 124, top: 281, show: 0.795 }] },
+    { id: 'east-ledge', file: 'd3/east-ledge.webp', x: 2620, y: 430, mask: 1, pops: [{ x: 2792, y: 470, w: 112, top: 352, show: 0.799 }] },
+    { id: 'east-boulder', file: 'd3/east-boulder.webp', x: 2720, y: 488, mask: 1, pops: [{ x: 2928, y: 536, w: 134, top: 395, show: 0.798 }] },
+    { id: 'log-stack', file: 'd3/log-stack.webp', x: 198, y: 584, mask: 1, pops: [{ x: 466, y: 659, w: 176, top: 474, show: 0.797 }] },
+    { id: 'west-stone', file: 'd3/west-stone.webp', x: 0, y: 746, mask: 1, pops: [{ x: 114, y: 784, w: 114, top: 664, show: 0.798 }] },
+    { id: 'spruce', file: 'd3/spruce.webp', x: 606, y: 10, mask: 1, pops: [{ x: 756, y: 830, w: 92, top: 709, show: 0.997, slide: 1 }] },
+    { id: 'lantern-stone', file: 'd3/lantern-stone.webp', x: 822, y: 764, mask: 1, pops: [{ x: 932, y: 807, w: 124, top: 677, show: 0.795 }] },
+    { id: 'lamp-post', file: 'd3/lamp-post.webp', x: 954, y: 552, mask: 1, pops: [{ x: 1042, y: 667, w: 104, top: 530, show: 0.999, slide: -1 }] },
+    { id: 'near-stone', file: 'd3/near-stone.webp', x: 1044, y: 870, mask: 1, pops: [{ x: 1140, y: 921, w: 152, top: 761, show: 0.798 }] },
+    { id: 'drive-rail', file: 'd3/drive-rail.webp', x: 2142, y: 616, mask: 1, pops: [{ x: 2232, y: 759, w: 90, top: 641, show: 0.994 }] },
+    { id: 'east-rail', file: 'd3/east-rail.webp', x: 2530, y: 598, mask: 1, pops: [{ x: 2810, y: 772, w: 140, top: 588, show: 0.996 }] },
+    { id: 'bin-shed', file: 'd3/bin-shed.webp', x: 2896, y: 610, mask: 1, pops: [{ x: 2996, y: 671, w: 146, top: 518, show: 0.794 }] },
+    { id: 'west-rail', file: 'd3/west-rail.webp', x: 0, y: 832, mask: 1, pops: [{ x: 632, y: 1062, w: 198, top: 802, show: 0.995 }] },
+    { id: 'birches', file: 'd3/birches.webp', x: 1872, y: 0, mask: 1, pops: [{ x: 1950, y: 696, w: 98, top: 567, show: 0.998, slide: 1 }] }
   ] };
 // Chapter 2: driveway panorama matching the title-screen cabin, with cut-out hideouts (rocks, woodpile, fence, shed) made from its own pixels
 let LV = L1, LAYERS = L1.layers, DOORS = L1.doors, DECK = L1.fliers[0], WAVES = L1.waves;
@@ -583,18 +588,21 @@ function spawn(big) {
   let k;
   if (big || r < .22) { const d = big && LV.n === 1 ? DOORS[1] : DOORS[Math.floor(Math.random() * DOORS.length)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, dy: d.dy || 170, grow: d.grow || 1.5, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0 }; }
   else if (r < .42 || !spots.length) { const f = LV.fliers[Math.floor(Math.random() * LV.fliers.length)], [bx0, bx1, by0, by1] = LV.flyBox, tx = clamp(f.x + rand(-900, 900), bx0, bx1), ty = rand(by0, by1); k = { type: 'fly', x: f.x, y: f.y, w: 60 * LV.k, sx: f.x, sy: f.y, tx, ty, fly: 0 }; }
-  else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, rise: 0 }; }
+  else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, show: sp.s.show || .64, slide: sp.s.slide || 0, ptop: sp.s.top, rise: 0 }; }
   Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 1.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
   if (big) k.w *= 1;
   kittens.push(k);
   if (k.type === 'door') SFX.creak(); else if (k.type === 'fly') SFX.flutter(); else if (Math.random() < .5) SFX.giggle();
 }
 function kRect(k) { // visible rect in scene coords: [x0,y0,x1,y1]
-  if (k.type === 'pop' && k.state !== 'charge') { const h = k.w * KH, top = k.clip - h * .64 * k.rise; return [k.x - k.w / 2, top, k.x + k.w / 2, k.clip]; }
+  if (k.type === 'pop' && k.state !== 'charge') {
+    if (k.slide) { const xc = k.x + k.slide * (1 - k.rise) * k.w * .6; return [xc - k.w / 2, k.ptop, xc + k.w / 2, k.clip]; } // peeks sideways from behind a trunk or post
+    const h = k.w * KH, top = k.clip - h * k.show * k.rise; return [k.x - k.w / 2, top, k.x + k.w / 2, k.clip];
+  }
   const h = k.w * KH; return [k.x - k.w / 2, k.y - h, k.x + k.w / 2, k.y];
 }
 function startCharge(k) {
-  if (k.type === 'pop') { busySpots.delete(k.key); const h = k.w * KH; k.y = k.clip - h * .64 * k.rise + h; k.type = 'free'; }
+  if (k.type === 'pop') { busySpots.delete(k.key); const [rx0, ry0, rx1] = kRect(k); k.x = (rx0 + rx1) / 2; k.y = ry0 + k.w * KH; k.type = 'free'; }
   k.state = 'charge'; k.t = 0; k.cx0 = k.x; k.cy0 = k.y; k.cw0 = k.w;
   k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560 * LV.k;
   SFX.hiss(); setTimeout(() => SFX.whoosh(), 150);
@@ -642,7 +650,7 @@ function drawKitten(k) {
   const imgName = charging || warn ? 'kitten3.webp' : 'kitten0.webp', img = IMG[imgName];
   const h = w * KH, wob = Math.sin(k.seed * (warn ? 40 : 3)) * (warn ? .06 : .03);
   g2.save();
-  if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); }
+  if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
   if (charging || k.type !== 'pop') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
   const top = k.type === 'pop' && !charging ? y0 : y1 - h;
   g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
