@@ -186,7 +186,8 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
   <div class="card center">
     <p class="kicker">Level 1 complete · The Living Room</p>
     <h2>They took Frida!</h2>
-    <p>Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway.</p>
+    <p>Meow Tse Tung's minions carried her out through the deck door.</p>
+    <p><b>Janet:</b> "Hang on Frida! The man's getting the car!"</p>
     <p class="big" style="font-size:56px" id="lvlScore">0</p>
     <p><b>Next: Level 2 · The Driveway</b> (coming soon)</p>
     <p class="againHint">Drop a thumb to play again</p>
@@ -210,6 +211,8 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 #storyTitle{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 6px 0 var(--ink);font-family:"Lilita One";font-size:clamp(56px,11vw,140px);line-height:1;pointer-events:none;opacity:0}
 #storyTitle small{display:block;font-family:Nunito;font-weight:800;font-size:clamp(16px,2.4vw,28px);text-shadow:0 2px 0 var(--ink)}
 #skip{position:fixed;right:18px;top:18px;background:rgba(255,246,230,.9);color:var(--ink);box-shadow:none;padding:10px 18px;min-height:44px}
+#stage .bubble{background:#fff;color:var(--ink);font:800 clamp(14px,1.7vw,22px)/1.25 Nunito,sans-serif;padding:12px 18px;border-radius:20px;max-width:24%;box-shadow:0 6px 0 rgba(59,42,74,.35);z-index:9}
+#stage .bubble::after{content:"";position:absolute;left:22px;bottom:-14px;border:9px solid transparent;border-top:14px solid #fff;border-bottom:0}
 #tapHint{position:fixed;left:18px;top:22px;color:rgba(255,255,255,.75);font-weight:800;font-size:14px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 </style>
 <div id="story" class="hidden">
@@ -555,6 +558,7 @@ const carriers = [];
 function startKidnap() {
   S.phase = 'kidnap'; S.kT = 0; sfx.dread();
   banner('Oh no!', "Meow Tse Tung's minions are taking Frida", 2600);
+  setTimeout(() => S.phase === 'kidnap' && toast('Janet: "Frida! Hold on, the man and I are coming!"'), 2800);
   for (let i = 0; i < 3; i++) carriers.push({ x: DECK.x + i * 30, y: DECK.y + i * 20, w: 70, ph: i * 2, ox: (i - 1) * 58, oy: -8 - (i % 2) * 22 });
   frida.state = 'grabbed'; frida.img = 'frida3.webp';
 }
@@ -846,6 +850,12 @@ async function caption(t) {
   for (let i = 1; i <= t.length && !ST.skip; i++) { c.textContent = t.slice(0, i); await new Promise(r => setTimeout(r, 24)); }
   c.textContent = t;
 }
+function say(text, left, top) {
+  stage.querySelectorAll('.bubble').forEach(b => b.remove());
+  const b = el('div', 'bubble', { left: left + '%', top: top + '%' }); b.textContent = text;
+  anim(b, [{ opacity: 0, transform: 'scale(.7) translateY(10px)' }, { opacity: 1, transform: 'none' }], 350);
+  return b;
+}
 function bgImg(src) { const b = el('img', 'bg', { zIndex: 0 }); b.src = ART + src; b.alt = ''; return b; }
 function fadeTo(color, ms) { return anim(stage, [{ filter: 'brightness(1)' }, { filter: 'brightness(0)' }], ms); }
 sfx.thunder = () => { try { const a = A(), d = 2.2, b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = .9; s.connect(f).connect(g).connect(a.destination); s.start(); } catch (e) {} };
@@ -877,7 +887,9 @@ async function playStory() {
     setTimeout(() => !ST.skip && sfx.fridaMew(), 1900);
     await wait(700);
     await caption('Janet and Dao were hanging out with their favorite cat, Frida.');
-    await wait(3200);
+    await wait(1200);
+    say('Frida, go give the man a kiss!', 14, 14);
+    await wait(2600);
     if (ST.skip) return;
     // 3. The Kitty King
     const shade = el('div', 'shade', { zIndex: 5 });
@@ -907,6 +919,7 @@ async function playStory() {
     setTimeout(() => !ST.skip && sfx.fridaMew(), 700);
     await wait(500);
     await caption('He sent his demon minions to snatch her away!');
+    say('Frida! Run to the man!', 14, 14);
     await wait(3000);
     if (ST.skip) return;
     // 5. Save Frida
@@ -914,8 +927,10 @@ async function playStory() {
     anim(janet, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-30%) scale(1.12)' }], 900);
     anim(dao, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-70%) scale(1.12)' }], 900);
     janet.style.filter = 'drop-shadow(0 0 26px rgba(255,111,168,.9))'; dao.style.filter = 'drop-shadow(0 0 26px rgba(143,208,90,.9))';
-    await caption('Janet and Dao raised their finger guns. Nobody takes Frida.');
-    await wait(2600);
+    await caption('Janet and Dao raised their blasters. Nobody takes Frida.');
+    say("Don't worry Frida, me and the man have got you!", 14, 12);
+    await wait(2800);
+    stage.querySelectorAll('.bubble').forEach(b => b.remove());
     $('cap').classList.remove('on'); sfx.fanfare();
     t.innerHTML = 'Save Frida!<small>Level 1 · The Living Room</small>';
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
