@@ -984,6 +984,7 @@ function kittenSkin(k) {
   k.body.children.forEach(c => c.visible = false); k.body.add(piv); k.gm = mats; k.model = piv;
 }
 /* ---------- Janet and Dao (rigged, animated) for the story ---------- */
+const STORY3D = false; // story uses illustrations; the 3D cast stays loaded-free unless this is turned on
 const CAST = { ready: false, n: 0 };
 (function loadCast() {
   const mk = (who, clips) => loadModel('models/' + who + '.glb', m => {
@@ -993,7 +994,7 @@ const CAST = { ready: false, n: 0 };
       if (--left === 0) { castMeasure(c); CAST[who] = c; if (++CAST.n === 2) CAST.ready = true; }
     }));
   });
-  mk('janet', ['sit', 'stand', 'look', 'draw']); mk('dao', ['sit', 'stand', 'look', 'draw']);
+  if (STORY3D) { mk('janet', ['sit', 'stand', 'look', 'draw']); mk('dao', ['sit', 'stand', 'look', 'draw']); }
 })();
 // where the hips sit (in the model's own space) at a given moment of a clip, so clips can be stitched without sliding
 function hipOf(c) { if (!c.hip) c.m.traverse(o => { if (!c.hip && o.isBone && /hips/i.test(o.name)) c.hip = o; }); c.m.updateMatrixWorld(true); return c.m.worldToLocal(c.hip.getWorldPosition(V3())); }
@@ -1435,8 +1436,7 @@ async function playStory() {
     await caption('A quiet evening at the cabin, up past the birches at number 14.');
     await wait(2800);
     if (ST.skip) return;
-    for (let i = 0; i < 40 && !(CAST.ready && KM3.src) && !ST.skip; i++) await new Promise(r => setTimeout(r, 250));
-    if (CAST.ready) { await story3D(t); return; }
+    if (STORY3D && CAST.ready) { await story3D(t); return; }
     fadeTo(0, 700); await wait(750);
     // 2. Living room, Janet, Dao and Frida
     stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
