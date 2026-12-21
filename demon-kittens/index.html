@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demon Kittens</title>
+<title>Demon Cats at Lake Placid</title>
 <meta name="claude:search" content="A cozy co-op light-gun style shooter set in Lake Placid. Two players aim phone blasters or finger guns at the TV to pop demon kittens sent by the Kitty King, starting in a painted wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#3b2a4a;--cream:#fff6e6;--pink:#ff6fa8;--green:#8fd05a;--red:#e8433a;--gold:#ffc94a}
+:root{--ink:#3b2a4a;--cream:#fff6e6;--pink:#ff6fa8;--green:#25e3ed;--red:#e8433a;--gold:#ffc94a}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
 body.aiming{cursor:none}
@@ -29,12 +29,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <canvas id="fx"></canvas>
 
 <style>
-.cross{position:fixed;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px rgba(30,18,40,.6),inset 0 0 0 2px rgba(30,18,40,.6);pointer-events:none;transition:transform .05s linear,opacity .2s;will-change:transform}
-.cross::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(30,18,40,.6)}
-.cross b{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);font:800 12px Nunito;color:#fff;text-shadow:0 2px 0 rgba(30,18,40,.8);white-space:nowrap}
-.cross.hot{border-width:5px}
+.cross{--sz:112px;position:fixed;left:50%;top:50%;width:var(--sz);height:var(--sz);margin:calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);background:var(--idle) center/contain no-repeat;pointer-events:none;transition:opacity .2s;will-change:transform}
+.cross.hot{background-image:var(--lock)}
+.cross.shot{background-image:var(--hit)!important}
+.cross b{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);font:800 13px Nunito;color:#fff;text-shadow:0 2px 0 rgba(30,18,40,.8);white-space:nowrap}
 .cross.lost{opacity:.25}
-#cross0{--c:var(--pink)}#cross1{--c:var(--green)}
+#cross0{--idle:url(art/scopes/janet-idle.png);--lock:url(art/scopes/janet-locked.png);--hit:url(art/scopes/janet-hit.png)}
+#cross1{--idle:url(art/scopes/dao-idle.png);--lock:url(art/scopes/dao-locked.png);--hit:url(art/scopes/dao-hit.png)}
+@media (max-width:700px),(max-height:500px){.cross{--sz:82px}}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;pointer-events:none;color:#fff;text-shadow:0 3px 0 var(--ink)}
 #score{font-size:48px}
 #wave{font-size:20px;font-weight:800}
@@ -103,7 +105,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 <div id="menu" class="overlay">
   <div class="card">
     <p class="kicker">Lake Placid, New York</p>
-    <h1 class="logo"><img src="art/logo.webp" alt="Demon Kittens" style="display:block;width:min(460px,100%);height:auto;margin:6px 0 4px -6px;filter:drop-shadow(0 6px 10px rgba(40,10,30,.35))"></h1>
+    <h1 class="logo"><img src="art/logo.webp" alt="Demon Cats at Lake Placid" style="display:block;width:min(460px,100%);height:auto;margin:6px 0 4px -6px;filter:drop-shadow(0 6px 10px rgba(40,10,30,.35))"></h1>
     <p class="lede">Janet and Dao are hanging out with Frida when Meow Tse Tung, the Kitty King, sends his demon minions to kidnap her. Fend them off and get Frida back.</p>
     <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
     <ol>
@@ -238,6 +240,7 @@ const cv = $('gl'), g2 = cv.getContext('2d');
 const ART = 'art/';
 const SW = 2172, SH = 724;
 const IMG = {};
+['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
@@ -367,7 +370,7 @@ function music(name, restart, rate = 1) {
 }
 function musicRefresh() { if (MZ.cur) { try { const g = MZ.gain[MZ.cur], t = A().currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .2); } catch (e) {} } }
 function toggleMusic() { MZ.on = !MZ.on; try { localStorage.setItem('dk-music', MZ.on ? 'on' : 'off'); } catch (e) {} musicRefresh(); document.querySelectorAll('.musicBtn').forEach(b => b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off')); toast('Music ' + (MZ.on ? 'on' : 'off')); }
-const firstTouch = () => { if (!MZ.cur && S.phase === 'menu') music('waltz'); removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); };
+const firstTouch = () => { if (!MZ.cur && S.phase === 'menu') music('caper'); removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); };
 addEventListener('pointerdown', firstTouch, true); addEventListener('keydown', firstTouch, true);
 
 /* ---------- players ---------- */
@@ -383,7 +386,7 @@ class OneEuro {
   }
 }
 const CFG = { gain: 2.4, steady: .7, ratio: .55, dirGain: 1.8, posMix: .45 };
-const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', '#8fd05a', 'rgba(143,208,90,A)', 0x8fd05a]].map(([name, col, rgba, hex], i) => ({
+const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', '#25e3ed', 'rgba(37,227,237,A)', 0x25e3ed]].map(([name, col, rgba, hex], i) => ({
   i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), fYaw: new OneEuro(), fPitch: new OneEuro(), dir: null, dir0: { yaw: 0, pitch: 0 }, lastPitch: null, lastFire: 0, center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
   armed: true, base: .8, thumb: 1, tip: null, lastSeen: 0, prev: null, calT: 0, acc: [], joinT: 0, cross: $('cross' + i), kick: 0, wrist: null
 }));
@@ -451,10 +454,18 @@ function updateKittens(dt) {
     }
   }
 }
+const WHITE = {};
+function whiteOf(name) {
+  if (WHITE[name]) return WHITE[name];
+  const im = IMG[name]; if (!im?.complete || !im.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  return WHITE[name] = c;
+}
 function drawKitten(k) {
   const [x0, y0, x1, y1] = kRect(k), w = x1 - x0;
   const charging = k.state === 'charge', warn = k.state === 'warn';
-  const img = IMG[charging || warn ? 'kitten3.webp' : 'kitten0.webp'];
+  const imgName = charging || warn ? 'kitten3.webp' : 'kitten0.webp', img = IMG[imgName];
   const h = w * KH, wob = Math.sin(k.seed * (warn ? 40 : 3)) * (warn ? .06 : .03);
   g2.save();
   if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); }
@@ -463,7 +474,7 @@ function drawKitten(k) {
   g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
   if (k.big) { g2.shadowColor = 'rgba(255,40,60,.8)'; g2.shadowBlur = 24; }
   if (img?.complete) g2.drawImage(img, -w / 2, -h, w, h);
-  if (k.flash > 0) { g2.globalCompositeOperation = 'source-atop'; g2.fillStyle = 'rgba(255,255,255,.7)'; g2.fillRect(-w / 2, -h, w, h); }
+  if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; g2.drawImage(wi, -w / 2, -h, w, h); g2.globalAlpha = 1; } }
   g2.restore();
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
@@ -536,14 +547,14 @@ function startGame() {
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
-  hudOn(true); hud(); music('caper', MZ.cur !== 'caper');
+  hudOn(true); hud(); music('waltz', MZ.cur !== 'waltz', 1.06);
   banner('Level 1', 'The Living Room', 2400);
   setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
-  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('waltz', true, .82);
+  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('caper', true, .85);
   $('finalScore').textContent = S.score.toLocaleString();
   $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level 1, wave ' + S.wave;
   document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
@@ -579,7 +590,8 @@ function fire(p) {
   if (S.phase !== 'play' || !p.active) return;
   const a = pastAim(p);
   sfx.pew(p.i);
-  p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.4)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 140 });
+  p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.25)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 160 });
+  p.cross.classList.add('shot'); clearTimeout(p.shotT); p.shotT = setTimeout(() => p.cross.classList.remove('shot'), 170);
   const shots = S.pfx.spread > 0 ? [[0, 0], [-.13, .02], [.13, .02]] : [[0, 0]];
   for (const [ox, oy] of shots) shoot(p, a.x + ox, a.y + oy, ox !== 0);
 }
@@ -665,7 +677,7 @@ function magnetize(ax, ay) {
 /* ---------- pickups you can shoot (bubbles drifting across the room) ---------- */
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 const PICK = [
-  { id: 'heart', label: '+1 HEART', w: 24, ok: () => S.lives < 5 },
+  { id: 'heart', label: '+1 HEART', w: 50, ok: () => S.lives < 5 },
   { id: 'bomb', label: 'CATNIP BOMB', w: 14, ok: () => kittens.length >= 3 },
   { id: 'freeze', label: 'FREEZE', w: 17 },
   { id: 'spread', label: 'SPREAD SHOT', w: 17 },
@@ -719,6 +731,7 @@ S.pfx = { freeze: 0, spread: 0, treat: 0 };
 function spawnPickup() {
   const opts = PICK.filter(k => !k.ok || k.ok()), tot = opts.reduce((a, k) => a + k.w, 0);
   let r = Math.random() * tot, kind = opts[0]; for (const k of opts) { if ((r -= k.w) <= 0) { kind = k; break; } }
+  if (S.lives <= 2 && !pickups.some(q => q.kind.id === 'heart') && Math.random() < .7) kind = PICK[0];
   const fromLeft = Math.random() < .5, x = fromLeft ? VIEW.rail - 60 : VIEW.rail + VIEW.vw + 60;
   pickups.push({ kind, x, y0: rand(170, 330), y: 0, r: 48, dir: fromLeft ? 1 : -1, speed: rand(150, 200), t: rand(0, 6) });
 }
@@ -747,7 +760,7 @@ function updatePickups(dt) {
   if (S.phase === 'play') {
     for (const k in S.pfx) if (S.pfx[k] > 0) S.pfx[k] = Math.max(0, S.pfx[k] - dt);
     pwHud();
-    if (!S.waveWait && (queue.length || kittens.length)) { pickT -= dt; if (pickT <= 0) { spawnPickup(); pickT = rand(7, 12); } }
+    if (!S.waveWait && (queue.length || kittens.length)) { pickT -= dt * (S.lives <= 2 ? 1.8 : 1); if (pickT <= 0) { spawnPickup(); pickT = rand(5, 9); } }
   }
   for (let i = pickups.length - 1; i >= 0; i--) {
     const pk = pickups[i]; pk.t += dt;
@@ -1036,6 +1049,12 @@ function fadeTo(color, ms) { return anim(stage, [{ filter: 'brightness(1)' }, { 
 sfx.thunder = () => { try { const a = A(), d = 2.2, b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = .9; s.connect(f).connect(g).connect(a.destination); s.start(); } catch (e) {} };
 sfx.chime = () => [659, 784, 988, 1318].forEach((f, i) => tone(f, f, .5, 'sine', .07, i * .16));
 sfx.fanfare = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, f, .22, 'triangle', .1, i * .12));
+let storm = null;
+function lightning() {
+  const f = el('div', 'shade', { zIndex: 9, background: '#f4f0ff', opacity: 0, pointerEvents: 'none' });
+  anim(f, [{ opacity: 0 }, { opacity: .85, offset: .08 }, { opacity: .1, offset: .2 }, { opacity: .7, offset: .3 }, { opacity: 0 }], 650, { easing: 'linear' });
+  setTimeout(() => f.remove(), 700);
+}
 async function playStory() {
   ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
   const t = $('storyTitle');
@@ -1045,7 +1064,7 @@ async function playStory() {
     for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
     anim(bg, [{ transform: 'scale(1.02)' }, { transform: 'scale(1.14) translate(-1%,1%)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
-    sfx.chime(); music('waltz');
+    sfx.chime(); music('caper');
     t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
     await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
     await caption('A quiet evening at the cabin, up past the birches at number 14.');
@@ -1073,19 +1092,19 @@ async function playStory() {
     await wait(300); await say('Janet', "What's that…?"); await wait(1600); if (ST.skip) return;
     const eyes = panel('p07', 'scale(1.0)', 'scale(1.12) translate(6%,2%)', 6000);
     anim(eyes, [{ filter: 'brightness(.8)' }, { filter: 'brightness(1.35)' }], 900, { iterations: 6, direction: 'alternate', easing: 'ease-in-out' });
-    music('lurk', true); setTimeout(() => !ST.skip && SFX.cackle(), 300); await wait(500); await say('???', 'You know who it is…'); await wait(1800); if (ST.skip) return;
+    setTimeout(() => !ST.skip && SFX.cackle(), 300); await wait(500); await say('???', 'You know who it is…'); await wait(1800); if (ST.skip) return;
     panel('p08', 'scale(1.1) translate(-2%,0)', 'scale(1.0)', 3500, 250);
     shake(6, 300); await say('Dao', "It's… MEOW!"); await wait(1500); if (ST.skip) return;
     // 4. The Kitty King
     const king = panel('p09', 'scale(1.0) translate(0,2%)', 'scale(1.1) translate(0,-2%)', 9000, 300);
-    sfx.thunder(); shake(14, 700); redPulse(); setTimeout(() => !ST.skip && SFX.laugh(), 500);
+    sfx.thunder(); shake(14, 700); redPulse(); music('lurk', true); lightning(); storm = setInterval(() => { if (!ST.skip) { lightning(); setTimeout(() => !ST.skip && SFX.thunder(), 250); } }, 2700); setTimeout(() => !ST.skip && SFX.laugh(), 500);
     anim(king, [{ filter: 'brightness(1) saturate(1)' }, { filter: 'brightness(1.25) saturate(1.2)' }], 1100, { iterations: 8, direction: 'alternate', easing: 'ease-in-out' });
     await wait(600); await say('Meow Tse Tung', "Yesss! It's me, Meow Tse Tung! I'm here to collect on all those favors from way back when."); await wait(2600); if (ST.skip) return;
     panel('p10', 'scale(1.04)', 'scale(1.12) translate(-3%,1%)', 7500);
     await wait(400); await say('Meow Tse Tung', "You knew this day would come. I'm taking Frida! My magic will finally reveal how a cat can be so perfect!"); await wait(2800); if (ST.skip) return;
     // 5. Standoff
     $('cap').classList.remove('on');
-    panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread(); music('caper', true);
+    panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread(); clearInterval(storm); music('waltz', true, 1.06);
     await wait(900); stamp('NO WAY', 17, '#8fd05a'); shake(8, 250); await wait(1100);
     stamp('IN HELL', 83, '#ff6fa8'); shake(8, 250); await wait(1800); if (ST.skip) return;
     // 6. Blasters up
@@ -1096,7 +1115,7 @@ async function playStory() {
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
     await wait(2800);
   } finally {
-    ST.seen = true; ST.adv = null; cineEnd?.();
+    ST.seen = true; ST.adv = null; cineEnd?.(); clearInterval(storm);
     stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
@@ -1350,7 +1369,7 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); music('waltz'); };
+$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); music('caper'); };
 $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 async function goHand(n) {
   A().resume?.(); show('menuErr', false); S.nPlayers = n;
@@ -1370,12 +1389,12 @@ $('goHand2').onclick = () => goHand(2);
 function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
-document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleMusic(); if (MZ.on && !MZ.cur) music('waltz'); }; });
+document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleMusic(); if (MZ.on && !MZ.cur) music('caper'); }; });
 
 $('recal').onclick = () => { if (S.mode === 'phone') { show('pause', false); S.recal = true; phoneCalibrate(); return; } if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
-document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('waltz'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
