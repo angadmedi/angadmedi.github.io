@@ -106,30 +106,137 @@ button.chip{min-height:38px;padding:8px 16px;font-size:15px;background:transpare
 button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 #hint.up{bottom:16px;left:50%;transform:translateX(-50%)}
 </style>
-<div id="menu" class="overlay">
-  <div class="card">
-    <p class="kicker">Lake Placid, New York</p>
-    <h1 class="logo"><img src="art/logo.webp" alt="Demon Cats at Lake Placid" style="display:block;width:min(460px,100%);height:auto;margin:6px 0 4px -6px;filter:drop-shadow(0 6px 10px rgba(40,10,30,.35))"></h1>
-    <p class="lede">Janet and Dao are hanging out with Frida when Meow Tse Tung, the Kitty King, sends his demon minions to kidnap her. Fend them off and get Frida back.</p>
-    <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
-    <ol>
-      <li>Open this on the Mac, mirror it to the TV and go full screen.</li>
-      <li>Janet and Dao each scan the code with their phone.</li>
-      <li>Point your phone at the TV to aim and tap the trigger to shoot.</li>
-    </ol>
-    <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
-    <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
-    <div class="row chaps"><span class="small" style="font-weight:800">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button></div>
-    <div class="row">
-      <button id="goPhone">Play with phone blasters</button>
-      <button id="goMouse" class="ghost">Play with mouse or touch</button>
+
+<style>
+/* ---------- title screen ---------- */
+#menu.title{position:fixed;inset:0;overflow:hidden;background:#140a1e;--u:min(calc(100vw/1920),calc(100vh/1080));--ivory:#fff4df;--plum:#3a1640}
+#tscene{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#tzoom{position:absolute;inset:0;transform-origin:1330px 640px;transition:transform .4s cubic-bezier(.5,0,.6,1),filter .4s}
+#tbg{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+#tfx{position:absolute;inset:0;width:1920px;height:1080px}
+#tui{position:absolute;inset:0;transition:opacity .3s}
+.tlogo{position:absolute;left:max(calc(62*var(--u)),5vw);top:max(calc(46*var(--u)),5vh);width:calc(660*var(--u));margin:0;transform-origin:30% 80%}
+.tlogo img{display:block;width:100%;height:auto;filter:drop-shadow(0 calc(10*var(--u)) calc(14*var(--u)) rgba(10,0,20,.55))}
+.ttag{position:absolute;left:max(calc(62*var(--u)),5vw);top:calc(max(calc(46*var(--u)),5vh) + 352*var(--u));width:calc(660*var(--u));margin:0;text-align:center;color:var(--ivory);font:800 calc(40*var(--u))/1.1 Nunito,sans-serif;text-shadow:0 calc(3*var(--u)) 0 rgba(40,10,40,.7),0 0 calc(24*var(--u)) rgba(0,0,0,.6)}
+.tbtns{position:absolute;left:calc(110*var(--u));top:calc(724*var(--u));width:calc(590*var(--u));display:flex;flex-direction:column;align-items:stretch;gap:calc(21*var(--u))}
+#menu .tbtn{--c1:#ffd3e6;--c2:#ff7cb5;--c3:#f0468e;--edge:#6a1c4f;position:relative;display:flex;align-items:center;justify-content:space-between;min-height:max(56px,calc(100*var(--u)));padding:0 calc(40*var(--u));border:0;border-radius:calc(32*var(--u));cursor:pointer;color:var(--plum);font:900 max(18px,calc(40*var(--u)))/1 Nunito,sans-serif;letter-spacing:.005em;background:linear-gradient(180deg,var(--c1) 0%,var(--c2) 22%,var(--c3) 100%);box-shadow:inset 0 calc(5*var(--u)) 0 rgba(255,255,255,.75),inset 0 calc(-8*var(--u)) 0 rgba(80,0,60,.18),0 0 0 calc(4*var(--u)) rgba(255,244,223,.9),0 calc(12*var(--u)) 0 calc(4*var(--u)) var(--edge),0 calc(22*var(--u)) calc(30*var(--u)) rgba(0,0,0,.5);transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s;text-shadow:0 calc(2*var(--u)) 0 rgba(255,255,255,.45)}
+#menu .tbtn.cyan{--c1:#d6fbff;--c2:#6fe6f2;--c3:#1fb8d2;--edge:#123f5c}
+#menu .tbtn i{width:calc(22*var(--u));height:calc(22*var(--u));min-width:10px;min-height:10px;border:solid var(--plum);border-width:0 calc(7*var(--u)) calc(7*var(--u)) 0;transform:rotate(-45deg);margin-right:calc(6*var(--u))}
+#menu .tbtn:hover,#menu .tbtn:focus-visible{transform:translateY(-4px);outline:none;box-shadow:inset 0 calc(5*var(--u)) 0 rgba(255,255,255,.75),inset 0 calc(-8*var(--u)) 0 rgba(80,0,60,.18),0 0 0 calc(4*var(--u)) #fff,0 0 0 calc(9*var(--u)) rgba(255,244,223,.55),0 calc(16*var(--u)) 0 calc(4*var(--u)) var(--edge),0 calc(28*var(--u)) calc(34*var(--u)) rgba(0,0,0,.5)}
+#menu .tbtn:active{transform:translateY(calc(10*var(--u)));box-shadow:inset 0 calc(5*var(--u)) 0 rgba(255,255,255,.6),0 0 0 calc(4*var(--u)) rgba(255,244,223,.9),0 calc(2*var(--u)) 0 calc(4*var(--u)) var(--edge),0 calc(6*var(--u)) calc(12*var(--u)) rgba(0,0,0,.5)}
+#menu .tbtn.sm{min-height:56px;font-size:1.05em;padding:0 22px;border-radius:18px;flex:1}
+#menu .tlink{align-self:center;background:none;border:0;box-shadow:none;color:var(--ivory);font:800 max(16px,calc(30*var(--u))) Nunito,sans-serif;padding:calc(8*var(--u)) calc(18*var(--u));min-height:48px;cursor:pointer;text-decoration:underline;text-underline-offset:6px;text-decoration-color:rgba(255,244,223,.45);text-shadow:0 2px 6px rgba(0,0,0,.8);border-radius:12px}
+#menu .tlink:hover,#menu .tlink:focus-visible{outline:3px solid var(--ivory);outline-offset:2px;text-decoration-color:var(--ivory)}
+#menu .tgear{position:absolute;right:max(calc(60*var(--u)),5vw);top:max(calc(46*var(--u)),5vh);width:max(56px,calc(96*var(--u)));height:max(56px,calc(96*var(--u)));padding:0;border:0;background:none;box-shadow:none;cursor:pointer;border-radius:50%;transition:transform .5s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+#menu .tgear img{width:100%;height:100%}
+#menu .tgear:hover,#menu .tgear:focus-visible{transform:rotate(60deg) scale(1.06);outline:3px solid var(--ivory);outline-offset:4px}
+/* panels */
+.tpanel{position:absolute;inset:0;display:grid;place-items:center;padding:5vh 5vw;background:rgba(14,6,22,.55);z-index:5}
+.tpanel.hidden{display:none}
+.tcard{font-size:max(16px,calc(27*var(--u)));width:min(calc(1040*var(--u)),100%);min-width:min(560px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,rgba(52,24,70,.95),rgba(28,12,40,.96));color:var(--ivory);border-radius:28px;padding:30px 34px;box-shadow:0 0 0 3px rgba(255,244,223,.18),0 12px 0 rgba(10,0,20,.6),0 30px 70px rgba(0,0,0,.6);animation:tcard .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tcard{from{transform:scale(.9);opacity:0}}
+.tcard h2{font:400 2.3em/1 "Luckiest Guy",sans-serif;margin:0 0 14px;color:#fff;text-shadow:0 4px 0 #e8436f}
+.tcard p,.tcard li{font-size:1em;line-height:1.45}
+.tcard ul,.tcard ol{padding-left:24px;margin:10px 0}
+.tcard .duo span{background:rgba(255,255,255,.12);color:var(--ivory)}
+.tcard .small{opacity:.75;font-size:.85em}
+.tcard .row.end{justify-content:flex-end;margin-top:22px}
+.tcard label.sl{color:var(--ivory);font-size:1em;grid-template-columns:7em minmax(0,1fr) 3em}
+.tcard .lbl{font-weight:800;opacity:.8;align-self:center}
+#menu .tsm{min-height:48px;padding:.5em 1.1em;border-radius:16px;border:0;cursor:pointer;font:800 .9em Nunito,sans-serif;color:var(--ivory);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(255,244,223,.35)}
+#menu .tsm:hover,#menu .tsm:focus-visible{background:rgba(255,255,255,.2);outline:3px solid var(--ivory);outline-offset:2px}
+#menu .tsm.back{background:var(--ivory);color:var(--plum)}
+#menu .tcard button.chip{min-height:48px;font-size:.85em;color:var(--ivory);box-shadow:inset 0 0 0 2px rgba(255,244,223,.35);background:transparent}
+#menu .tcard button.chip.on{background:var(--ivory);color:var(--plum);box-shadow:none}
+#menu .tcard button.chip:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+.terr{background:rgba(232,67,111,.2);border-radius:12px;padding:10px 14px;box-shadow:inset 0 0 0 2px rgba(255,111,168,.5)}
+/* intro motion */
+#menu.enter .tlogo{animation:tlogo .45s cubic-bezier(.3,.7,.4,1) both}
+@keyframes tlogo{0%{transform:scale(.9,.86)}55%{transform:scale(1.04,1.07)}78%{transform:scale(1.01,.97)}100%{transform:scale(1)}}
+#menu.enter .ttag{animation:tpop .35s .25s cubic-bezier(.2,1.4,.4,1) both}
+#menu.enter .tbtns>*{animation:tpop .38s cubic-bezier(.2,1.5,.4,1) both}
+#menu.enter .tbtns>:nth-child(1){animation-delay:.36s}
+#menu.enter .tbtns>:nth-child(2){animation-delay:.44s}
+#menu.enter .tbtns>:nth-child(3){animation-delay:.52s}
+#menu.enter .tgear{animation:tpop .4s .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes tpop{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
+#menu.launch #tzoom{transform:scale(1.18);filter:brightness(1.1)}
+#menu.launch #tui{opacity:0}
+/* narrow / portrait: cabin above, controls lower centre */
+@media (max-aspect-ratio:4/3){
+  #menu.title{--u:calc(100vw/1100)}
+  .tlogo{left:calc(50% - min(35vw,250px));top:max(8vh,64px);width:min(70vw,500px);transform-origin:50% 80%}
+  .ttag{left:5vw;top:calc(max(8vh,64px) + min(70vw,500px)*.512 + 10px);width:90vw;font-size:clamp(18px,5vw,30px)}
+  .tbtns{left:calc(50% - min(46vw,260px));top:auto;bottom:max(4vh,24px);width:min(92vw,520px);gap:16px}
+  #menu .tbtn{font-size:clamp(18px,5vw,26px);min-height:60px;border-radius:20px;padding:0 24px}
+  #menu .tbtn i{width:14px;height:14px;border-width:0 5px 5px 0}
+  #menu .tgear{right:16px;top:16px}
+}
+@media (prefers-reduced-motion:reduce){#tzoom{transition:none}}
+</style>
+<div id="menu" class="title">
+  <div id="tscene" aria-hidden="true"><div id="tzoom">
+    <img id="tbg" src="art/title/cabin-pines.jpg" alt="" width="1920" height="1080">
+    <canvas id="tfx" width="1920" height="1080"></canvas>
+  </div></div>
+  <div id="tui">
+    <h1 class="tlogo"><img src="art/title/logo.webp" alt="Demon Cats at Lake Placid" width="1320" height="675"></h1>
+    <p class="ttag">Nine lives. One rescue.</p>
+    <div class="tbtns">
+      <button class="tbtn pink" id="goFinger"><span>Play with finger guns</span><i aria-hidden="true"></i></button>
+      <button class="tbtn cyan" id="goMouse"><span>Mouse or touch</span><i aria-hidden="true"></i></button>
+      <button class="tlink" id="openHow">How to play</button>
     </div>
-    <div class="row"><button id="goStory" class="ghost">Watch the story</button><button class="ghost musicBtn">Music: on</button></div>
-    <p id="menuErr" class="err hidden"></p>
-    <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Experimental: webcam finger guns</summary>
-      <div class="row"><button id="goHand1" class="ghost">Finger gun · 1 player</button><button id="goHand2" class="ghost">Finger guns · 2 players</button></div>
-    </details>
-    <p class="small">Point at a screen edge to look around.</p>
+    <button class="tgear" id="openSet" aria-label="Settings"><img src="art/title/gear.png" alt=""></button>
+  </div>
+
+  <div class="tpanel hidden" id="pHow" role="dialog" aria-modal="true" aria-labelledby="howT">
+    <div class="tcard">
+      <h2 id="howT">How to play</h2>
+      <p>Meow Tse Tung, the Kitty King, has sent his demon minions after Frida. Shoot the kittens before they pounce. Grab hearts and power-ups by shooting the floating bubbles.</p>
+      <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
+      <ul>
+        <li><b>Finger guns:</b> mirror your Mac to the TV and go full screen. Face the camera toward the couch. Point to aim, drop your thumb to fire.</li>
+        <li><b>Mouse or touch:</b> move to aim, click or tap to fire.</li>
+        <li><b>Phone blasters:</b> each player scans a code and aims their phone at the TV.</li>
+        <li><b>Aim at the edge to turn</b> and look around the room.</li>
+        <li><b>Grenades (Chapter 2):</b> shoot your grenade button to arm it, then fire.</li>
+      </ul>
+      <div class="row">
+        <button class="tsm" id="goPhone">Phone blasters · 2 players</button>
+        <button class="tsm" id="goStory">Watch the story</button>
+      </div>
+      <div class="row end"><button class="tsm back" data-close>Back</button></div>
+    </div>
+  </div>
+
+  <div class="tpanel hidden" id="pSet" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <div class="tcard">
+      <h2 id="setT">Settings</h2>
+      <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
+      <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
+      <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button></div>
+      <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button></div>
+      <div class="row end"><button class="tsm back" data-close>Back</button></div>
+    </div>
+  </div>
+
+  <div class="tpanel hidden" id="pFinger" role="dialog" aria-modal="true" aria-labelledby="fgT">
+    <div class="tcard">
+      <h2 id="fgT">Finger guns</h2>
+      <ol>
+        <li>Mirror your Mac to the TV and go full screen.</li>
+        <li>Face the camera toward the couch.</li>
+        <li>Point to aim. Drop your thumb to fire.</li>
+      </ol>
+      <p class="small">Next you'll point at the middle and corners of the screen so your scope follows your hand.</p>
+      <div class="row">
+        <button class="tbtn pink sm" id="goHand1"><span>1 player</span><i aria-hidden="true"></i></button>
+        <button class="tbtn cyan sm" id="goHand2"><span>2 players</span><i aria-hidden="true"></i></button>
+      </div>
+      <p id="menuErr" class="terr hidden"></p>
+      <div class="row end"><button class="tsm hidden" id="fgMouse">Use mouse or touch instead</button><button class="tsm back" data-close>Back</button></div>
+    </div>
   </div>
 </div>
 
@@ -1235,7 +1342,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'driveway.jpg', 'd2/driveway-wide.jpg', 'cabin.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'driveway.jpg', 'd2/driveway-wide.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c07.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1342,90 +1449,67 @@ function gearCard(title, sub, col) {
 async function playStory2() {
   ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
   const t = $('storyTitle'), two = activePlayers().length > 1 || S.mode === 'phone';
+  const pn = (n, from, to, dur, fade) => panel('../story2/' + n, from, to, dur, fade);
   try {
-    // 1. The empty room
-    let bg = bgImg('cabin.jpg'); bg.style.objectPosition = '32% 50%'; bg.style.filter = 'brightness(.62) saturate(.8)';
-    anim(bg, [{ transform: 'scale(1.0)' }, { transform: 'scale(1.1)' }], 16000, { easing: 'linear' });
-    const jan = fig('janet0.webp', 33, 1, 80, 3), dao = fig('dao0.webp', 67, 1, 80, 3);
-    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1200);
+    // 1. The empty loveseat
     music(null); sfx.dread();
+    pn('c01', 'scale(1.14) translate(-3%,2%)', 'scale(1.03)', 9000, 1200);
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1200);
     t.innerHTML = 'Chapter 2<small>The Driveway</small>'; anim(t, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 900, { delay: 300 });
-    await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500);
-    await caption("Frida was gone. The cabin was very, very quiet."); await wait(2200); if (ST.skip) return;
-    await say('Dao', 'We have to get that cat back.'); await wait(1600); if (ST.skip) return;
-    await say('Janet', "We'll do whatever it takes."); await wait(1600); if (ST.skip) return;
+    await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500); if (ST.skip) return;
+    await caption('Frida was gone. All that was left was her little blue collar.'); await wait(2200); if (ST.skip) return;
+    await say('Dao', 'We have to get that cat back.'); await wait(1500); if (ST.skip) return;
+    await say('Janet', "We'll do whatever it takes."); await wait(1500); if (ST.skip) return;
     await say('Dao', "But there's one thing we can't do…"); await wait(1500); if (ST.skip) return;
     // 2. True fear
-    $('cap').classList.remove('on'); sfx.dread();
-    anim(jan, [{ left: '33%' }, { left: '39%' }], 1800); anim(dao, [{ left: '67%' }, { left: '61%' }], 1800);
-    anim(bg, [{ filter: 'brightness(.62) saturate(.8)' }, { filter: 'brightness(.35) saturate(.6)' }], 1800);
-    await caption('They looked at each other in true fear for the first time.'); await wait(1900); if (ST.skip) return;
-    const tr = [tremble(jan), tremble(dao)];
+    sfx.dread(); pn('c02', 'scale(1.02)', 'scale(1.12) translate(0,1%)', 6500, 500);
+    await caption('They looked at each other in true fear for the first time.'); await wait(2000); if (ST.skip) return;
+    await caption("Because Frida isn't their cat. She's their daughter Rachel's. And Rachel trusted them."); await wait(2700); if (ST.skip) return;
+    // 3. DON'T TELL RACHEL!!
     $('cap').classList.remove('on');
-    stamp("DON'T TELL RACHEL!!", 50, '#e8436f'); shake(12, 400); redPulse(); jump(jan, 40); jump(dao, 40);
-    await say('Janet & Dao', "DON'T TELL RACHEL!!"); await wait(1400); if (ST.skip) return;
-    // 3. A hawk screams
-    stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 200));
-    $('cap').classList.remove('on'); await wait(500); if (ST.skip) return;
-    SFX.hawk(); hawkShadow(); setTimeout(() => { if (!ST.skip) { jump(jan, 110); jump(dao, 130); shake(10, 300); } }, 250);
-    await wait(700); await caption('SKREEEEEEE!'); await wait(1900); tr.forEach(a => a.cancel()); if (ST.skip) return;
-    await say('Dao', '…was that a hawk?'); await wait(1300); if (ST.skip) return;
+    pn('c03', 'scale(1.18)', 'scale(1.0)', 700, 120); shake(14, 450); redPulse();
+    stamp("DON'T TELL RACHEL!!", 50, '#e8436f', 17);
+    await wait(1600); if (ST.skip) return;
+    // just thinking about her, they hear a hawk screech in their heads
+    SFX.hawk(); shake(7, 1000);
+    anim(stage, [{ filter: 'none' }, { filter: 'saturate(1.9) contrast(1.25) hue-rotate(-14deg)' }, { filter: 'none' }], 1300);
+    await wait(1700); if (ST.skip) return;
+    stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 250));
     await say('Janet', 'Not. One. Word.'); await wait(1500); if (ST.skip) return;
-    // 4. Gear up
-    fadeTo(0, 500); await wait(550); if (ST.skip) return;
-    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = '';
-    bg = bgImg('cabin.jpg'); bg.style.objectPosition = '60% 50%'; bg.style.filter = 'brightness(.4) saturate(.7) hue-rotate(-10deg)';
-    el('div', 'shade', { zIndex: 1, opacity: 1, background: 'radial-gradient(ellipse at 50% 70%,rgba(255,80,60,.25),rgba(10,0,10,.75))' });
-    music('waltz', true, 1.12);
-    gearCard('TIME TO GEAR UP', null, '#e8436f'); SFX.drum(); await wait(1500); if (ST.skip) return;
-    stage.lastChild.remove();
-    const j2 = fig('janet3.webp', 30, 0, 84, 3); j2.style.filter = 'drop-shadow(0 0 22px rgba(255,40,40,.75)) contrast(1.1)'; anim(j2, [{ translate: '-60vw 0' }, { translate: '0 0' }], 600, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    // 4. Gear up: Terminator Janet
+    $('cap').classList.remove('on'); music('waltz', true, 1.12);
+    pn('c04', 'scale(1.12) translate(2%,2%)', 'scale(1.02)', 6000, 350); SFX.drum();
+    const g1 = gearCard('TIME TO GEAR UP', null, '#e8436f'); await wait(1300); anim(g1, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
     SFX.cock(); setTimeout(() => !ST.skip && SFX.cock(), 350);
-    const c1 = gearCard('JANET', 'Terminator mode · laser blaster', '#ff6fa8'); c1.style.left = '30%'; c1.style.top = '1%';
-    await say('Janet', "I'll be back… with Frida."); await wait(1400); if (ST.skip) return;
-    const d2 = fig('dao0.webp', 70, 0, 84, 3); d2.style.filter = 'drop-shadow(0 0 22px rgba(37,227,237,.7)) contrast(1.1)'; anim(d2, [{ translate: '60vw 0' }, { translate: '0 0' }], 600, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
-    SFX.cock(); setTimeout(() => !ST.skip && SFX.cock(), 350);
-    const c2 = gearCard('DAO', 'Rambo mode · laser blaster', '#25e3ed'); c2.style.left = '70%'; c2.style.top = '1%';
-    await say('Dao', 'They drew first blood. Well… first fur.'); await wait(1500); if (ST.skip) return;
-    [c1, c2].forEach(c => anim(c, [{ opacity: 1 }, { opacity: 0 }], 250));
-    // grenade tutorial
-    const gc = el('canvas', '', { zIndex: 8, left: '50%', top: '34%', width: 'clamp(120px,16vw,240px)', transform: 'translate(-50%,-50%)' }); gc.width = gc.height = 240;
-    { const g = gc.getContext('2d'); g.translate(120, 128); g.scale(1.7, 1.7); drawGrenade(g, '#ffd84a'); }
-    anim(gc, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2) rotate(-90deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-8deg)' }], 600, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
-    SFX.cock(); gearCard('+3 GRENADES', 'each', '#ffd84a').style.top = '50%';
-    await caption('Shoot the grenade button at the bottom of your side of the screen to arm it, then fire to throw. Boom: everything nearby. Shoot a floating grenade token to refill.'); await wait(3600); if (ST.skip) return;
-    // 5. Outside
-    fadeTo(0, 450); await wait(500); if (ST.skip) return;
-    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; $('cap').classList.remove('on');
-    bg = bgImg('d2/driveway-wide.jpg'); bg.style.objectPosition = '50% 50%';
-    anim(bg, [{ transform: 'scale(1.0)' }, { transform: 'scale(1.12) translate(0,1%)' }], 12000, { easing: 'linear' });
-    el('div', 'mist', { zIndex: 1 });
-    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 700);
-    await caption('They burst outside, and the driveway was crawling with creatures.'); 
-    const peek = [[18, 44, 9], [33, 30, 7], [78, 38, 8], [88, 52, 9], [62, 26, 6]].map(([l, b, h], i) => { const k = fig('kitten0.webp', l, b, h, 2); anim(k, [{ translate: '0 60%', opacity: 0 }, { translate: '0 0', opacity: 1 }], 400, { delay: i * 260, easing: 'cubic-bezier(.2,1.4,.4,1)' }); return k; });
-    setTimeout(() => !ST.skip && SFX.cackle(), 400); setTimeout(() => !ST.skip && SFX.giggle(), 1100);
-    await wait(2000); if (ST.skip) return;
-    // the enormous kitty in the garage
-    const big = fig('kitten0.webp', 50.5, 47, 16, 2);
-    big.animate([{ filter: 'drop-shadow(0 0 30px #ff6fa8) drop-shadow(0 0 12px #ff6fa8)' }, { filter: 'drop-shadow(0 0 30px #25e3ed) drop-shadow(0 0 12px #25e3ed)' }], { duration: 900, iterations: Infinity, direction: 'alternate' });
-    anim(big, [{ transform: 'translateX(-50%) scale(.3)', opacity: 0 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], 1200, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
-    anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.35) translate(0,-4%)' }], 2600, { easing: 'ease-in-out' });
-    music('lurk', true, 1.1); SFX.laugh(.75); shake(10, 500);
+    const c1 = gearCard('TERMINATOR JANET', null, '#ff6fa8'); c1.style.left = '72%';
+    await say('Janet', "I'll be back… with Frida."); await wait(1500); anim(c1, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
+    // 5. Rambo Dao + grenades
+    pn('c05', 'scale(1.12) translate(-2%,2%)', 'scale(1.02)', 7500, 350); SFX.cock(); setTimeout(() => !ST.skip && SFX.cock(), 350);
+    const c2 = gearCard('RAMBO DAO', null, '#25e3ed'); c2.style.left = '28%';
+    await say('Dao', 'They drew first blood. Well… first fur.'); await wait(1500); anim(c2, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
+    const gc = gearCard('+3 GRENADES EACH', null, '#ffd84a'); gc.style.left = '28%'; SFX.cock();
+    await caption('Shoot the grenade button at the bottom of your side of the screen to arm it, then fire to throw. Shoot a floating grenade token to refill.'); await wait(3400); anim(gc, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
+    // 6. Out the garage
+    $('cap').classList.remove('on');
+    pn('c06', 'scale(1.0)', 'scale(1.1) translate(0,1%)', 7000, 500);
+    setTimeout(() => !ST.skip && SFX.cackle(), 500); setTimeout(() => !ST.skip && SFX.giggle(), 1300);
+    await caption('The garage door rolled up, and the driveway was crawling with creatures.'); await wait(2600); if (ST.skip) return;
+    // 7. Mega Mittens
+    $('cap').classList.remove('on'); music('lurk', true, 1.1);
+    pn('c07', 'scale(1.2) translate(0,-3%)', 'scale(1.02)', 2600, 200); SFX.laugh(.75); shake(12, 700);
+    await wait(1200); if (ST.skip) return;
     await caption(two ? 'Including one ENORMOUS kitty. When it glows pink, only Janet can hurt it. Blue? Only Dao.' : "Including one ENORMOUS kitty. When it glows pink or blue it can't be hurt. Hit it when it's back to normal."); await wait(3200); if (ST.skip) return;
-    // 6. Let's do this
-    peek.forEach(k => k.remove());
-    anim(bg, [{ transform: 'scale(1.35) translate(0,-4%)' }, { transform: 'scale(1.08)' }], 900, { easing: 'ease-out' });
-    const jf = fig('janet0.webp', 20, -18, 105, 4); anim(jf, [{ translate: '-40vw 0' }, { translate: '0 0' }], 500, { easing: 'cubic-bezier(.2,1.2,.4,1)' });
-    jf.style.filter = 'drop-shadow(0 0 18px rgba(255,111,168,.6))';
-    SFX.cock(); await wait(500); if (ST.skip) return;
+    // 8. Let's do this
+    $('cap').classList.remove('on');
+    pn('c08', 'scale(1.1) translate(3%,0)', 'scale(1.0)', 5200, 350); SFX.cock(); await wait(700); if (ST.skip) return;
     const c = $('cap'); c.classList.add('on');
     const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + SPK.Janet + '">Janet</b>';
     c.innerHTML = tag + "Let's fa…"; await wait(450); SFX.bleep(); c.innerHTML = tag + "Let's fa… <span style=\"background:#3b2a4a;color:#ffd84a;border-radius:6px;padding:0 6px\">*&amp;#!</span>"; await wait(500);
-    c.innerHTML += " do thisss."; await wait(900); if (ST.skip) return;
-    sfx.fanfare(); music('waltz', true, 1.06); $('cap').classList.remove('on');
+    c.innerHTML += ' do thisss.'; await wait(1300); if (ST.skip) return;
+    sfx.fanfare(); music('waltz', true, 1.06); c.classList.remove('on');
     t.innerHTML = 'Chapter 2<small>Clear the driveway</small>';
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 600);
-    await wait(2200);
+    await wait(2000);
   } finally {
     ST.seen2 = true; ST.adv = null;
     stage.getAnimations().forEach(a => a.cancel());
@@ -1450,8 +1534,8 @@ async function say(who, text) {
 }
 function shake(px, ms) { stage.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% - ${px}px),calc(-50% + ${px * .6}px))` }, { transform: `translate(calc(-50% + ${px}px),calc(-50% - ${px * .6}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: ms / 2, iterations: 2 }); }
 function redPulse() { const r = el('div', 'shade', { zIndex: 6, background: 'radial-gradient(ellipse at 50% 40%,rgba(255,40,60,.0),rgba(120,0,20,.55))', opacity: 0 }); anim(r, [{ opacity: 0 }, { opacity: 1 }, { opacity: .35 }], 1400); }
-function stamp(txt, leftPct, col) {
-  const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: '50%', transform: 'translate(-50%,-50%)', font: '400 clamp(40px,7vw,120px) "Luckiest Guy",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
+function stamp(txt, leftPct, col, topPct = 50) {
+  const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: topPct + '%', transform: 'translate(-50%,-50%)', font: '400 clamp(40px,7vw,120px) "Luckiest Guy",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
   s.textContent = txt;
   anim(s, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(2.4) rotate(-6deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' }], 260, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
   sfx.hiss();
@@ -1691,12 +1775,12 @@ function pcalFit(p) {
   p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 };
 }
 $('lobbyStart').onclick = () => { A().resume?.(); startFromLobby(); };
-$('lobbyBack').onclick = () => { show('lobby', false); show('menu', true); S.phase = 'menu'; };
-$('goPhone').onclick = () => { A().resume?.(); openLobby(); };
+$('lobbyBack').onclick = () => { show('lobby', false); showTitle(false); S.phase = 'menu'; };
+$('goPhone').onclick = () => titleLaunch(() => { closePanels(); A().resume?.(); openLobby(); }, false);
 
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
-['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
+['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; try { localStorage.setItem('dk-gain', CFG.gain); } catch (er) {} syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
 async function maybeStory() { if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
@@ -1706,8 +1790,107 @@ async function goChapter2() {
   setLevel(2); await playStory2(); startGame(2);
 }
 $('nextLvl').onclick = () => goChapter2();
-$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await (LV.n === 2 ? playStory2() : playStory()); show('menu', true); music('caper'); };
-$('goMouse').onclick = async () => { A().resume?.(); show('menu', false); await maybeStory(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
+
+/* ---------- title screen: cabin, paw-print trail, live controls ---------- */
+const TITLE = { on: true, next: 1.2, seq: null, flick: 0, sparks: [], leaves: [], stars: [], t: 0, last: 0 };
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const tfx = $('tfx').getContext('2d');
+const PAW = new Image(); PAW.src = 'art/title/paw.png';
+const PAWC = {};
+function pawTint(col) {
+  if (PAWC[col]) return PAWC[col]; if (!PAW.complete || !PAW.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.drawImage(PAW, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .62; g.fillStyle = col; g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = .25; g.drawImage(PAW, 0, 0);
+  return PAWC[col] = c;
+}
+// driveway path in 1920x1080 art space: from the bottom foreground up to the left garage door
+const TP = { a: [905, 1110], c: [1190, 860], b: [1332, 712] };
+function tPath(u) { const v = 1 - u, [ax, ay] = TP.a, [cx, cy] = TP.c, [bx, by] = TP.b; return [v * v * ax + 2 * v * u * cx + u * u * bx, v * v * ay + 2 * v * u * cy + u * u * by, 2 * v * (cx - ax) + 2 * u * (bx - cx), 2 * v * (cy - ay) + 2 * u * (by - cy)]; }
+function tLayout() {
+  const W = innerWidth, H = innerHeight, s = Math.max(W / 1920, H / 1080);
+  const fx = W / H < 1.34 ? 1330 : 960, fy = W / H < 1 ? 640 : 540;
+  const ox = Math.min(0, Math.max(W - 1920 * s, W / 2 - fx * s)), oy = Math.min(0, Math.max(H - 1080 * s, H / 2 - fy * s));
+  $('tscene').style.transform = `translate(${ox}px,${oy}px) scale(${s})`;
+}
+addEventListener('resize', tLayout); tLayout();
+for (let i = 0; i < 70; i++) TITLE.stars.push({ x: rand(350, 1750), y: rand(0, 330), r: rand(.8, 2.2), p: rand(0, 7), s: rand(1, 3) });
+function tStartSeq() { TITLE.seq = { t: 0, n: 15, dt: .24, arrived: false }; }
+function tDraw(now) {
+  if (!TITLE.on) return;
+  const dt = Math.min(.05, (now - (TITLE.last || now)) / 1000); TITLE.last = now; TITLE.t += dt;
+  const g = tfx; g.clearRect(0, 0, 1920, 1080);
+  if (RM.matches) return;
+  const t = TITLE.t;
+  // twinkling stars
+  for (const st of TITLE.stars) { const a = .25 + .75 * Math.max(0, Math.sin(t * st.s + st.p)) ** 3; g.globalAlpha = a; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.x, st.y, st.r, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  // drifting sparks from the lantern and the porch lights
+  if (Math.random() < dt * 5) TITLE.sparks.push({ x: Math.random() < .5 ? rand(1720, 1790) : rand(1100, 1640), y: Math.random() < .5 ? rand(360, 420) : rand(560, 620), vx: rand(-12, 12), vy: rand(-30, -14), life: rand(2, 3.5), max: 3.5, c: Math.random() < .5 ? '#ffd27a' : (Math.random() < .5 ? '#ff7cc0' : '#7ff0ff') });
+  for (let i = TITLE.sparks.length - 1; i >= 0; i--) { const p = TITLE.sparks[i]; p.life -= dt; if (p.life <= 0) { TITLE.sparks.splice(i, 1); continue; } p.x += (p.vx + Math.sin(t * 2 + i) * 8) * dt; p.y += p.vy * dt; g.globalAlpha = Math.min(1, p.life) * .9; g.fillStyle = p.c; g.shadowColor = p.c; g.shadowBlur = 10; g.beginPath(); g.arc(p.x, p.y, 2.2, 0, 7); g.fill(); }
+  g.shadowBlur = 0; g.globalAlpha = 1;
+  // occasional falling leaves
+  if (Math.random() < dt * .7) TITLE.leaves.push({ x: rand(1450, 1920), y: -30, vx: rand(-60, -20), vy: rand(50, 90), r: rand(0, 6), vr: rand(-2, 2), s: rand(10, 18), c: ['#ff7a1a', '#e2361f', '#ffb21f'][Math.floor(Math.random() * 3)] });
+  for (let i = TITLE.leaves.length - 1; i >= 0; i--) { const L = TITLE.leaves[i]; L.x += (L.vx + Math.sin(t * 2 + i) * 30) * dt; L.y += L.vy * dt; L.r += L.vr * dt; if (L.y > 1120) { TITLE.leaves.splice(i, 1); continue; }
+    g.save(); g.translate(L.x, L.y); g.rotate(L.r); g.scale(1, .6 + .4 * Math.sin(t * 3 + i)); g.fillStyle = L.c; g.beginPath(); g.moveTo(0, -L.s); g.quadraticCurveTo(L.s * .9, -L.s * .2, 0, L.s); g.quadraticCurveTo(-L.s * .9, -L.s * .2, 0, -L.s); g.fill(); g.restore(); }
+  // paw-print trail
+  TITLE.next -= dt; if (TITLE.next <= 0) { tStartSeq(); TITLE.next = rand(6, 8); }
+  const q = TITLE.seq;
+  if (q) {
+    q.t += dt; let alive = false;
+    for (let i = 0; i < q.n; i++) {
+      const born = i * q.dt, age = q.t - born; if (age < 0) { alive = true; continue; }
+      const u = i / (q.n - 1), fadeIn = Math.min(1, age / .12), fade = Math.max(0, 1 - Math.max(0, age - .35) / 1.5);
+      const a = fadeIn * fade; if (a <= 0) continue; alive = true;
+      const [x, y, dx, dy] = tPath(u), ang = Math.atan2(dy, dx) + Math.PI / 2, sz = 175 * (1 - u * .78), side = i % 2 ? 1 : -1;
+      const nx = -dy / Math.hypot(dx, dy), ny = dx / Math.hypot(dx, dy);
+      const px = x + nx * side * sz * .42, py = y + ny * side * sz * .42 * .6, col = i % 2 ? '#25e3ed' : '#ff6fa8', img = pawTint(col); if (!img) continue;
+      g.save(); g.translate(px, py); g.scale(1, .58); g.rotate(ang + side * .12);
+      g.globalAlpha = a; g.shadowColor = col; g.shadowBlur = 26 * (1 - u * .5); g.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      if (age < .18) { g.globalAlpha = (1 - age / .18) * .8; g.globalCompositeOperation = 'lighter'; g.drawImage(img, -sz * .6, -sz * .6, sz * 1.2, sz * 1.2); }
+      g.restore();
+    }
+    if (!q.arrived && q.t > (q.n - 1) * q.dt + .1) { q.arrived = true; TITLE.flick = 1.1; }
+    if (!alive) TITLE.seq = null;
+  }
+  // upstairs windows flicker once when the trail reaches the house
+  if (TITLE.flick > 0) {
+    TITLE.flick -= dt; const f = TITLE.flick, on = [1.05, .95, .8, .62, .5, .3].some((v, i) => f < v && f > v - .07) ? 1 : 0, glow = on * .85 + Math.max(0, f - .3) * .2;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [x, y, w, h] of [[1211, 427, 106, 73], [1440, 427, 107, 73]]) { const gr = g.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, w); gr.addColorStop(0, `rgba(255,214,120,${glow})`); gr.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = gr; g.fillRect(x - w * .5, y - h * .7, w * 2, h * 2.4); }
+    if (!on) { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(20,8,30,${.35 * Math.min(1, f)})`; for (const [x, y, w, h] of [[1211, 427, 106, 73], [1440, 427, 107, 73]]) g.fillRect(x, y, w, h); }
+    g.restore();
+  }
+}
+function titleTick(now) { if (TITLE.on && !$('menu').classList.contains('hidden')) tDraw(now); requestAnimationFrame(titleTick); }
+requestAnimationFrame(titleTick);
+function showTitle(anim = true) {
+  const m = $('menu'); m.classList.remove('launch', 'hidden'); TITLE.on = true; TITLE.next = 1.2; TITLE.seq = null; tLayout();
+  if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
+}
+let titleBusy = false;
+function titleLaunch(fn, zoom = true) {
+  if (titleBusy) return; titleBusy = true;
+  const m = $('menu'); if (zoom && !RM.matches) m.classList.add('launch');
+  setTimeout(async () => { titleBusy = false; try { await fn(); } finally { m.classList.remove('launch'); } }, zoom && !RM.matches ? 400 : 0);
+}
+let lastFocus = null;
+function openPanel(id) { lastFocus = document.activeElement; ['pHow', 'pSet', 'pFinger'].forEach(p => show(p, p === id)); $(id).querySelector('button:not(.hidden)')?.focus(); }
+function closePanels() { ['pHow', 'pSet', 'pFinger'].forEach(p => show(p, false)); show('menuErr', false); lastFocus?.focus?.(); }
+$('openHow').onclick = () => openPanel('pHow');
+$('openSet').onclick = () => openPanel('pSet');
+$('goFinger').onclick = () => { show('menuErr', false); show('fgMouse', false); openPanel('pFinger'); };
+document.querySelectorAll('#menu [data-close]').forEach(b => b.onclick = closePanels);
+document.querySelectorAll('.tpanel').forEach(p => p.addEventListener('pointerdown', e => { if (e.target === p) closePanels(); }));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').classList.contains('hidden') && ['pHow', 'pSet', 'pFinger'].some(p => !$(p).classList.contains('hidden'))) { e.stopPropagation(); closePanels(); } }, true);
+$('gainReset').onclick = () => { const el = $('gainIn'); el.value = 2.4; el.dispatchEvent(new Event('input')); };
+try { const sv = +localStorage.getItem('dk-gain'); if (sv >= 1.2 && sv <= 4.5) { $('gainIn').value = sv; queueMicrotask(() => $('gainIn').dispatchEvent(new Event('input'))); } } catch (e) {}
+showTitle();
+
+$('goStory').onclick = () => titleLaunch(async () => { closePanels(); A().resume?.(); show('menu', false); await (LV.n === 2 ? playStory2() : playStory()); showTitle(); music('caper'); });
+const goMouseFlow = async () => { closePanels(); A().resume?.(); show('menu', false); await maybeStory(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
+$('goMouse').onclick = () => titleLaunch(goMouseFlow);
+$('fgMouse').onclick = () => titleLaunch(goMouseFlow);
 async function goHand(n) {
   A().resume?.(); show('menuErr', false); S.nPlayers = n;
   show('menu', false); await maybeStory();
@@ -1715,14 +1898,14 @@ async function goHand(n) {
   $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
   try { if (!landmarker) await startCamera(); }
   catch (e) {
-    S.phase = 'menu'; show('calib', false); show('cam', false); show('menu', true);
+    S.phase = 'menu'; show('calib', false); show('cam', false); showTitle(false); openPanel('pFinger'); show('fgMouse', true);
     $('menuErr').textContent = e.name === 'NotSecure' ? 'The camera only works on the secure link: https://angadmedi.github.io/demon-kittens/' : e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'Camera or hand tracking could not start (' + (e.name || 'error') + '). Try reloading, or play with mouse or touch.';
     show('menuErr', true);
   }
   try { await landmarker?.setOptions({ numHands: n }); } catch (e) {}
 }
-$('goHand1').onclick = () => goHand(1);
-$('goHand2').onclick = () => goHand(2);
+$('goHand1').onclick = () => titleLaunch(() => { closePanels(); goHand(1); });
+$('goHand2').onclick = () => titleLaunch(() => { closePanels(); goHand(2); });
 function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
@@ -1731,7 +1914,7 @@ document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' 
 $('recal').onclick = () => { if (S.mode === 'phone') { show('pause', false); S.recal = true; phoneCalibrate(); return; } if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
-document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); showTitle(); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
