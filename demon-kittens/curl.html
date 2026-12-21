@@ -1017,13 +1017,14 @@ function trackHands(now) {
     const rx = .5 + (mx - lm[wr].x) / sw * .16, ry = .5 + (lm[wr].y - my) / sw * .16;
     p.tip = { x: p.fX.f(rx, now), y: p.fY.f(ry, now) };
     const ang = lm.w ? elbowAngle(lm.w, p.side) : elbowAngle(lm, p.side); p.ang = ang;
+    const relY = (lm[wr].y - my) / sw; p.relY = relY;
     if (S.phase === 'calib') continue;
     if (!p.active) continue;
     if (!p.mx) defaultModel(p);
     const am = modelAim(p), tx = clamp(am.x, -1.05, 1.05), ty = clamp(am.y, -1.05, 1.05);
     const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .004 + CFG.steady * .02;
     if (dd > dz && !(now < (p.freezeUntil || 0))) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
-    curlTrigger(p, now, ang);
+    curlTrigger(p, now, ang, relY);
   }
   drawCam(pairs.map(([lm, p]) => ({ lm, p })));
   if (S.phase === 'calib' && CAL.step < 0 && handLm) {
@@ -1032,24 +1033,35 @@ function trackHands(now) {
 }
 // Curl trigger: fires when the elbow bends quickly by CFG.curl degrees (a fast bicep curl).
 // The shot goes where the fist was aimed just before the curl started, and the crosshair holds still while the arm goes back out.
-function curlTrigger(p, now, ang) {
-  p.ph = p.ph || []; p.ph.push({ t: now, v: ang, x: p.raw.x, y: p.raw.y });
-  while (p.ph.length && p.ph[0].t < now - 900) p.ph.shift();
-  const need = p.curlNeed ? p.curlNeed * CFG.curl / 50 : CFG.curl;
-  let hi = null;
-  for (const h of p.ph) if (h.t >= now - 450 && (!hi || h.v > hi.v)) hi = h;
-  const bend = hi ? hi.v - ang : 0;
-  p.meter = { t: clamp(bend / need * .8, 0, 1), fire: .8 };
-  if (p.armed && bend > need && now - p.lastFire > 450 && p.isGun) {
-    let pre = p.ph[0];
-    for (const h of p.ph) { if (h.t <= hi.t - 60) pre = h; else break; }
-    p.armed = false; p.lastFire = now; p.low = ang;
-    p.raw.x = pre.x; p.raw.y = pre.y; p.aim.x = pre.x; p.aim.y = pre.y;
-    p.shotAim = { x: pre.x, y: pre.y }; p.freezeUntil = now + 800;
+// Pump trigger: a shot needs ALL of these, so random arm movement doesn't fire.
+//  1. the arm was held fairly still just before (you're aiming),
+//  2. the fist then jumps up quickly (measured in shoulder-widths, learned from your setup curls),
+//  3. the elbow actually bends (raising a straight arm to aim high doesn't count).
+// The shot goes where you were aiming just before the pump, and the crosshair holds still while the arm goes back out.
+function curlTrigger(p, now, ang, relY) {
+  p.raw3 = p.raw3 || []; p.raw3.push([ang, relY]); if (p.raw3.length > 3) p.raw3.shift();
+  const med = i => p.raw3.map(r => r[i]).sort((a, b) => a - b)[p.raw3.length >> 1];
+  const aNow = med(0), yNow = med(1);
+  p.ph = p.ph || []; p.ph.push({ t: now, v: aNow, y: yNow, x: p.raw.x, ay: p.raw.y });
+  while (p.ph.length && p.ph[0].t < now - 1200) p.ph.shift();
+  const rise = (p.riseNeed || .55) * CFG.curl / 50;
+  let lo = null; for (const h of p.ph) if (h.t >= now - 330 && (!lo || h.y > lo.y)) lo = h;
+  const up = lo ? lo.y - yNow : 0;
+  const before = lo ? p.ph.filter(h => h.t < lo.t && h.t >= lo.t - 350) : [];
+  const steady = before.length >= 3 && Math.max(...before.map(h => h.y)) - Math.min(...before.map(h => h.y)) < rise * .3;
+  let aHi = 0; for (const h of p.ph) if (h.t >= now - 500) aHi = Math.max(aHi, h.v);
+  const bend = aHi - aNow;
+  p.meter = { t: clamp(up / rise * .8, 0, 1), fire: .8 };
+  if (p.armed && steady && up > rise && bend > 40 && now - p.lastFire > 600 && p.isGun) {
+    let pre = before[0] || lo;
+    for (const h of p.ph) { if (h.t <= lo.t - 40) pre = h; else break; }
+    p.armed = false; p.lastFire = now; p.topY = yNow;
+    p.raw.x = pre.x; p.raw.y = pre.ay; p.aim.x = pre.x; p.aim.y = pre.ay;
+    p.shotAim = { x: pre.x, y: pre.ay }; p.freezeUntil = now + 800;
     fire(p);
   } else if (!p.armed) {
-    p.low = Math.min(p.low, ang);
-    if (ang > p.low + need * .6 || now - p.lastFire > 1400) p.armed = true;
+    p.topY = Math.min(p.topY, yNow);
+    if (yNow > p.topY + rise * .6 || now - p.lastFire > 1500) p.armed = true;
   }
 }
 const CAL_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
@@ -1188,7 +1200,7 @@ function setupStep(dt, seen, present) {
     const missing = need.filter(p => !present.includes(p));
     $('calibText').textContent = !missing.length ? 'Got you!' : seen.length > present.length ? 'I see you. Raise your blaster arm so the camera can see your elbow and hand.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Stand back so the camera sees your head, shoulders and arms.';
     players.forEach(p => { const r = $('ring' + p.i); r.classList.toggle('off', !present.includes(p)); r.style.setProperty('--p', 0); });
-    if (!missing.length) { SET.wait += dt; if (SET.wait > .8) { SET.started = true; SET.t = 0; need.forEach(p => { p.sideLock = false; p.curlNeed = 0; p.set = { stage: handLm ? 'open' : 'curl', t: 0, reps: 0, hi: 0, lo: 999, up: true }; }); } }
+    if (!missing.length) { SET.wait += dt; if (SET.wait > .8) { SET.started = true; SET.t = 0; need.forEach(p => { p.sideLock = false; p.riseNeed = 0; p.set = { stage: handLm ? 'open' : 'curl', t: 0, reps: 0, hi: 0, lo: 999, up: true }; }); } }
     else SET.wait = 0;
     return;
   }
@@ -1202,14 +1214,14 @@ function setupStep(dt, seen, present) {
       prog = st.t / .6;
       if (st.t >= .6) { const nx = st.stage === 'open' ? 'fist' : 'curl'; tone(st.stage === 'open' ? 660 : 880, st.stage === 'open' ? 880 : 1175, .14, 'triangle', .1); st.stage = nx; st.t = 0; prog = 0; }
     } else if (st.stage === 'curl') {
-      const a = present.includes(p) ? p.ang : null;
+      const a = present.includes(p) ? p.relY : null;
       if (a != null) {
-        st.hi = Math.max(st.hi, a);
-        if (st.up && a < st.hi - 45) { st.up = false; st.lo = a; tone(523, 659, .08, 'triangle', .08); }
-        else if (!st.up) { st.lo = Math.min(st.lo, a); if (a > st.hi - 20) { st.up = true; st.reps++; st.range = Math.max(st.range || 0, st.hi - st.lo); tone(784, 1046, .1, 'triangle', .1); } }
+        st.base = st.base == null ? a : Math.max(st.base - dt * .05, a);
+        if (st.up && a < st.base - .45) { st.up = false; st.top = a; tone(523, 659, .08, 'triangle', .08); }
+        else if (!st.up) { st.top = Math.min(st.top, a); if (a > st.base - .15) { st.up = true; st.reps++; st.range = Math.max(st.range || 0, st.base - st.top); tone(784, 1046, .1, 'triangle', .1); } }
       }
       prog = (st.reps + (st.up ? 0 : .5)) / 2;
-      if (st.reps >= 2) { p.curlNeed = clamp(st.range * .5, 30, 75); st.stage = 'done'; sfx.chime(); }
+      if (st.reps >= 2) { p.riseNeed = clamp(st.range * .55, .3, 1.2); st.stage = 'done'; sfx.chime(); }
     } else prog = 1;
     ringShow(p, st.stage, prog);
   }
