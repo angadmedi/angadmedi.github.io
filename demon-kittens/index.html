@@ -5,7 +5,7 @@
 <script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demon Cats at Lake Placid</title>
-<meta name="claude:search" content="A cozy co-op light-gun style shooter set in Lake Placid. Two players aim phone blasters or finger guns at the TV to pop demon kittens sent by the Kitty King, starting in a painted wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
+<meta name="claude:search" content="A cozy co-op light-gun style shooter set in Lake Placid. Two players aim phone blasters at the TV to pop demon kittens sent by the Kitty King, starting in a painted wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -183,7 +183,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
     <h1 class="tlogo"><img src="art/title/logo.webp" alt="Demon Cats at Lake Placid" width="1320" height="675"></h1>
     <p class="ttag">Nine lives. One rescue.</p>
     <div class="tbtns">
-      <button class="tbtn pink" id="goFinger"><span>Play with finger guns</span><i aria-hidden="true"></i></button>
+      <button class="tbtn pink" id="goPhone"><span>Play with phone blasters</span><i aria-hidden="true"></i></button>
       <button class="tbtn cyan" id="goMouse"><span>Mouse or touch</span><i aria-hidden="true"></i></button>
       <button class="tlink" id="openHow">How to play</button>
     </div>
@@ -196,14 +196,12 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
       <p>Meow Tse Tung, the Kitty King, has sent his demon minions after Frida. Shoot the kittens before they pounce. Grab hearts and power-ups by shooting the floating bubbles.</p>
       <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
       <ul>
-        <li><b>Finger guns:</b> mirror your Mac to the TV and go full screen. Face the camera toward the couch. Point to aim, drop your thumb to fire.</li>
+        <li><b>Phone blasters:</b> open this on the Mac, mirror it to the TV and go full screen. Janet and Dao each scan the code with their phone, point it at the TV to aim and tap the trigger to fire.</li>
         <li><b>Mouse or touch:</b> move to aim, click or tap to fire.</li>
-        <li><b>Phone blasters:</b> each player scans a code and aims their phone at the TV.</li>
         <li><b>Aim at the edge to turn</b> and look around the room.</li>
         <li><b>Grenades (Chapter 2):</b> shoot your grenade button to arm it, then fire.</li>
       </ul>
       <div class="row">
-        <button class="tsm" id="goPhone">Phone blasters · 2 players</button>
         <button class="tsm" id="goStory">Watch the story</button>
       </div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
@@ -221,23 +219,6 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
     </div>
   </div>
 
-  <div class="tpanel hidden" id="pFinger" role="dialog" aria-modal="true" aria-labelledby="fgT">
-    <div class="tcard">
-      <h2 id="fgT">Finger guns</h2>
-      <ol>
-        <li>Mirror your Mac to the TV and go full screen.</li>
-        <li>Face the camera toward the couch.</li>
-        <li>Point to aim. Drop your thumb to fire.</li>
-      </ol>
-      <p class="small">Next you'll point at the middle and corners of the screen so your scope follows your hand.</p>
-      <div class="row">
-        <button class="tbtn pink sm" id="goHand1"><span>1 player</span><i aria-hidden="true"></i></button>
-        <button class="tbtn cyan sm" id="goHand2"><span>2 players</span><i aria-hidden="true"></i></button>
-      </div>
-      <p id="menuErr" class="terr hidden"></p>
-      <div class="row end"><button class="tsm hidden" id="fgMouse">Use mouse or touch instead</button><button class="tsm back" data-close>Back</button></div>
-    </div>
-  </div>
 </div>
 
 <div id="calib" class="overlay hidden">
@@ -1776,7 +1757,7 @@ function pcalFit(p) {
 }
 $('lobbyStart').onclick = () => { A().resume?.(); startFromLobby(); };
 $('lobbyBack').onclick = () => { show('lobby', false); showTitle(false); S.phase = 'menu'; };
-$('goPhone').onclick = () => titleLaunch(() => { closePanels(); A().resume?.(); openLobby(); }, false);
+$('goPhone').onclick = () => titleLaunch(() => { closePanels(); A().resume?.(); openLobby(); });
 
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
@@ -1875,14 +1856,13 @@ function titleLaunch(fn, zoom = true) {
   setTimeout(async () => { titleBusy = false; try { await fn(); } finally { m.classList.remove('launch'); } }, zoom && !RM.matches ? 400 : 0);
 }
 let lastFocus = null;
-function openPanel(id) { lastFocus = document.activeElement; ['pHow', 'pSet', 'pFinger'].forEach(p => show(p, p === id)); $(id).querySelector('button:not(.hidden)')?.focus(); }
-function closePanels() { ['pHow', 'pSet', 'pFinger'].forEach(p => show(p, false)); show('menuErr', false); lastFocus?.focus?.(); }
+function openPanel(id) { lastFocus = document.activeElement; ['pHow', 'pSet'].forEach(p => show(p, p === id)); $(id).querySelector('button:not(.hidden)')?.focus(); }
+function closePanels() { ['pHow', 'pSet'].forEach(p => show(p, false)); lastFocus?.focus?.(); }
 $('openHow').onclick = () => openPanel('pHow');
 $('openSet').onclick = () => openPanel('pSet');
-$('goFinger').onclick = () => { show('menuErr', false); show('fgMouse', false); openPanel('pFinger'); };
 document.querySelectorAll('#menu [data-close]').forEach(b => b.onclick = closePanels);
 document.querySelectorAll('.tpanel').forEach(p => p.addEventListener('pointerdown', e => { if (e.target === p) closePanels(); }));
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').classList.contains('hidden') && ['pHow', 'pSet', 'pFinger'].some(p => !$(p).classList.contains('hidden'))) { e.stopPropagation(); closePanels(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').classList.contains('hidden') && ['pHow', 'pSet'].some(p => !$(p).classList.contains('hidden'))) { e.stopPropagation(); closePanels(); } }, true);
 $('gainReset').onclick = () => { const el = $('gainIn'); el.value = 2.4; el.dispatchEvent(new Event('input')); };
 try { const sv = +localStorage.getItem('dk-gain'); if (sv >= 1.2 && sv <= 4.5) { $('gainIn').value = sv; queueMicrotask(() => $('gainIn').dispatchEvent(new Event('input'))); } } catch (e) {}
 showTitle();
@@ -1890,22 +1870,7 @@ showTitle();
 $('goStory').onclick = () => titleLaunch(async () => { closePanels(); A().resume?.(); show('menu', false); await (LV.n === 2 ? playStory2() : playStory()); showTitle(); music('caper'); });
 const goMouseFlow = async () => { closePanels(); A().resume?.(); show('menu', false); await maybeStory(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 $('goMouse').onclick = () => titleLaunch(goMouseFlow);
-$('fgMouse').onclick = () => titleLaunch(goMouseFlow);
-async function goHand(n) {
-  A().resume?.(); show('menuErr', false); S.nPlayers = n;
-  show('menu', false); await maybeStory();
-  S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; show('menu', false); show('calib', true); show('cam', true);
-  $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
-  try { if (!landmarker) await startCamera(); }
-  catch (e) {
-    S.phase = 'menu'; show('calib', false); show('cam', false); showTitle(false); openPanel('pFinger'); show('fgMouse', true);
-    $('menuErr').textContent = e.name === 'NotSecure' ? 'The camera only works on the secure link: https://angadmedi.github.io/demon-kittens/' : e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'Camera or hand tracking could not start (' + (e.name || 'error') + '). Try reloading, or play with mouse or touch.';
-    show('menuErr', true);
-  }
-  try { await landmarker?.setOptions({ numHands: n }); } catch (e) {}
-}
-$('goHand1').onclick = () => titleLaunch(() => { closePanels(); goHand(1); });
-$('goHand2').onclick = () => titleLaunch(() => { closePanels(); goHand(2); });
+
 function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
