@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demon Kittens</title>
+<meta name="claude:search" content="A cozy low-poly 3D co-op shooter set in Lake Placid. Two players aim finger guns at the TV to pop demon kittens sent by the Kitty King, starting in a wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b2a4a;--cream:#fff6e6;--pink:#ff6fa8;--green:#8fd05a;--red:#e8433a;--gold:#ffc94a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a10;color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+body.aiming{cursor:none}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{pointer-events:none}
+h1,h2,.big{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;margin:0;line-height:1.02}
+button{font:800 17px Nunito,system-ui,sans-serif;border:0;border-radius:999px;padding:14px 24px;min-height:48px;cursor:pointer;background:#e8436f;color:#fff;box-shadow:0 4px 0 #a32a4c}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #a32a4c}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+
+<style>
+.cross{position:fixed;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px rgba(30,18,40,.6),inset 0 0 0 2px rgba(30,18,40,.6);pointer-events:none;transition:transform .05s linear,opacity .2s;will-change:transform}
+.cross::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(30,18,40,.6)}
+.cross b{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);font:800 12px Nunito;color:#fff;text-shadow:0 2px 0 rgba(30,18,40,.8);white-space:nowrap}
+.cross.hot{border-width:5px}
+.cross.lost{opacity:.25}
+#cross0{--c:var(--pink)}#cross1{--c:var(--green)}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;pointer-events:none;color:#fff;text-shadow:0 3px 0 var(--ink)}
+#score{font-size:48px}
+#wave{font-size:20px;font-weight:800}
+#hearts{display:flex;gap:6px}
+#hearts svg{width:34px;height:34px;filter:drop-shadow(0 3px 0 var(--ink))}
+#hint{position:fixed;left:18px;bottom:16px;background:rgba(255,246,230,.88);padding:7px 14px;border-radius:999px;font-size:14px;pointer-events:none}
+#cam{position:fixed;right:16px;bottom:16px;width:230px;border-radius:16px;overflow:hidden;background:#2a1f36;box-shadow:0 0 0 3px var(--cream),0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+#cam .view{position:relative;aspect-ratio:16/9}
+@media (max-height:520px),(max-width:700px){#cam{width:140px;right:10px;bottom:10px}}
+#vid,#camfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vid{transform:scaleX(-1);opacity:.85}
+#msg{position:fixed;left:0;right:0;top:26%;padding:0 20px;text-align:center;font-size:clamp(40px,7.5vw,88px);color:#fff;text-shadow:0 5px 0 var(--ink);opacity:0;transform:scale(.9);transition:opacity .35s,transform .35s;pointer-events:none}
+#msg small{display:block;font-family:Nunito;font-weight:800;font-size:clamp(16px,2.2vw,24px);text-shadow:0 2px 0 var(--ink)}
+#msg.on{opacity:1;transform:scale(1)}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px 40px rgba(232,67,58,.85);opacity:0;transition:opacity .4s}
+.pop{position:fixed;font-family:"Lilita One",sans-serif;font-size:28px;color:var(--gold);text-shadow:0 3px 0 var(--ink);pointer-events:none;transform:translate(-50%,-50%);animation:rise .9s ease-out forwards}
+.pop.p0{color:var(--pink)}.pop.p1{color:var(--green)}.pop.small{font-size:20px;color:#fff}
+@keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<div id="cross0" class="cross hidden"><b>Janet</b></div>
+<div id="cross1" class="cross hidden"><b>Dao</b></div>
+<div id="hud" class="hidden">
+  <div><div id="score" class="big">0</div><div id="wave"></div></div>
+  <div id="hearts"></div>
+</div>
+<div id="hint" class="hidden">C recenter · P pause</div>
+<div id="cam" class="hidden"><div class="view"><video id="vid" playsinline muted></video><canvas id="camfx"></canvas></div></div>
+<div id="msg"></div>
+<div id="hurt"></div>
+<div id="toast"></div>
+
+<style>
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(30,16,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto}
+.card{background:var(--cream);border-radius:26px;padding:28px 32px;max-width:600px;width:100%;box-shadow:0 10px 0 rgba(59,42,74,.35),0 30px 60px rgba(0,0,0,.25)}
+.card h1{font-size:clamp(46px,8vw,72px)}
+.card h1 span{color:var(--red)}
+.card h2{font-size:34px}
+.card p{margin:10px 0}
+.kicker{font-weight:800;color:#9a5a2a;margin-bottom:4px}
+.lede{font-size:18px}
+.card ol{margin:12px 0 16px;padding-left:22px}
+.card li{margin:4px 0}
+.duo{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.duo span{display:inline-flex;align-items:center;gap:8px;font-weight:800;background:#fff;border-radius:999px;padding:5px 12px 5px 6px}
+.duo i{width:18px;height:18px;border-radius:50%;display:inline-block}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.small{font-size:14px;opacity:.8}
+label.sl{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;align-items:center;gap:10px;margin:10px 0;font-weight:800}
+input[type=range]{width:100%;accent-color:#e8436f;height:28px}
+.rings{display:flex;justify-content:center;gap:24px;margin:16px 0}
+.ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p,0)*1%),#e6d3bd 0)}
+.ring::before{content:"";width:84px;height:84px;border-radius:50%;background:var(--cream);grid-area:1/1}
+.ring span{grid-area:1/1;position:relative;font-weight:800;text-align:center;line-height:1.1}
+.ring.off{opacity:.35}
+.err{color:var(--red);font-weight:800}
+.center{text-align:center}
+</style>
+<div id="menu" class="overlay">
+  <div class="card">
+    <p class="kicker">Lake Placid, New York</p>
+    <h1>Demon <span>Kittens</span></h1>
+    <p class="lede">Janet and Dao are hanging out with Frida when Meow Tse Tung, the Kitty King, sends his demon minions to kidnap her. Fend them off and get Frida back.</p>
+    <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
+    <ol>
+      <li>Open this on the Mac, mirror it to the TV and go full screen.</li>
+      <li>Janet and Dao each scan the code with their phone.</li>
+      <li>Point your phone at the TV to aim and tap the trigger to shoot.</li>
+    </ol>
+    <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
+    <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
+    <div class="row">
+      <button id="goPhone">Play with phone blasters</button>
+      <button id="goMouse" class="ghost">Play with mouse or touch</button>
+    </div>
+    <div class="row"><button id="goStory" class="ghost">Watch the story</button><button class="ghost musicBtn">Music: on</button></div>
+    <p id="menuErr" class="err hidden"></p>
+    <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Experimental: webcam finger guns</summary>
+      <div class="row"><button id="goHand1" class="ghost">Finger gun · 1 player</button><button id="goHand2" class="ghost">Finger guns · 2 players</button></div>
+    </details>
+    <p class="small">Point at a screen edge to look around.</p>
+  </div>
+</div>
+
+<div id="calib" class="overlay hidden">
+  <div class="card center">
+    <h2 id="calibTitle">Loading hand tracking…</h2>
+    <p id="calibText">This takes a few seconds the first time.</p>
+    <div class="rings">
+      <div class="ring off" id="ring0" style="--c:var(--pink)"><span>Janet</span></div>
+      <div class="ring off" id="ring1" style="--c:var(--green)"><span>Dao</span></div>
+    </div>
+    <p class="small">Janet on the left, Dao on the right. Next you'll aim your hand at the middle and the four corners of the screen so the scope moves the way your hand does. Keep your thumb up while you hold. Playing solo? Just use one hand.</p>
+  </div>
+</div>
+
+<style>
+#ctarget{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);z-index:30}
+#ctarget::before{content:"";position:absolute;inset:44px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px rgba(255,201,74,.35),0 0 30px rgba(255,201,74,.8)}
+#ctarget i{position:absolute;inset:0;border-radius:50%;--p:0;background:conic-gradient(var(--c) calc(var(--p)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 48px,#000 49px,#000 56px,transparent 57px);mask:radial-gradient(circle,transparent 48px,#000 49px,#000 56px,transparent 57px)}
+#ctarget i+i{transform:scale(1.25)}
+#cbar{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--cream);border-radius:999px;padding:10px 22px;font-weight:800;z-index:30;box-shadow:0 6px 0 rgba(59,42,74,.35);text-align:center;max-width:92vw}
+</style>
+<div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i></div>
+<div id="cbar" class="hidden"></div>
+<style>
+.ptarget{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:8px solid var(--c);background:radial-gradient(circle,var(--c) 0 14px,#fff 15px 26px,var(--c) 27px 34px,#fff 35px);box-shadow:0 0 0 3px rgba(30,18,40,.6),0 0 24px var(--c);z-index:25;pointer-events:none;animation:pin .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pin{from{transform:scale(0)}}
+#calRedo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30}
+</style>
+<button id="calRedo" class="ghost hidden" style="background:var(--cream)">Recalibrate</button>
+
+<div id="lobby" class="overlay hidden">
+  <div class="card center">
+    <p class="kicker">Phone blasters</p>
+    <h2>Grab your phones</h2>
+    <div id="qr" style="width:190px;height:190px;margin:14px auto;background:#fff;border-radius:14px;padding:8px"></div>
+    <p>Scan the code with your phone camera, or open <b id="lobbyUrl">…</b><br>and enter the code <b id="lobbyCode" class="big" style="font-size:34px;letter-spacing:.12em;color:#e8436f">····</b></p>
+    <div class="duo" style="justify-content:center"><span id="slot0"><i style="background:var(--pink)"></i>Janet · waiting</span><span id="slot1"><i style="background:var(--green)"></i>Dao · waiting</span></div>
+    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start.</p>
+    <div class="row" style="justify-content:center"><button id="lobbyStart" disabled>Start</button><button id="lobbyBack" class="ghost">Back</button></div>
+    <p id="lobbyErr" class="err"></p>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <h2>Paused</h2>
+    <label class="sl">Steadiness <input id="stIn" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut">0.40</output></label>
+    <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
+    <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
+    <p class="small">More steadiness means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
+    <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button><button class="ghost musicBtn">Music: on</button></div>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="card center">
+    <h2>The kittens won this round</h2>
+    <p class="big" style="font-size:64px" id="finalScore">0</p>
+    <p id="bestLine">Best 0</p>
+    <p class="againHint">Drop a thumb to try again</p>
+    <div class="row" style="justify-content:center"><button id="again">Try again</button><button class="ghost toMenu">Menu</button></div>
+  </div>
+</div>
+
+<div id="lvlEnd" class="overlay hidden">
+  <div class="card center">
+    <p class="kicker">Level 1 complete · The Living Room</p>
+    <h2>They took Frida!</h2>
+    <p>Meow Tse Tung's minions carried her out through the deck door.</p>
+    <p><b>Janet:</b> "Hang on Frida! The man's getting the car!"</p>
+    <p class="big" style="font-size:56px" id="lvlScore">0</p>
+    <p><b>Next: Level 2 · The Driveway</b> (coming soon)</p>
+    <p class="againHint">Drop a thumb to play again</p>
+    <div class="row" style="justify-content:center"><button id="again2">Play again</button><button class="ghost toMenu">Menu</button></div>
+  </div>
+</div>
+
+<style>
+#story{position:fixed;inset:0;background:#000;overflow:hidden;cursor:pointer}
+#stage{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
+#stage>*{position:absolute}
+#stage .bg{inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
+#stage .fig{transform-origin:50% 100%;filter:drop-shadow(0 18px 14px rgba(20,8,10,.45))}
+#stage .shade{inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(120,10,30,.35),rgba(20,0,10,.85));opacity:0;pointer-events:none}
+#stage .mist{inset:-10%;background:radial-gradient(ellipse 40% 18% at 30% 70%,rgba(255,235,240,.35),transparent),radial-gradient(ellipse 50% 20% at 75% 62%,rgba(255,230,235,.3),transparent);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translateX(6%)}}
+#stage .fly{width:.5%;aspect-ratio:1;border-radius:50%;background:#ffe9a8;box-shadow:0 0 12px 4px rgba(255,220,130,.8);animation:bob 3s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translate(20px,-30px);opacity:.3}}
+#cap{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);width:min(860px,90vw);background:rgba(255,246,230,.94);border-radius:20px;padding:18px 26px;font-size:clamp(17px,2.2vw,26px);line-height:1.35;font-weight:800;box-shadow:0 8px 0 rgba(59,42,74,.35);min-height:1.35em;opacity:0;transition:opacity .4s}
+#cap.on{opacity:1}
+#storyTitle{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 6px 0 var(--ink);font-family:"Lilita One";font-size:clamp(56px,11vw,140px);line-height:1;pointer-events:none;opacity:0}
+#storyTitle small{display:block;font-family:Nunito;font-weight:800;font-size:clamp(16px,2.4vw,28px);text-shadow:0 2px 0 var(--ink)}
+#skip{position:fixed;right:18px;top:18px;background:rgba(255,246,230,.9);color:var(--ink);box-shadow:none;padding:10px 18px;min-height:44px}
+#stage .bubble{background:#fff;color:var(--ink);font:800 clamp(14px,1.7vw,22px)/1.25 Nunito,sans-serif;padding:12px 18px;border-radius:20px;max-width:24%;box-shadow:0 6px 0 rgba(59,42,74,.35);z-index:9}
+#stage .bubble::after{content:"";position:absolute;left:22px;bottom:-14px;border:9px solid transparent;border-top:14px solid #fff;border-bottom:0}
+#tapHint{position:fixed;left:18px;top:22px;color:rgba(255,255,255,.75);font-weight:800;font-size:14px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+</style>
+<div id="story" class="hidden">
+  <div id="stage"></div>
+  <div id="storyTitle"></div>
+  <div id="cap"></div>
+  <div id="tapHint">Tap to continue</div>
+  <button id="skip">Skip story</button>
+</div>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* ---------- 2.5D stage: painted cabin + cut-out layers ---------- */
+const cv = $('gl'), g2 = cv.getContext('2d');
+const ART = 'art/';
+const SW = 2172, SH = 724;
+const IMG = {};
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp'];
+const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
+// furniture layers, back to front; pops = spots where kittens rise from behind that piece
+const LAYERS = [
+  { id: 'island', file: 'island.webp', x: 255, y: 363, pops: [{ x: 310, y: 375, w: 96 }] },
+  { id: 'lamptable', file: 'lamptable.webp', x: 930, y: 300, sc: .62, pops: [{ x: 996, y: 398, w: 80 }] },
+  { id: 'chair', file: 'chair.webp', x: 40, y: 445, sc: .95, pops: [{ x: 132, y: 462, w: 120 }] },
+  { id: 'loveseat', file: 'loveseat.webp', x: 380, y: 380, pops: [{ x: 500, y: 420, w: 128 }, { x: 790, y: 420, w: 128 }], frida: true },
+  { id: 'sofa', file: 'sofa.webp', x: 1030, y: 400, pops: [{ x: 1150, y: 438, w: 130 }, { x: 1330, y: 438, w: 130 }, { x: 1480, y: 438, w: 130 }] },
+  { id: 'table', file: 'table.webp', x: 640, y: 535, pops: [{ x: 860, y: 545, w: 150 }] }
+];
+const DOORS = [{ x: 1635, y: 527, w: 100, drift: 160 }, { x: 1635, y: 527, w: 100, drift: 320 }];
+const DECK = { x: 352, y: 330 };
+const FRIDA_SPOT = { x: 640, y: 575, h: 150 };
+const VIEW = { s: 1, rail: 0, vw: SW, dpr: 1, ox: 0, oy: 0 };
+function layoutView() {
+  VIEW.dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = innerWidth * VIEW.dpr; cv.height = innerHeight * VIEW.dpr;
+  VIEW.s = Math.max(innerHeight / SH, innerWidth / SW);
+  VIEW.vw = innerWidth / VIEW.s; VIEW.oy = (innerHeight - SH * VIEW.s) / 2;
+  VIEW.rail = clamp(VIEW.rail, 0, Math.max(0, SW - VIEW.vw));
+}
+const toScreen = (x, y) => [(x - VIEW.rail) * VIEW.s, y * VIEW.s + VIEW.oy];
+const toScene = (sx, sy) => [sx / VIEW.s + VIEW.rail, (sy - VIEW.oy) / VIEW.s];
+const aimScene = a => toScene((a.x + 1) / 2 * innerWidth, (1 - a.y) / 2 * innerHeight);
+
+/* ---------- particles & effects ---------- */
+const parts = [];
+const PCOL = ['#ff6ad5', '#ffd84a', '#b98cff', '#ffffff'];
+function burst(x, y, n, cols, spd, life, smoke) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), v = spd * rand(.4, 1);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (smoke ? 20 : 120), life, max: life, smoke, col: Array.isArray(cols) ? cols[i % cols.length] : cols, r: smoke ? rand(14, 26) : rand(4, 8) });
+  }
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    if (!p.smoke) p.vy += 600 * dt; else { p.vx *= .94; p.vy *= .94; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+function drawParts() {
+  for (const p of parts) {
+    const f = p.life / p.max;
+    g2.globalAlpha = p.smoke ? f * .7 : 1; g2.fillStyle = p.col;
+    g2.beginPath(); g2.arc(p.x, p.y, p.smoke ? p.r * (1 + (1 - f) * 1.5) : p.r * f, 0, 7); g2.fill();
+  }
+  g2.globalAlpha = 1;
+}
+const fx = $('fx'), fxc = fx.getContext('2d');
+const tracers = [];
+function drawFx(dt) {
+  fxc.clearRect(0, 0, innerWidth, innerHeight);
+  for (let i = tracers.length - 1; i >= 0; i--) {
+    const t = tracers[i]; t.life -= dt;
+    if (t.life <= 0) { tracers.splice(i, 1); continue; }
+    const a = t.life / .14;
+    fxc.lineCap = 'round';
+    fxc.strokeStyle = t.col.replace('A', a * .6); fxc.lineWidth = 12 * a;
+    fxc.beginPath(); fxc.moveTo(...t.a); fxc.lineTo(...t.b); fxc.stroke();
+    fxc.strokeStyle = `rgba(255,255,255,${a})`; fxc.lineWidth = 3 * a; fxc.stroke();
+  }
+}
+function pop(text, x, y, cls) {
+  const [sx, sy] = toScreen(x, y);
+  const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text;
+  d.style.left = sx + 'px'; d.style.top = sy + 'px'; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 950);
+}
+let toastT, msgT;
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
+function banner(t, sub, ms = 1700) { const e = $('msg'); e.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; e.appendChild(s); } e.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => e.classList.remove('on'), ms); }
+
+/* ---------- audio ---------- */
+let ac;
+const A = () => ac ||= new (window.AudioContext || window.webkitAudioContext)();
+function tone(f1, f2, dur, type = 'square', vol = .12, delay = 0) {
+  try {
+    const a = A(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+function noise(dur, vol, hp) {
+  try {
+    const a = A(), b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
+    s.connect(f).connect(g).connect(a.destination); s.start();
+  } catch (e) {}
+}
+const sfx = {
+  pew: p => tone(p ? 1100 : 1500, p ? 220 : 280, .13, 'triangle', .14),
+  hit: () => tone(500, 900, .07, 'square', .08),
+  mew: () => { tone(650, 1250, .09, 'sine', .14); tone(1250, 560, .2, 'sine', .14, .08); noise(.18, .1, 2500); },
+  hiss: () => { noise(.5, .25, 3200); tone(180, 90, .3, 'sawtooth', .08); },
+  wave: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .2, 'triangle', .1, i * .1)),
+  fridaMew: () => { tone(820, 1450, .12, 'sine', .1); tone(1450, 900, .3, 'sine', .1, .1); },
+  dread: () => [392, 370, 349, 311].forEach((f, i) => tone(f, f * .98, .35, 'sawtooth', .06, i * .22)),
+  over: () => [523, 440, 349, 262].forEach((f, i) => tone(f, f * .97, .3, 'triangle', .12, i * .18))
+};
+
+/* ---------- music ---------- */
+const MZ = { tracks: { waltz: 'music/waltz.mp3', lurk: 'music/lurking.mp3', caper: 'music/caper.mp3' }, el: {}, gain: {}, cur: null, on: true, duck: 1 };
+try { MZ.on = localStorage.getItem('dk-music') !== 'off'; } catch (e) {}
+function musicNode(name) {
+  if (MZ.gain[name]) return MZ.gain[name];
+  const a = new Audio(MZ.tracks[name]); a.loop = true; a.preload = 'auto'; MZ.el[name] = a;
+  try { const ctx = A(), src = ctx.createMediaElementSource(a), g = ctx.createGain(); g.gain.value = 0; src.connect(g).connect(ctx.destination); MZ.gain[name] = g; }
+  catch (e) { MZ.gain[name] = { gain: { value: 0, setTargetAtTime() {}, cancelScheduledValues() {} } }; }
+  return MZ.gain[name];
+}
+function musicLevel() { return MZ.on ? .5 * MZ.duck : 0; }
+function music(name, restart) {
+  try {
+    const ctx = A(); ctx.resume?.(); const t = ctx.currentTime;
+    for (const n in MZ.gain) if (n !== name) { MZ.gain[n].gain.cancelScheduledValues(t); MZ.gain[n].gain.setTargetAtTime(0, t, .35); const el = MZ.el[n]; setTimeout(() => { if (MZ.cur !== n) el.pause(); }, 1800); }
+    if (!name) { MZ.cur = null; return; }
+    const g = musicNode(name), el = MZ.el[name];
+    if (restart || MZ.cur !== name) { if (restart) el.currentTime = 0; el.play().catch(() => {}); }
+    MZ.cur = name; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .4);
+  } catch (e) {}
+}
+function musicRefresh() { if (MZ.cur) { try { const g = MZ.gain[MZ.cur], t = A().currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .2); } catch (e) {} } }
+function toggleMusic() { MZ.on = !MZ.on; try { localStorage.setItem('dk-music', MZ.on ? 'on' : 'off'); } catch (e) {} musicRefresh(); document.querySelectorAll('.musicBtn').forEach(b => b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off')); toast('Music ' + (MZ.on ? 'on' : 'off')); }
+const firstTouch = () => { if (!MZ.cur && S.phase === 'menu') music('waltz'); removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); };
+addEventListener('pointerdown', firstTouch, true); addEventListener('keydown', firstTouch, true);
+
+/* ---------- players ---------- */
+class OneEuro {
+  constructor(minCut = .5, beta = .6, dCut = 1) { Object.assign(this, { minCut, beta, dCut, x: null, dx: 0, t: 0 }); }
+  al(c, dt) { const r = 2 * Math.PI * c * dt; return r / (r + 1); }
+  f(v, t) {
+    if (this.x === null) { this.x = v; this.t = t; return v; }
+    const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+    this.dx += this.al(this.dCut, dt) * ((v - this.x) / dt - this.dx);
+    this.x += this.al(this.minCut + this.beta * Math.abs(this.dx), dt) * (v - this.x);
+    return this.x;
+  }
+}
+const CFG = { gain: 2.4, steady: .7, ratio: .55, dirGain: 1.8, posMix: .45 };
+const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', '#8fd05a', 'rgba(143,208,90,A)', 0x8fd05a]].map(([name, col, rgba, hex], i) => ({
+  i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), fYaw: new OneEuro(), fPitch: new OneEuro(), dir: null, dir0: { yaw: 0, pitch: 0 }, lastPitch: null, lastFire: 0, center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
+  armed: true, base: .8, thumb: 1, tip: null, lastSeen: 0, prev: null, calT: 0, acc: [], joinT: 0, cross: $('cross' + i), kick: 0, wrist: null
+}));
+function setSteady(v) { CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; players.forEach(p => { for (const f of [p.fX, p.fY, p.fYaw, p.fPitch]) { f.minCut = a; f.beta = b; } }); }
+setSteady(.4);
+
+/* ---------- game state ---------- */
+const S = { nPlayers: 1, phase: 'menu', mode: 'mouse', score: 0, wave: 0, lives: 5, best: 0, shake: 0, t: 0, overAt: 0, combo: 0, lastKill: 0, waveWait: 0, railGoal: null };
+try { S.best = +localStorage.getItem('dk-best') || 0; } catch (e) {}
+const WAVES = [{ n: 6, big: 0 }, { n: 9, big: 0 }, { n: 12, big: 1 }];
+const kittens = []; let queue = [], spawnT = 0;
+const heartSvg = on => `<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.4 5c2.1 0 3.5 1.2 4.6 2.7C12.1 6.2 13.5 5 15.6 5 19 5 21.1 8.6 19.6 11.9 17.5 16.4 12 21 12 21z" fill="${on ? '#e8433a' : 'rgba(255,246,230,.45)'}" stroke="#fff" stroke-width="1.6"/></svg>`;
+function hud() {
+  $('score').textContent = S.score.toLocaleString();
+  $('wave').textContent = 'Level 1 · Wave ' + Math.max(1, S.wave) + ' of ' + WAVES.length;
+  $('hearts').innerHTML = Array.from({ length: 5 }, (_, i) => heartSvg(i < S.lives)).join('');
+}
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+const activePlayers = () => players.filter(p => p.active);
+const frida = { state: 'sofa', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp', mewT: 0 };
+function resetFrida() { Object.assign(frida, { state: 'sofa', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp' }); }
+
+/* ---------- kittens ---------- */
+const KH = 1.32; // kitten image height / width
+const busySpots = new Set();
+function freeSpots() { const out = []; LAYERS.forEach((l, li) => l.pops.forEach((s, si) => { const key = li + ':' + si; if (!busySpots.has(key)) out.push({ li, s, key }); })); return out; }
+function waveSpeed() { return 1 + (S.wave - 1) * .22; }
+function spawn(big) {
+  const w = S.wave, r = Math.random(), spots = freeSpots();
+  let k;
+  if (big || r < .22) { const d = big ? DOORS[1] : DOORS[Math.floor(Math.random() * 2)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0 }; }
+  else if (r < .42 || !spots.length) { const tx = rand(450, 1950), ty = rand(250, 380); k = { type: 'fly', x: DECK.x, y: DECK.y, w: 60, sx: DECK.x, sy: DECK.y, tx, ty, fly: 0 }; }
+  else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, rise: 0 }; }
+  Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 1.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
+  if (big) k.w *= 1;
+  kittens.push(k);
+}
+function kRect(k) { // visible rect in scene coords: [x0,y0,x1,y1]
+  if (k.type === 'pop' && k.state !== 'charge') { const h = k.w * KH, top = k.clip - h * .64 * k.rise; return [k.x - k.w / 2, top, k.x + k.w / 2, k.clip]; }
+  const h = k.w * KH; return [k.x - k.w / 2, k.y - h, k.x + k.w / 2, k.y];
+}
+function startCharge(k) {
+  if (k.type === 'pop') { busySpots.delete(k.key); const h = k.w * KH; k.y = k.clip - h * .64 * k.rise + h; k.type = 'free'; }
+  k.state = 'charge'; k.t = 0; k.cx0 = k.x; k.cy0 = k.y; k.cw0 = k.w;
+  k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560;
+  sfx.hiss();
+}
+function updateKittens(dt) {
+  const play = S.phase === 'play', sp = waveSpeed();
+  for (let i = kittens.length - 1; i >= 0; i--) {
+    const k = kittens[i]; k.t += dt; k.seed += dt;
+    if (k.flash > 0) k.flash -= dt;
+    if (!play) continue;
+    if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
+    else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .55 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = 60 + 60 * e; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
+    else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + 170 * e; k.w = k.w0 * (1 + 1.5 * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; } }
+    else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; } }
+    else if (k.state === 'warn') { if (k.t > .55) startCharge(k); }
+    else if (k.state === 'charge') {
+      const e = Math.min(1, k.t / (.8 / Math.min(1.4, sp))), q = e * e;
+      k.x = k.cx0 + (k.cx1 - k.cx0) * q; k.y = k.cy0 + (k.cy1 - k.cy0) * q; k.w = k.cw0 + (k.cw1 - k.cw0) * q;
+      if (e >= 1) { const [x0, y0, x1, y1] = kRect(k); burst((x0 + x1) / 2, (y0 + y1) / 2, 8, '#6b5580', 260, .6, true); kittens.splice(i, 1); hurt(); if (S.phase !== 'play') break; }
+    }
+  }
+}
+function drawKitten(k) {
+  const [x0, y0, x1, y1] = kRect(k), w = x1 - x0;
+  const charging = k.state === 'charge', warn = k.state === 'warn';
+  const img = IMG[charging || warn ? 'kitten3.webp' : 'kitten0.webp'];
+  const h = w * KH, wob = Math.sin(k.seed * (warn ? 40 : 3)) * (warn ? .06 : .03);
+  g2.save();
+  if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); }
+  if (charging || k.type !== 'pop') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
+  const top = k.type === 'pop' && !charging ? y0 : y1 - h;
+  g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
+  if (k.big) { g2.shadowColor = 'rgba(255,40,60,.8)'; g2.shadowBlur = 24; }
+  if (img?.complete) g2.drawImage(img, -w / 2, -h, w, h);
+  if (k.flash > 0) { g2.globalCompositeOperation = 'source-atop'; g2.fillStyle = 'rgba(255,255,255,.7)'; g2.fillRect(-w / 2, -h, w, h); }
+  g2.restore();
+  if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Lilita One", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
+}
+function hitTest(x, y) {
+  const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || b.w - a.w);
+  for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .12; if (x > x0 + padX && x < x1 - padX && y > y0 && y < y1) return k; }
+  return null;
+}
+
+/* ---------- drawing ---------- */
+function drawScene() {
+  const dpr = VIEW.dpr, sh = S.shake * S.shake * 14;
+  g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#120e16'; g2.fillRect(0, 0, cv.width, cv.height);
+  g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + rand(-sh, sh)) * dpr);
+  if (IMG['cabin.jpg'].complete) g2.drawImage(IMG['cabin.jpg'], 0, 0);
+  LAYERS.forEach((l, li) => {
+    const im = IMG[l.file];
+    for (const k of kittens) if (k.type === 'pop' && k.li === li && k.state !== 'charge') drawKitten(k);
+    if (!im?.complete) return;
+    const sc = l.sc || 1, iw = im.width * sc, ih = im.height * sc;
+    g2.save(); g2.translate(l.x + iw / 2, l.y + ih - 12); g2.scale(iw * .5, 20);
+    const gr = g2.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(22,7,32,.55)'); gr.addColorStop(1, 'rgba(22,7,32,0)');
+    g2.fillStyle = gr; g2.beginPath(); g2.arc(0, 0, 1, 0, 7); g2.fill(); g2.restore();
+    g2.drawImage(im, l.x, l.y, iw, ih);
+    if (l.frida && frida.state === 'sofa') drawFrida();
+  });
+  kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => a.y - b.y).forEach(drawKitten);
+  if (frida.state !== 'sofa') drawFrida();
+  carriers.forEach(c => { const im = IMG['kitten3.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); g2.drawImage(im, -c.w / 2, -c.w * KH, c.w, c.w * KH); g2.restore(); } });
+  kittens.filter(k => k.state === 'charge').sort((a, b) => a.w - b.w).forEach(drawKitten);
+  drawParts();
+  // off-screen markers
+  g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const k of kittens) {
+    if (k.state === 'charge') continue;
+    const [sx, sy] = toScreen(k.x, k.type === 'pop' ? k.clip - 40 : k.y - k.w * .6);
+    if (sx > -10 && sx < innerWidth + 10) continue;
+    const left = sx < 0, ex = left ? 22 : innerWidth - 22, ey = clamp(sy, 60, innerHeight - 60), pulse = 1 + Math.sin(S.t * 10) * .15 * (k.state === 'warn' ? 2 : 1);
+    g2.fillStyle = k.state === 'warn' ? '#ff3b4a' : 'rgba(255,246,230,.9)';
+    g2.beginPath(); g2.moveTo(ex + (left ? -12 : 12) * pulse, ey); g2.lineTo(ex + (left ? 10 : -10) * pulse, ey - 14 * pulse); g2.lineTo(ex + (left ? 10 : -10) * pulse, ey + 14 * pulse); g2.fill();
+  }
+}
+function drawFrida() {
+  const im = IMG[frida.img]; if (!im?.complete) return;
+  const h = frida.h, w = h * im.width / im.height, breathe = 1 + Math.sin(S.t * 2.4) * .012;
+  g2.drawImage(im, frida.x - w / 2, frida.y - h * breathe, w, h * breathe);
+}
+
+/* ---------- flow ---------- */
+function startWave(n) {
+  S.wave = n; queue = [];
+  const w = WAVES[n - 1];
+  for (let i = 0; i < w.n; i++) queue.push(false);
+  for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
+  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? 'Protect Frida!' : null); sfx.wave(); hud();
+}
+function clearKittens() { kittens.length = 0; queue = []; busySpots.clear(); carriers.length = 0; }
+function hudOn(on) {
+  ['hud', 'hint'].forEach(id => show(id, on));
+  players.forEach(p => p.cross.classList.toggle('hidden', !(on && p.active)));
+  const two = activePlayers().length > 1;
+  players.forEach(p => p.cross.querySelector('b').classList.toggle('hidden', !two));
+  document.body.classList.toggle('aiming', on);
+}
+function startGame() {
+  endPractice(); show('cbar', false);
+  clearKittens(); resetFrida(); parts.length = 0;
+  Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: 300 });
+  ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
+  show('cam', S.mode === 'hand');
+  $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause · M music';
+  hudOn(true); hud(); music('caper');
+  banner('Level 1', 'The Living Room', 2400);
+  setTimeout(() => { if (S.phase === 'intro') { sfx.dread(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
+  setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
+}
+function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
+function gameOver() {
+  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); saveBest(); music('waltz', true);
+  $('finalScore').textContent = S.score.toLocaleString();
+  $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level 1, wave ' + S.wave;
+  document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
+  show('over', true); hudOn(false);
+}
+function hurt() {
+  S.lives--; S.shake = .6; S.combo = 0; hud();
+  $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 180);
+  if (S.lives <= 0) gameOver();
+}
+function kill(k, p) {
+  const now = performance.now();
+  S.combo = now - S.lastKill < 1600 ? S.combo + 1 : 0; S.lastKill = now;
+  const mult = Math.min(1 + S.combo, 5), base = (k.big ? 300 : 100) + (k.state === 'charge' ? 50 : 0), pts = base * mult;
+  S.score += pts; hud();
+  const [x0, y0, x1, y1] = kRect(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  pop('+' + pts, cx, cy, 'p' + p.i);
+  try { NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'hit', pts }); } catch (e) {}
+  if (mult > 1) setTimeout(() => pop('x' + mult + ' combo', cx, cy + 40, 'small'), 120);
+  const sz = (x1 - x0) / 130;
+  burst(cx, cy, k.big ? 30 : 18, PCOL, 420 * sz, .7);
+  burst(cx, cy, 5, '#fff6e6', 90 * sz, .6, true);
+  sfx.mew(); if (k.key) busySpots.delete(k.key); kittens.splice(kittens.indexOf(k), 1);
+}
+function pastAim(p) {
+  const target = performance.now() - (S.mode === 'hand' ? 80 : 0);
+  for (let i = p.hist.length - 1; i >= 0; i--) if (p.hist[i].t <= target) return p.hist[i];
+  return p.aim;
+}
+function fire(p) {
+  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) startGame(); return; }
+  if (S.phase === 'practice') { practiceShot(p); return; }
+  if (S.phase !== 'play' || !p.active) return;
+  const a = pastAim(p), sx = (a.x + 1) / 2 * innerWidth, sy = (1 - a.y) / 2 * innerHeight, [x, y] = toScene(sx, sy);
+  sfx.pew(p.i);
+  p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.4)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 140 });
+  const k = hitTest(x, y);
+  if (k) { k.hp--; k.flash = .12; if (k.hp <= 0) kill(k, p); else { sfx.hit(); burst(x, y, 6, PCOL, 200, .35); } }
+  else burst(x, y, 3, '#e6cfa6', 60, .5, true);
+  const two = activePlayers().length > 1;
+  tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: [sx, sy], life: .14, col: p.rgba });
+}
+
+/* ---------- kidnap cutscene ---------- */
+const carriers = [];
+function startKidnap() {
+  S.phase = 'kidnap'; S.kT = 0; sfx.dread(); music('lurk', true);
+  banner('Oh no!', "Meow Tse Tung's minions are taking Frida", 2600);
+  setTimeout(() => S.phase === 'kidnap' && toast('Janet: "Frida! Hold on, the man and I are coming!"'), 2800);
+  for (let i = 0; i < 3; i++) carriers.push({ x: DECK.x + i * 30, y: DECK.y + i * 20, w: 70, ph: i * 2, ox: (i - 1) * 58, oy: -8 - (i % 2) * 22 });
+  frida.state = 'grabbed'; frida.img = 'frida3.webp';
+}
+function updateKidnap(dt) {
+  S.kT += dt;
+  const t = S.kT;
+  if (t > 2.2 && t < 3.2) frida.y -= dt * 90;
+  if (t >= 3.2) { const dx = DECK.x - frida.x, dy = DECK.y + 20 - frida.y, d = Math.hypot(dx, dy); if (d > 4) { const v = Math.min(d, dt * (t < 4.4 ? 260 : 420)); frida.x += dx / d * v; frida.y += dy / d * v; } frida.h = Math.max(40, frida.h - dt * 28); }
+  carriers.forEach(c => {
+    c.ph += dt * 8;
+    const gx = frida.x + c.ox * (frida.h / 150), gy = frida.y - frida.h * .5 + c.oy * (frida.h / 150);
+    if (t < 2.2) { c.x += (gx - c.x) * Math.min(1, dt * 1.8); c.y += (gy - c.y) * Math.min(1, dt * 1.8); c.w += (110 - c.w) * dt; }
+    else { c.x = gx; c.y = gy + Math.sin(c.ph) * 6; c.w = 110 * (frida.h / 150); }
+  });
+  if (t > 2.2 && Math.random() < dt * 1.5) sfx.fridaMew();
+  S.railGoal = frida.x - VIEW.vw / 2;
+  if (t > 6.6) {
+    carriers.length = 0; frida.state = 'gone';
+    S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
+    $('lvlScore').textContent = S.score.toLocaleString();
+    document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
+    hudOn(false); show('lvlEnd', true); music('waltz', true);
+  }
+}
+
+/* ---------- pointer aiming ---------- */
+function setAimFromPx(x, y) { const p = players[0]; p.aim.x = p.raw.x = clamp(x / innerWidth * 2 - 1, -1, 1); p.aim.y = p.raw.y = clamp(1 - y / innerHeight * 2, -1, 1); }
+$('gl').addEventListener('pointermove', e => { if (S.mode === 'mouse') setAimFromPx(e.clientX, e.clientY); });
+$('gl').addEventListener('pointerdown', e => {
+  if (S.mode !== 'mouse') return;
+  setAimFromPx(e.clientX, e.clientY); players[0].hist.push({ t: performance.now(), x: players[0].aim.x, y: players[0].aim.y });
+  if (S.phase === 'play') fire(players[0]);
+});
+
+/* ---------- finger guns (two hands) ---------- */
+const video = $('vid'), camfx = $('camfx'), cc = camfx.getContext('2d');
+let landmarker = null, lastVT = -1;
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+async function startCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), { name: window.isSecureContext ? 'NoCamera' : 'NotSecure' });
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+  video.srcObject = stream; await video.play();
+  const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const vision = await import(V + '/vision_bundle.mjs');
+  const files = await vision.FilesetResolver.forVisionTasks(V + '/wasm');
+  const opts = delegate => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 });
+  try { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('GPU')); }
+  catch (e) { landmarker = await vision.HandLandmarker.createFromOptions(files, opts('CPU')); }
+}
+function drawCam(hands) {
+  const w = camfx.width = camfx.clientWidth * 2, h = camfx.height = camfx.clientHeight * 2;
+  cc.clearRect(0, 0, w, h);
+  hands.forEach(({ lm, p }) => {
+    const P = i => [(1 - lm[i].x) * w, lm[i].y * h];
+    cc.lineWidth = 4; cc.strokeStyle = p.isGun ? p.col : 'rgba(255,255,255,.45)';
+    BONES.forEach(([a, b]) => { cc.beginPath(); cc.moveTo(...P(a)); cc.lineTo(...P(b)); cc.stroke(); });
+    cc.fillStyle = p.armed ? '#fff' : '#ffc94a'; cc.beginPath(); cc.arc(...P(4), 12, 0, 7); cc.fill();
+    if (p.meter) { const [wx, wy] = P(0), bw = 90; cc.fillStyle = 'rgba(0,0,0,.55)'; cc.fillRect(wx - bw / 2, wy + 44, bw, 12); cc.fillStyle = p.armed ? '#fff' : '#ffc94a'; cc.fillRect(wx - bw / 2, wy + 44, bw * p.meter.t, 12); cc.fillStyle = '#e8433a'; cc.fillRect(wx - bw / 2 + bw * p.meter.fire - 2, wy + 40, 4, 20); }
+    cc.font = '800 26px Nunito'; cc.fillStyle = '#fff'; cc.fillText(p.name, P(0)[0] - 30, P(0)[1] + 32);
+  });
+}
+function trackHands(now) {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let res; try { res = landmarker.detectForVideo(video, now); } catch (e) { return; }
+  const wl = res.worldLandmarks || [];
+  const lms = (res.landmarks || []).map((lm, i) => { lm.w = wl[i]; return lm; }).sort((a, b) => (1 - a[0].x) - (1 - b[0].x));
+  let pairs;
+  if (lms.length >= 2 && S.nPlayers === 2) pairs = [[lms[0], players[0]], [lms[1], players[1]]];
+  else if (lms.length >= 2) {
+    const size = l => Math.hypot(l[0].x - l[9].x, l[0].y - l[9].y), pw = players[0].wrist;
+    pairs = [[pw != null && players[0].tip ? lms.reduce((a, b) => Math.abs(1 - b[0].x - pw) < Math.abs(1 - a[0].x - pw) ? b : a) : lms.reduce((a, b) => size(b) > size(a) ? b : a), players[0]]];
+  }
+  else if (lms.length === 1) {
+    const wx = 1 - lms[0][0].x;
+    let p = players[0];
+    if (S.nPlayers === 2) p = (players[0].wrist != null && players[1].wrist != null) ? (Math.abs(players[0].wrist - wx) <= Math.abs(players[1].wrist - wx) ? players[0] : players[1]) : (wx < .5 ? players[0] : players[1]);
+    pairs = [[lms[0], p]];
+  } else pairs = [];
+  players.forEach(p => { if (!pairs.some(([, q]) => q === p)) p.tip = null; });
+  drawCam(pairs.map(([lm, p]) => ({ lm, p })));
+  const ar = video.videoWidth / video.videoHeight;
+  for (const [lm, p] of pairs) {
+    p.lastSeen = now; p.wrist = 1 - lm[0].x;
+    const w = lm.w || lm;
+    const V = (a, b) => ({ x: w[a].x - w[b].x, y: w[a].y - w[b].y, z: w[a].z - w[b].z });
+    const L = v => Math.hypot(v.x, v.y, v.z) || 1e-6;
+    const N = v => { const l = L(v); return { x: v.x / l, y: v.y / l, z: v.z / l }; };
+    // trigger: 3D thumb-tip distance to the side of the index finger, relative to hand size
+    const t3 = Math.min(L(V(4, 5)), L(V(4, 6)), L(V(4, 9)), L(V(4, 10))) / L(V(0, 5));
+    const ar2 = video.videoWidth / video.videoHeight, Q = i => ({ x: lm[i].x * ar2, y: lm[i].y }), D = (a2, b2) => Math.hypot(Q(a2).x - Q(b2).x, Q(a2).y - Q(b2).y);
+    const t2 = Math.min(D(4, 5), D(4, 6), D(4, 9), D(4, 10)) / (D(0, 5) || 1);
+    p.thumb = Math.max(t2, t3);
+    // finger-gun pose: index straight out, middle/ring/pinky curled (3D so pointing at the camera still counts)
+    const ext = (tip, pip, mcp) => L(V(tip, mcp)) > L(V(pip, mcp)) * 1.6 && L(V(tip, 0)) > L(V(pip, 0)) * 1.05;
+    const curled = (tip, pip) => L(V(tip, 0)) < L(V(pip, 0)) * 1.08;
+    const gunNow = ext(8, 6, 5) && [[12, 10], [16, 14], [20, 18]].filter(([t, q]) => curled(t, q)).length >= 2;
+    p.gunN = gunNow ? Math.min((p.gunN || 0) + 1, 6) : Math.max((p.gunN || 0) - 1, 0);
+    p.isGun = p.gunN >= 3 || (p.isGun && p.gunN > 0);
+    // pointing direction in 3D (knuckle to tip, blended with wrist to tip)
+    const a = N(V(8, 5)), b = N(V(8, 0)), v = N({ x: a.x * .65 + b.x * .35, y: a.y * .65 + b.y * .35, z: a.z * .65 + b.z * .35 });
+    const yawRaw = Math.atan2(-v.x, -v.z), pitchRaw = Math.atan2(-v.y, Math.hypot(v.x, v.z));
+    p.dir = { yaw: p.fYaw.f(yawRaw, now), pitch: p.fPitch.f(pitchRaw, now) };
+    // hand position (fingertip area), used for steadiness checks and as a blend in aiming
+    const W = [[0, .2], [5, .25], [9, .2], [13, .15], [17, .2]];
+    const rx = 1 - W.reduce((acc, [i, wt]) => acc + lm[i].x * wt, 0), ry = W.reduce((acc, [i, wt]) => acc + lm[i].y * wt, 0);
+    const moved = p.tip ? Math.hypot(rx - p.tip.x, ry - p.tip.y) : 1;
+    p.tip = { x: p.fX.f(rx, now), y: p.fY.f(ry, now) };
+    // flick-up detection (raw pitch speed)
+    if (S.phase === 'calib') continue;
+    if (!p.active) {
+      if (false) {
+        p.joinT = moved < .02 ? p.joinT + 1 / 30 : 0;
+        if (p.joinT > 1.3) { p.active = true; defaultModel(p); p.up = null; p.raw = { x: 0, y: 0 }; p.base = p.baseCal = Math.max(p.thumb, .5); p.armed = true; hudOn(true); toast(p.name + ' joined!'); }
+      }
+      continue;
+    }
+    if (!p.mx) defaultModel(p);
+    const am = modelAim(p), tx = clamp(am.x, -1.05, 1.05), ty = clamp(am.y, -1.05, 1.05);
+    const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .004 + CFG.steady * .02;
+    if (dd > dz) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
+    // thumb trigger with a self-adjusting baseline so it never gets stuck
+    trigger(p, now);
+  }
+}
+const CAL_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
+const CAL = { step: -1 };
+function feat(p) { return { tx: p.tip.x, ty: p.tip.y }; }
+function solve3(A, b) { // least squares with a little ridge, A rows [f1,f2,1]
+  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
+  for (let r = 0; r < A.length; r++) for (let i = 0; i < 3; i++) { v[i] += A[r][i] * b[r]; for (let j = 0; j < 3; j++) M[i][j] += A[r][i] * A[r][j]; }
+  M[0][0] += 1e-5; M[1][1] += 1e-5;
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(M); if (Math.abs(D) < 1e-12) return null;
+  return [0, 1, 2].map(k => det(M.map((row, i) => row.map((x, j) => j === k ? v[i] : x))) / D);
+}
+function defaultModel(p) {
+  const f = feat(p);
+  p.mx = [4.8, 0, -4.8 * f.tx];
+  p.my = [0, -5.6, 5.6 * f.ty];
+}
+function fitModel(p) {
+  const S5 = p.cal.filter(Boolean);
+  if (S5.length < 3) { defaultModel(p); return false; }
+  const X = S5.map(c => [c.f.tx, c.f.ty, 1]);
+  const mx = solve3(X, S5.map(c => c.x)), my = solve3(X, S5.map(c => c.y));
+  if (!mx || !my) { defaultModel(p); return false; }
+  p.mx = mx; p.my = my; return true;
+}
+function modelAim(p) {
+  const f = feat(p), k = CFG.gain / 2.4;
+  return { x: (p.mx[0] * f.tx + p.mx[1] * f.ty + p.mx[2]) * k, y: (p.my[0] * f.tx + p.my[1] * f.ty + p.my[2]) * k };
+}
+function calTarget(i) {
+  const [x, y] = CAL_PTS[i], t = $('ctarget');
+  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px';
+  $('cbar').textContent = (i === 0 ? 'Aim your hand at the glowing dot and hold still' : 'Now move your hand to aim at this corner') + ' · ' + (i + 1) + ' of ' + CAL_PTS.length;
+}
+// Thumb trigger: learns each player's thumb-up and thumb-down levels and fires the instant the thumb drops past the midpoint.
+function trigger(p, now) {
+  const t = p.thumb;
+  if (p.up == null) { p.up = Math.max(t, .5); p.down = p.up * .45; }
+  const mid = (p.up + p.down) / 2;
+  p.up = t > p.up ? t : p.up - (p.up - mid) * .004;
+  p.down = t < p.down ? t : p.down + (mid - p.down) * .004;
+  if (p.up - p.down < .18) { const c = (p.up + p.down) / 2; p.up = c + .09; p.down = c - .09; }
+  const span = p.up - p.down, fireAt = p.down + span * CFG.ratio * .8, armAt = p.down + span * (CFG.ratio * .8 + .15);
+  p.meter = { t: clamp((t - p.down) / span, 0, 1), fire: CFG.ratio * .8 };
+  if (p.armed && t < fireAt && now - p.lastFire > 180 && p.isGun) { p.armed = false; p.lastFire = now; fire(p); }
+  else if (!p.armed && t > armAt) p.armed = true;
+}
+const needed = () => players.slice(0, S.nPlayers);
+function calibStep(dt) {
+  if (!landmarker) return;
+  const now = performance.now();
+  const seen = needed().filter(p => p.tip && now - p.lastSeen < 250);
+  const present = seen.filter(p => p.isGun);
+  if (CAL.step < 0) {
+    $('calibTitle').textContent = S.nPlayers === 2 ? 'Janet and Dao, show your finger guns' : 'Show your finger gun';
+    const missing = needed().filter(p => !present.includes(p));
+    $('calibText').textContent = !missing.length ? 'Got you! Starting calibration…' : seen.length > present.length ? 'I see a hand, now make a finger gun: index finger out, other fingers curled, thumb up.' : S.nPlayers === 2 ? 'Waiting for ' + missing.map(p => p.name).join(' and ') + '. Janet on the left, Dao on the right.' : 'Make a finger gun so the camera can see it.';
+    players.forEach(p => $('ring' + p.i).classList.toggle('off', !present.includes(p)));
+    $('ring1').classList.toggle('hidden', S.nPlayers === 1);
+    if (!missing.length) { CAL.wait = (CAL.wait || 0) + dt; if (CAL.wait > .8) beginCalPoints(); }
+    else CAL.wait = 0;
+    return;
+  }
+  const rings = $('ctarget').querySelectorAll('i');
+  players.forEach(p => { if (!present.includes(p)) { p.calT = 0; p.acc = []; p.prev = null; } rings[p.i].style.setProperty('--p', clamp(p.calT / .8, 0, 1) * 100); rings[p.i].style.opacity = p.i < S.nPlayers ? (present.includes(p) ? 1 : .2) : 0; });
+  if (CAL.msgT > 0) { CAL.msgT -= dt; if (CAL.msgT <= 0) calTarget(CAL.step); return; }
+  const missing = needed().filter(p => !present.includes(p));
+  if (missing.length && seen.length > present.length) { $('cbar').textContent = 'Make a finger gun to continue: index finger out, other fingers curled · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
+  if (missing.length) { $('cbar').textContent = "I can't see " + (S.nPlayers === 2 ? missing.map(p => p.name + "'s").join(' or ') + ' hand' : 'your hand') + '. Keep it inside the camera view · ' + (CAL.step + 1) + ' of ' + CAL_PTS.length; CAL.lost = true; return; }
+  if (CAL.lost) { CAL.lost = false; calTarget(CAL.step); }
+  for (const p of present) {
+    const cur = { ...feat(p) };
+    const m = p.prev ? Math.hypot(cur.tx - p.prev.tx, cur.ty - p.prev.ty) : 0; p.prev = cur;
+    if (m > .015) { p.calT = 0; p.acc = []; } else { p.calT += dt; p.acc.push({ f: cur, th: p.thumb }); }
+  }
+  if (CAL.hold) { CAL.hold -= dt; if (CAL.hold > 0) return; CAL.hold = 0; }
+  if (present.every(p => p.calT >= .8)) {
+    const [x, y] = CAL_PTS[CAL.step];
+    for (const p of present) {
+      const n = p.acc.length, avg = k => p.acc.reduce((a, s2) => a + s2.f[k], 0) / n;
+      p.cal[CAL.step] = { f: { tx: avg('tx'), ty: avg('ty') }, x: x * 2 - 1, y: 1 - y * 2, th: p.acc.reduce((a, s2) => a + s2.th, 0) / n };
+      p.calT = 0; p.acc = [];
+    }
+    tone(880 + CAL.step * 110, 880 + CAL.step * 110, .12, 'triangle', .1);
+    CAL.step++; CAL.hold = .5;
+    if (CAL.step < CAL_PTS.length) { calTarget(CAL.step); return; }
+    finishCal();
+  }
+}
+function beginCalPoints() {
+  CAL.step = 0; CAL.wait = 0; CAL.hold = .3; CAL.msgT = 0;
+  players.forEach(p => { p.cal = []; p.calT = 0; p.acc = []; p.prev = null; });
+  show('calib', false); show('ctarget', true); show('cbar', true); calTarget(0);
+}
+function calQuality(p) {
+  const c = p.cal, L = (c[1].f.tx + c[4].f.tx) / 2, Rr = (c[2].f.tx + c[3].f.tx) / 2, T = (c[1].f.ty + c[2].f.ty) / 2, B = (c[3].f.ty + c[4].f.ty) / 2;
+  if (Rr - L < .06) return 'move your hand farther left and right';
+  if (B - T < .045) return 'move your hand farther up and down';
+  let err = 0; for (const k of c) { const ax = p.mx[0] * k.f.tx + p.mx[1] * k.f.ty + p.mx[2], ay = p.my[0] * k.f.tx + p.my[1] * k.f.ty + p.my[2]; err += (ax - k.x) ** 2 + (ay - k.y) ** 2; }
+  if (Math.sqrt(err / c.length) > .22) return 'hold your hand steadier on each dot';
+  return null;
+}
+function finishCal() {
+  const bad = [];
+  for (const p of needed()) { fitModel(p); const q = calQuality(p); if (q) bad.push((S.nPlayers === 2 ? p.name + ': ' : '') + q); }
+  if (bad.length) {
+    sfx.hiss(); beginCalPoints(); CAL.msgT = 2.8;
+    $('cbar').textContent = "Let's redo that. " + bad.join(' · ') + '.';
+    return;
+  }
+  players.forEach(p => p.active = false);
+  for (const p of needed()) {
+    const ths = p.cal.map(c => c.th);
+    p.up = Math.max(ths.reduce((a, b) => a + b, 0) / ths.length, .4); p.down = p.up * .45;
+    p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; p.armed = true; p.active = true;
+  }
+  CAL.step = -1; show('ctarget', false);
+  if (S.recal) { show('cbar', false); S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); toast('Calibrated'); }
+  else startPractice();
+}
+/* ---------- test shots ---------- */
+const PR = { left: {} };
+function startPractice() {
+  S.phase = 'practice'; sfx.chime();
+  players.forEach(p => { p.cross.classList.toggle('hidden', !p.active); p.cross.querySelector('b').classList.toggle('hidden', S.nPlayers < 2); });
+  document.body.classList.add('aiming'); show('calRedo', true);
+  needed().forEach(p => { PR.left[p.i] = 3; placeTarget(p); });
+  practiceBar();
+}
+function practiceBar() { $('cbar').textContent = 'Test shots: move your hand onto ' + (S.nPlayers === 2 ? 'your colored target' : 'the target') + ' and drop your thumb · ' + needed().map(p => (S.nPlayers === 2 ? p.name + ' ' : '') + (3 - PR.left[p.i]) + '/3').join(' · '); }
+function placeTarget(p) {
+  document.querySelector('.ptarget.p' + p.i)?.remove();
+  const t = document.createElement('div'); t.className = 'ptarget p' + p.i; t.style.setProperty('--c', p.col);
+  const side = S.nPlayers === 2 ? (p.i ? [.55, .88] : [.12, .45]) : [.15, .85];
+  t.style.left = rand(...side) * innerWidth + 'px'; t.style.top = rand(.25, .78) * innerHeight + 'px';
+  document.body.appendChild(t); p.target = t;
+}
+function practiceShot(p) {
+  if (!p.target) return;
+  sfx.pew(p.i);
+  const r = p.target.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const x = innerWidth / 2 + p.px.x, y = innerHeight / 2 + p.px.y;
+  tracers.push({ a: [innerWidth * (S.nPlayers === 2 ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: [x, y], life: .14, col: p.rgba });
+  if (Math.hypot(x - cx, y - cy) < 70) {
+    tone(1046, 1568, .15, 'triangle', .12); p.target.remove(); p.target = null; PR.left[p.i]--;
+    if (PR.left[p.i] > 0) setTimeout(() => S.phase === 'practice' && placeTarget(p), 250);
+    practiceBar();
+    if (needed().every(q => PR.left[q.i] <= 0)) { show('cbar', false); show('calRedo', false); toast('Nice shooting!'); setTimeout(startGame, 700); }
+  }
+}
+function endPractice() { document.querySelectorAll('.ptarget').forEach(t => t.remove()); players.forEach(p => p.target = null); show('calRedo', false); }
+$('calRedo').onclick = () => { endPractice(); S.phase = 'calib'; players.forEach(p => { p.cross.classList.add('hidden'); }); document.body.classList.remove('aiming'); beginCalPoints(); };
+function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const a = modelAim(p), k = CFG.gain / 2.4; p.mx[2] -= a.x / k; p.my[2] -= a.y / k; p.raw = { x: 0, y: 0 }; } }); toast('Recentered'); }
+
+/* ---------- intro story ---------- */
+['living.jpg', 'driveway.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].forEach(f => { const i = new Image(); i.src = ART + f; });
+const ST = { adv: null, skip: false, seen: false };
+const stage = $('stage');
+function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
+function el(tag, cls, css = {}) { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); stage.appendChild(e); return e; }
+function fig(src, left, bottom, h, z = 2) { const e = el('img', 'fig', { left: left + '%', bottom: bottom + '%', height: h + '%', zIndex: z, transform: 'translateX(-50%)' }); e.src = ART + src; e.alt = ''; return e; }
+const anim = (e, kf, ms, o = {}) => e.animate(kf, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards', ...o });
+async function caption(t) {
+  const c = $('cap'); c.classList.add('on'); c.textContent = '';
+  for (let i = 1; i <= t.length && !ST.skip; i++) { c.textContent = t.slice(0, i); await new Promise(r => setTimeout(r, 24)); }
+  c.textContent = t;
+}
+function say(text, left, top) {
+  stage.querySelectorAll('.bubble').forEach(b => b.remove());
+  const b = el('div', 'bubble', { left: left + '%', top: top + '%' }); b.textContent = text;
+  anim(b, [{ opacity: 0, transform: 'scale(.7) translateY(10px)' }, { opacity: 1, transform: 'none' }], 350);
+  return b;
+}
+function bgImg(src) { const b = el('img', 'bg', { zIndex: 0 }); b.src = ART + src; b.alt = ''; return b; }
+function fadeTo(color, ms) { return anim(stage, [{ filter: 'brightness(1)' }, { filter: 'brightness(0)' }], ms); }
+sfx.thunder = () => { try { const a = A(), d = 2.2, b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = .9; s.connect(f).connect(g).connect(a.destination); s.start(); } catch (e) {} };
+sfx.chime = () => [659, 784, 988, 1318].forEach((f, i) => tone(f, f, .5, 'sine', .07, i * .16));
+sfx.fanfare = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, f, .22, 'triangle', .1, i * .12));
+async function playStory() {
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  try {
+    // 1. Lake Placid
+    let bg = bgImg('driveway.jpg'); el('div', 'mist', { zIndex: 1 });
+    for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
+    anim(bg, [{ transform: 'scale(1.02)' }, { transform: 'scale(1.14) translate(-1%,1%)' }], 9000, { easing: 'linear' });
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
+    sfx.chime(); music('waltz');
+    const t = $('storyTitle'); t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
+    await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
+    await caption('A quiet evening at the cabin, up past the birches at number 14.');
+    await wait(2800);
+    if (ST.skip) return;
+    fadeTo(0, 700); await wait(750);
+    // 2. Living room, Janet, Dao and Frida
+    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
+    anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.0)' }], 9000, { easing: 'linear' });
+    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 900);
+    const janet = fig('janet3.webp', 24, 1, 74, 3), dao = fig('dao0.webp', 76, 1, 77, 3), frida = fig('frida0.webp', 50, 13, 30, 4);
+    anim(janet, [{ transform: 'translateX(-160%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 300 });
+    anim(dao, [{ transform: 'translateX(120%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 600 });
+    anim(frida, [{ transform: 'translateX(-50%) translateY(120%)' }, { transform: 'translateX(-50%) translateY(-18%)' , offset: .7 }, { transform: 'translateX(-50%) translateY(0)' }], 1000, { delay: 1300 });
+    setTimeout(() => !ST.skip && sfx.fridaMew(), 1900);
+    await wait(700);
+    await caption('Janet and Dao were hanging out with their favorite cat, Frida.');
+    await wait(1200);
+    say('Frida, go give the man a kiss!', 14, 14);
+    await wait(2600);
+    if (ST.skip) return;
+    // 3. The Kitty King
+    const shade = el('div', 'shade', { zIndex: 5 });
+    sfx.thunder(); sfx.dread(); music('lurk', true);
+    anim(shade, [{ opacity: 0 }, { opacity: 1 }], 900);
+    anim(stage, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(calc(-50% - 10px),calc(-50% + 6px))' }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 6px))' }, { transform: 'translate(-50%,-50%)' }], 500, { iterations: 2 });
+    const king = fig('king.webp', 50, 8, 92, 6);
+    king.style.filter = 'brightness(.75) drop-shadow(0 0 40px rgba(255,40,60,.75))';
+    anim(king, [{ opacity: 0, transform: 'translateX(-50%) scale(.85)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 1800, { delay: 400 });
+    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-6%) scaleX(1.05)' }], 400, { delay: 300, iterations: 3, direction: 'alternate' });
+    await wait(900);
+    await caption('But deep beneath the town, Meow Tse Tung, the Kitty King, had his eye on Frida.');
+    await wait(3600);
+    if (ST.skip) return;
+    // 4. The minions
+    anim(king, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-50%) scale(1.1)' }], 900);
+    anim(shade, [{ opacity: 1 }, { opacity: .45 }], 900);
+    const srcs = ['kitten1.webp', 'kitten3.webp', 'kitten0.webp'];
+    for (let i = 0; i < 12; i++) {
+      const k = fig(srcs[i % 3], 110, rand(25, 70), rand(16, 30), 7);
+      const dx = rand(-140, -60), dy = rand(-20, 20), r = rand(-15, 15);
+      anim(k, [{ transform: 'translateX(-50%) translate(0,0) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .85 }, { transform: `translateX(-50%) translate(${dx}vw,${dy}vh) rotate(${r}deg)`, opacity: 0 }], rand(2600, 4200), { delay: i * 230, easing: 'ease-in-out' });
+      setTimeout(() => !ST.skip && (i % 3 === 0 ? sfx.mew() : sfx.hiss()), 400 + i * 230);
+    }
+    frida.src = ART + 'frida3.webp';
+    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-14%)' }, { transform: 'translateX(-50%)' }], 700, { delay: 600 });
+    setTimeout(() => !ST.skip && sfx.fridaMew(), 700);
+    await wait(500);
+    await caption('He sent his demon minions to snatch her away!');
+    say('Frida! Run to the man!', 14, 14);
+    await wait(3000);
+    if (ST.skip) return;
+    // 5. Save Frida
+    anim(shade, [{ opacity: .45 }, { opacity: .15 }], 700); music('caper', true);
+    anim(janet, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-30%) scale(1.12)' }], 900);
+    anim(dao, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-70%) scale(1.12)' }], 900);
+    janet.style.filter = 'drop-shadow(0 0 26px rgba(255,111,168,.9))'; dao.style.filter = 'drop-shadow(0 0 26px rgba(143,208,90,.9))';
+    await caption('Janet and Dao raised their blasters. Nobody takes Frida.');
+    say("Don't worry Frida, me and the man have got you!", 14, 12);
+    await wait(2800);
+    stage.querySelectorAll('.bubble').forEach(b => b.remove());
+    $('cap').classList.remove('on'); sfx.fanfare();
+    t.innerHTML = 'Save Frida!<small>Level 1 · The Living Room</small>';
+    anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
+    await wait(2600);
+  } finally {
+    ST.seen = true; ST.adv = null;
+    stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
+$('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.(); });
+$('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
+addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
+
+/* ---------- phone blasters ---------- */
+const NET = { peer: null, code: null, conns: [null, null] };
+const makeCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join(''); };
+const loadScript = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+async function openLobby() {
+  S.mode = 'phone'; S.phase = 'lobby'; S.nPlayers = 2; show('menu', false); show('lobby', true); $('lobbyErr').textContent = '';
+  try {
+    if (!window.Peer) await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
+    if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+  } catch (e) { $('lobbyErr').textContent = 'Could not load the connection tools. Check the internet connection and try again.'; return; }
+  if (!NET.peer || NET.peer.destroyed) {
+    NET.code = makeCode();
+    NET.peer = new Peer('demonkittens-' + NET.code);
+    NET.peer.on('connection', onConn);
+    NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) {} });
+    NET.peer.on('error', e => {
+      if (e.type === 'unavailable-id') { NET.peer.destroy(); NET.peer = null; openLobby(); }
+      else if (e.type !== 'peer-unavailable') $('lobbyErr').textContent = 'Connection problem (' + e.type + ').';
+    });
+    await new Promise(r => NET.peer.open ? r() : NET.peer.on('open', r));
+  }
+  const url = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/') + 'blaster.html#' + NET.code;
+  $('lobbyCode').textContent = NET.code; $('lobbyUrl').textContent = url.replace(/^https?:\/\//, '').replace(/#.*/, '');
+  const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true });
+  lobbyUI();
+}
+function lobbyUI() {
+  players.forEach(p => { const sl = $('slot' + p.i); sl.lastChild.textContent = p.name + (NET.conns[p.i]?.open ? ' · connected ✓' : ' · waiting'); });
+  $('lobbyStart').disabled = !NET.conns.some(c => c?.open);
+}
+function onConn(conn) {
+  conn.on('data', d => onPhone(conn, d));
+  conn.on('close', () => {
+    const i = NET.conns.indexOf(conn); if (i < 0) return;
+    NET.conns[i] = null; players[i].active = false; players[i].phone = null;
+    if (['play', 'intro', 'kidnap'].includes(S.phase)) { hudOn(true); toast(players[i].name + "'s phone disconnected"); }
+    lobbyUI();
+  });
+}
+function onPhone(conn, d) {
+  if (d.t === 'hi') {
+    let i = d.name === 'Dao' ? 1 : 0;
+    const taken = j => NET.conns[j] && NET.conns[j] !== conn && NET.conns[j].open;
+    if (taken(i)) i = 1 - i;
+    if (taken(i)) { conn.send({ t: 'full' }); return; }
+    NET.conns[i] = conn; const p = players[i];
+    p.phone = { yaw: 0, pitch: 0, ok: false }; p.active = true; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 };
+    conn.send({ t: 'role', i, name: p.name, col: p.col });
+    lobbyUI(); toast(p.name + "'s blaster connected");
+    if (['play', 'intro', 'kidnap'].includes(S.phase)) hudOn(true);
+    return;
+  }
+  const i = NET.conns.indexOf(conn); if (i < 0) return;
+  const p = players[i];
+  if (d.t === 'o') {
+    p.phone.yaw = d.y; p.phone.pitch = d.p; p.lastSeen = performance.now();
+    if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = d.y; p.phone.p0 = d.p; }
+  } else if (d.t === 'c') {
+    if (p.phone.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; toast(p.name + ' recentered'); }
+  } else if (d.t === 'f') {
+    if (!storyEl.classList.contains('hidden')) { ST.adv?.(); return; }
+    if (S.phase === 'lobby') { startFromLobby(); return; }
+    fire(p);
+  }
+}
+async function startFromLobby() {
+  if (!NET.conns.some(c => c?.open)) return;
+  show('lobby', false); players.forEach(p => p.active = !!NET.conns[p.i]?.open);
+  players.forEach(p => { if (p.phone?.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; } });
+  if (!ST.seen) { S.phase = 'story'; await playStory(); }
+  startGame();
+}
+$('lobbyStart').onclick = () => { A().resume?.(); startFromLobby(); };
+$('lobbyBack').onclick = () => { show('lobby', false); show('menu', true); S.phase = 'menu'; };
+$('goPhone').onclick = () => { A().resume?.(); openLobby(); };
+
+/* ---------- menus ---------- */
+const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
+['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
+['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
+$('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
+$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
+$('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
+async function goHand(n) {
+  A().resume?.(); show('menuErr', false); S.nPlayers = n;
+  if (!ST.seen) { show('menu', false); await playStory(); }
+  S.mode = 'hand'; S.phase = 'calib'; S.recal = false; CAL.step = -1; CAL.wait = 0; show('menu', false); show('calib', true); show('cam', true);
+  $('calibTitle').textContent = 'Loading hand tracking…'; $('calibText').textContent = 'Allow the camera when asked.';
+  try { if (!landmarker) await startCamera(); }
+  catch (e) {
+    S.phase = 'menu'; show('calib', false); show('cam', false); show('menu', true);
+    $('menuErr').textContent = e.name === 'NotSecure' ? 'The camera only works on the secure link: https://angadmedi.github.io/demon-kittens/' : e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'Camera or hand tracking could not start (' + (e.name || 'error') + '). Try reloading, or play with mouse or touch.';
+    show('menuErr', true);
+  }
+  try { await landmarker?.setOptions({ numHands: n }); } catch (e) {}
+}
+$('goHand1').onclick = () => goHand(1);
+$('goHand2').onclick = () => goHand(2);
+function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
+function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
+$('resume').onclick = resumeGame;
+document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleMusic(); if (MZ.on && !MZ.cur) music('waltz'); }; });
+
+$('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
+$('again').onclick = () => startGame();
+$('again2').onclick = () => startGame();
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('waltz'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
+  if (k === 'c') recenter();
+  if (k === 'm') toggleMusic();
+  if (k === ' ' && (S.phase === 'over' || S.phase === 'lvl')) startGame();
+});
+
+/* ---------- loop ---------- */
+function resize() {
+  layoutView();
+  fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio;
+  fxc.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize(); hud();
+
+let last = performance.now();
+const storyEl = $('story');
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!storyEl.classList.contains('hidden')) { last = now; return; }
+  const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
+  trackHands(now);
+  if (S.phase === 'calib') calibStep(dt);
+  for (const p of players) {
+    if (S.mode === 'phone' && p.active && p.phone?.ok) {
+      const deg = 58 / CFG.gain, dy = ((p.phone.yaw - p.phone.y0) % 360 + 540) % 360 - 180;
+      p.raw.x = clamp(dy / deg, -1.05, 1.05); p.raw.y = clamp((p.phone.pitch - p.phone.p0) / (deg * .75), -1.05, 1.05);
+      const g = Math.min(1, dt * 30); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g;
+    }
+    if (S.mode === 'hand' && p.active) { const g = Math.min(1, dt * 24); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g; }
+    p.hist.push({ t: now, x: p.aim.x, y: p.aim.y });
+    while (p.hist.length && p.hist[0].t < now - 400) p.hist.shift();
+  }
+
+  // camera rail across the panorama
+  const maxR = Math.max(0, SW - VIEW.vw);
+  if (S.railGoal != null) VIEW.rail += (clamp(S.railGoal, 0, maxR) - VIEW.rail) * Math.min(1, dt * 2.5);
+  else if (S.phase === 'play') { for (const p of activePlayers()) { const ax = Math.abs(p.aim.x); if (ax > .78) VIEW.rail += Math.sign(p.aim.x) * ((ax - .78) / .22) * 900 * dt; } }
+  else if (['menu', 'calib', 'lobby'].includes(S.phase)) VIEW.rail = maxR * (.5 - .5 * Math.cos(S.t / 4.7));
+  VIEW.rail = clamp(VIEW.rail, 0, maxR);
+
+  // waves
+  if (S.phase === 'play') {
+    if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
+    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 2 + S.wave) { spawn(queue.shift()); spawnT = Math.max(.5, 1.5 - S.wave * .25) * rand(.6, 1.3); } }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) startKidnap(); else S.waveWait = 2.4; }
+  }
+  if (S.phase === 'kidnap') updateKidnap(dt);
+  updateKittens(dt);
+  if (S.phase === 'play' && frida.state === 'sofa' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.x, frida.y - frida.h - 10, 'small'); }
+  S.shake = Math.max(0, S.shake - dt * 1.6);
+  updateParts(dt);
+  drawScene();
+
+  // crosshairs
+  for (const p of players) {
+    if (!p.active) continue;
+    p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
+    p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
+    p.cross.classList.toggle('hot', S.phase === 'play' && !!hitTest(...aimScene(p.aim)));
+    p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
+  }
+  drawFx(dt);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
