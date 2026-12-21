@@ -1535,7 +1535,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 const ART = 'art/';
-['living.jpg', 'driveway.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'driveway.jpg', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1554,6 +1554,7 @@ sfx.chime = () => [659, 784, 988, 1318].forEach((f, i) => tone(f, f, .5, 'sine',
 sfx.fanfare = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, f, .22, 'triangle', .1, i * .12));
 async function playStory() {
   ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  const t = $('storyTitle');
   try {
     // 1. Lake Placid
     let bg = bgImg('driveway.jpg'); el('div', 'mist', { zIndex: 1 });
@@ -1561,72 +1562,84 @@ async function playStory() {
     anim(bg, [{ transform: 'scale(1.02)' }, { transform: 'scale(1.14) translate(-1%,1%)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
     sfx.chime();
-    const t = $('storyTitle'); t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
+    t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
     await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
     await caption('A quiet evening at the cabin, up past the birches at number 14.');
-    await wait(2800);
-    if (ST.skip) return;
-    if (STORY3D && CAST.ready) { await story3D(t); return; }
-    fadeTo(0, 700); await wait(750);
-    // 2. Living room, Janet, Dao and Frida
-    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
-    anim(bg, [{ transform: 'scale(1.06)' }, { transform: 'scale(1.0)' }], 9000, { easing: 'linear' });
-    anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 900);
-    const janet = fig('janet3.webp', 24, 1, 74, 3), dao = fig('dao0.webp', 76, 1, 77, 3), frida = fig('frida0.webp', 50, 13, 30, 4);
-    anim(janet, [{ transform: 'translateX(-160%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 300 });
-    anim(dao, [{ transform: 'translateX(120%)' }, { transform: 'translateX(-50%)' }], 1300, { delay: 600 });
-    anim(frida, [{ transform: 'translateX(-50%) translateY(120%)' }, { transform: 'translateX(-50%) translateY(-18%)' , offset: .7 }, { transform: 'translateX(-50%) translateY(0)' }], 1000, { delay: 1300 });
-    setTimeout(() => !ST.skip && sfx.fridaMew(), 1900);
-    await wait(700);
-    await caption('Janet and Dao were hanging out with their favorite cat, Frida.');
-    await wait(3200);
-    if (ST.skip) return;
-    // 3. The Kitty King
-    const shade = el('div', 'shade', { zIndex: 5 });
-    sfx.thunder(); sfx.dread();
-    anim(shade, [{ opacity: 0 }, { opacity: 1 }], 900);
-    anim(stage, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(calc(-50% - 10px),calc(-50% + 6px))' }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 6px))' }, { transform: 'translate(-50%,-50%)' }], 500, { iterations: 2 });
-    const king = fig('king.webp', 50, 8, 92, 6);
-    king.style.filter = 'brightness(.75) drop-shadow(0 0 40px rgba(255,40,60,.75))';
-    anim(king, [{ opacity: 0, transform: 'translateX(-50%) scale(.85)' }, { opacity: 1, transform: 'translateX(-50%) scale(1)' }], 1800, { delay: 400 });
-    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-6%) scaleX(1.05)' }], 400, { delay: 300, iterations: 3, direction: 'alternate' });
-    await wait(900);
-    await caption('But deep beneath the town, Meow Tse Tung, the Kitty King, had his eye on Frida.');
-    await wait(3600);
-    if (ST.skip) return;
-    // 4. The minions
-    anim(king, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-50%) scale(1.1)' }], 900);
-    anim(shade, [{ opacity: 1 }, { opacity: .45 }], 900);
-    const srcs = ['kitten1.webp', 'kitten3.webp', 'kitten0.webp'];
-    for (let i = 0; i < 12; i++) {
-      const k = fig(srcs[i % 3], 110, rand(25, 70), rand(16, 30), 7);
-      const dx = rand(-140, -60), dy = rand(-20, 20), r = rand(-15, 15);
-      anim(k, [{ transform: 'translateX(-50%) translate(0,0) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .85 }, { transform: `translateX(-50%) translate(${dx}vw,${dy}vh) rotate(${r}deg)`, opacity: 0 }], rand(2600, 4200), { delay: i * 230, easing: 'ease-in-out' });
-      setTimeout(() => !ST.skip && (i % 3 === 0 ? sfx.mew() : sfx.hiss()), 400 + i * 230);
-    }
-    frida.src = ART + 'frida3.webp';
-    anim(frida, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(-14%)' }, { transform: 'translateX(-50%)' }], 700, { delay: 600 });
-    setTimeout(() => !ST.skip && sfx.fridaMew(), 700);
-    await wait(500);
-    await caption('He sent his demon minions to snatch her away!');
-    await wait(3000);
-    if (ST.skip) return;
-    // 5. Save Frida
-    anim(shade, [{ opacity: .45 }, { opacity: .15 }], 700);
-    anim(janet, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-30%) scale(1.12)' }], 900);
-    anim(dao, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-70%) scale(1.12)' }], 900);
-    janet.style.filter = 'drop-shadow(0 0 26px rgba(255,111,168,.9))'; dao.style.filter = 'drop-shadow(0 0 26px rgba(143,208,90,.9))';
-    await caption('Janet and Dao raised their finger guns. Nobody takes Frida.');
-    await wait(2600);
-    $('cap').classList.remove('on'); sfx.fanfare();
-    t.innerHTML = 'Save Frida!<small>Level 1 · The Living Room</small>';
+    await wait(2600); if (ST.skip) return;
+    fadeTo(0, 600); await wait(650); if (ST.skip) return;
+    stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = '';
+    // 2. The couch
+    panel('p01', 'scale(1.12) translate(2%,1%)', 'scale(1.02)', 8000, 900);
+    setTimeout(() => !ST.skip && sfx.fridaMew(), 1500);
+    await wait(700); await caption('Janet and Dao were hanging out with their favorite cat, Frida.'); await wait(2400); if (ST.skip) return;
+    panel('p02', 'scale(1.03)', 'scale(1.1) translate(3%,0)', 5000);
+    await wait(400); await say('Janet', 'Frida… did Dao feed you?'); await wait(1600); if (ST.skip) return;
+    panel('p03', 'scale(1.0)', 'scale(1.08)', 4000);
+    sfx.fridaMew(); await wait(300); await say('Frida', 'Meow!'); await wait(1400); if (ST.skip) return;
+    panel('p04', 'scale(1.08) translate(-2%,0)', 'scale(1.0)', 5000);
+    await wait(400); await say('Dao', "Ooh, it's almost time for her hourly brushing!"); await wait(2000); if (ST.skip) return;
+    // 3. Lights out
+    $('cap').classList.remove('on');
+    const flick = el('div', 'shade', { zIndex: 8, background: '#000', opacity: 0 });
+    anim(flick, [{ opacity: 0 }, { opacity: .9, offset: .15 }, { opacity: .2, offset: .3 }, { opacity: 1, offset: .45 }, { opacity: .5, offset: .55 }, { opacity: 1 }], 900, { easing: 'linear' });
+    sfx.thunder(); await wait(1000); if (ST.skip) return;
+    panel('p05', 'scale(1.0)', 'scale(1.06)', 6000, 50); anim(flick, [{ opacity: 1 }, { opacity: 0 }], 1200);
+    sfx.dread(); await wait(1600); if (ST.skip) return;
+    panel('p06', 'scale(1.06) translate(-1%,0)', 'scale(1.0)', 4500);
+    await wait(300); await say('Janet', "What's that…?"); await wait(1600); if (ST.skip) return;
+    const eyes = panel('p07', 'scale(1.0)', 'scale(1.12) translate(6%,2%)', 6000);
+    anim(eyes, [{ filter: 'brightness(.8)' }, { filter: 'brightness(1.35)' }], 900, { iterations: 6, direction: 'alternate', easing: 'ease-in-out' });
+    await wait(500); await say('???', 'You know who it is…'); await wait(1800); if (ST.skip) return;
+    panel('p08', 'scale(1.1) translate(-2%,0)', 'scale(1.0)', 3500, 250);
+    shake(6, 300); await say('Dao', "It's… MEOW!"); await wait(1500); if (ST.skip) return;
+    // 4. The Kitty King
+    const king = panel('p09', 'scale(1.0) translate(0,2%)', 'scale(1.1) translate(0,-2%)', 9000, 300);
+    sfx.thunder(); shake(14, 700); redPulse();
+    anim(king, [{ filter: 'brightness(1) saturate(1)' }, { filter: 'brightness(1.25) saturate(1.2)' }], 1100, { iterations: 8, direction: 'alternate', easing: 'ease-in-out' });
+    await wait(600); await say('Meow Tse Tung', "Yesss! It's me, Meow Tse Tung! I'm here to collect on all those favors from way back when."); await wait(2600); if (ST.skip) return;
+    panel('p10', 'scale(1.04)', 'scale(1.12) translate(-3%,1%)', 7500);
+    await wait(400); await say('Meow Tse Tung', "You knew this day would come. I'm taking Frida! My magic will finally reveal how a cat can be so perfect!"); await wait(2800); if (ST.skip) return;
+    // 5. Standoff
+    $('cap').classList.remove('on');
+    panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread();
+    await wait(900); stamp('NO WAY', 17, '#8fd05a'); shake(8, 250); await wait(1100);
+    stamp('IN HELL', 83, '#ff6fa8'); shake(8, 250); await wait(1800); if (ST.skip) return;
+    // 6. Blasters up
+    stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 250));
+    panel('p12', 'scale(1.14) translate(-2%,2%)', 'scale(1.0)', 6000, 300);
+    sfx.fanfare(); await wait(1800);
+    t.innerHTML = 'Chapter 1<small>Save Frida! · The Living Room</small>';
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
-    await wait(2600);
+    await wait(2800);
   } finally {
-    ST.seen = true; ST.adv = null; cineEnd();
+    ST.seen = true; ST.adv = null; cineEnd?.();
     stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
+}
+/* storyboard helpers: each panel fades over the last with a slow camera move */
+function panel(n, from, to, dur, fade = 600) {
+  const old = [...stage.querySelectorAll('.bg')];
+  const b = bgImg('story/' + n + '.webp'); b.style.zIndex = 0;
+  anim(b, [{ opacity: 0 }, { opacity: 1 }], fade, { easing: 'ease-out' });
+  b.animate([{ transform: from }, { transform: to }], { duration: dur, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+  setTimeout(() => old.forEach(o => o.remove()), fade + 60);
+  return b;
+}
+const SPK = { Janet: '#ff6fa8', Dao: '#6fae3c', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a' };
+async function say(who, text) {
+  const c = $('cap'); c.classList.add('on');
+  const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + (SPK[who] || '#3b2a4a') + '">' + who + '</b>';
+  for (let i = 1; i <= text.length && !ST.skip; i++) { c.innerHTML = tag + text.slice(0, i).replace(/</g, '&lt;'); await new Promise(r => setTimeout(r, 22)); }
+  c.innerHTML = tag + text.replace(/</g, '&lt;');
+}
+function shake(px, ms) { stage.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% - ${px}px),calc(-50% + ${px * .6}px))` }, { transform: `translate(calc(-50% + ${px}px),calc(-50% - ${px * .6}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: ms / 2, iterations: 2 }); }
+function redPulse() { const r = el('div', 'shade', { zIndex: 6, background: 'radial-gradient(ellipse at 50% 40%,rgba(255,40,60,.0),rgba(120,0,20,.55))', opacity: 0 }); anim(r, [{ opacity: 0 }, { opacity: 1 }, { opacity: .35 }], 1400); }
+function stamp(txt, leftPct, col) {
+  const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: '50%', transform: 'translate(-50%,-50%)', font: '400 clamp(40px,7vw,120px) "Lilita One",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
+  s.textContent = txt;
+  anim(s, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(2.4) rotate(-6deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' }], 260, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
+  sfx.hiss();
 }
 $('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.(); });
 $('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
