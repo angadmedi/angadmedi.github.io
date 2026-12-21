@@ -355,12 +355,12 @@ function musicNode(name) {
   return MZ.gain[name];
 }
 function musicLevel() { return MZ.on ? .5 * MZ.duck : 0; }
-function music(name, restart) {
+function music(name, restart, rate = 1) {
   try {
     const ctx = A(); ctx.resume?.(); const t = ctx.currentTime;
     for (const n in MZ.gain) if (n !== name) { MZ.gain[n].gain.cancelScheduledValues(t); MZ.gain[n].gain.setTargetAtTime(0, t, .35); const el = MZ.el[n]; setTimeout(() => { if (MZ.cur !== n) el.pause(); }, 1800); }
     if (!name) { MZ.cur = null; return; }
-    const g = musicNode(name), el = MZ.el[name];
+    const g = musicNode(name), el = MZ.el[name]; el.playbackRate = rate;
     if (restart || MZ.cur !== name) { if (restart) el.currentTime = 0; el.play().catch(() => {}); }
     MZ.cur = name; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .4);
   } catch (e) {}
@@ -420,6 +420,7 @@ function spawn(big) {
   Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 1.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
   if (big) k.w *= 1;
   kittens.push(k);
+  if (k.type === 'door') SFX.creak(); else if (k.type === 'fly') SFX.flutter(); else if (Math.random() < .5) SFX.giggle();
 }
 function kRect(k) { // visible rect in scene coords: [x0,y0,x1,y1]
   if (k.type === 'pop' && k.state !== 'charge') { const h = k.w * KH, top = k.clip - h * .64 * k.rise; return [k.x - k.w / 2, top, k.x + k.w / 2, k.clip]; }
@@ -429,7 +430,7 @@ function startCharge(k) {
   if (k.type === 'pop') { busySpots.delete(k.key); const h = k.w * KH; k.y = k.clip - h * .64 * k.rise + h; k.type = 'free'; }
   k.state = 'charge'; k.t = 0; k.cx0 = k.x; k.cy0 = k.y; k.cw0 = k.w;
   k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560;
-  sfx.hiss();
+  SFX.hiss(); setTimeout(() => SFX.whoosh(), 150);
 }
 function updateKittens(dt) {
   const play = S.phase === 'play', sp = waveSpeed(), rdt = dt;
@@ -440,8 +441,8 @@ function updateKittens(dt) {
     if (!play) continue;
     if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
     else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .55 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = 60 + 60 * e; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
-    else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + 170 * e; k.w = k.w0 * (1 + 1.5 * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; } }
-    else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; } }
+    else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + 170 * e; k.w = k.w0 * (1 + 1.5 * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
+    else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'warn') { if (k.t > .55) startCharge(k); }
     else if (k.state === 'charge') {
       const e = Math.min(1, k.t / (.8 / Math.min(1.4, sp))), q = e * e;
@@ -518,7 +519,7 @@ function startWave(n) {
   const w = WAVES[n - 1];
   for (let i = 0; i < w.n; i++) queue.push(false);
   for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
-  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? 'Protect Frida!' : null); sfx.wave(); hud();
+  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? 'Protect Frida!' : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
 }
 function clearKittens() { kittens.length = 0; queue = []; busySpots.clear(); carriers.length = 0; }
 function hudOn(on) {
@@ -535,21 +536,21 @@ function startGame() {
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
-  hudOn(true); hud(); music('caper');
+  hudOn(true); hud(); music('caper', MZ.cur !== 'caper');
   banner('Level 1', 'The Living Room', 2400);
-  setTimeout(() => { if (S.phase === 'intro') { sfx.dread(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
+  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
-  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); saveBest(); music('waltz', true);
+  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('waltz', true, .82);
   $('finalScore').textContent = S.score.toLocaleString();
   $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level 1, wave ' + S.wave;
   document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
   show('over', true); hudOn(false);
 }
 function hurt() {
-  S.lives--; S.shake = .6; S.combo = 0; hud();
+  S.lives--; S.shake = .6; S.combo = 0; SFX.scratch(); hud();
   $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 180);
   if (S.lives <= 0) gameOver();
 }
@@ -588,7 +589,7 @@ function shoot(p, ax, ay, extra) {
   if (!pk && !k) { const m = magnetize(ax, ay); if (m) { const [mx, my] = at(m[0], m[1]); const pk2 = pickAt(mx, my), k2 = pk2 ? null : hitTest(mx, my); if (pk2 || k2) { pk = pk2; k = k2; x = mx; y = my; ax = m[0]; ay = m[1]; } } }
   if (pk) grabPickup(pk, p);
   else if (k) { k.hp--; k.flash = .12; if (k.hp <= 0) kill(k, p); else { sfx.hit(); burst(x, y, 6, PCOL, 200, .35); } }
-  else if (!extra) burst(x, y, 3, '#e6cfa6', 60, .5, true);
+  else if (!extra) { burst(x, y, 3, '#e6cfa6', 60, .5, true); SFX.thud(); }
   const two = activePlayers().length > 1;
   tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: [(ax + 1) / 2 * innerWidth, (1 - ay) / 2 * innerHeight], life: .14, col: p.rgba });
 }
@@ -596,7 +597,7 @@ function shoot(p, ax, ay, extra) {
 /* ---------- kidnap cutscene ---------- */
 const carriers = [];
 function startKidnap() {
-  S.phase = 'kidnap'; S.kT = 0; sfx.dread(); music('lurk', true); pickups.length = 0;
+  S.phase = 'kidnap'; S.kT = 0; SFX.cackle(); setTimeout(() => SFX.laugh(), 1400); music('lurk', true); pickups.length = 0;
   banner('Oh no!', "Meow Tse Tung's minions are taking Frida", 2600);
   for (let i = 0; i < 3; i++) carriers.push({ x: DECK.x + i * 30, y: DECK.y + i * 20, w: 70, ph: i * 2, ox: (i - 1) * 70, oy: -60 - (i % 2) * 30 });
   frida.state = 'grabbed'; frida.img = 'frida3.webp';
@@ -619,7 +620,7 @@ function updateKidnap(dt) {
     S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
     $('lvlScore').textContent = S.score.toLocaleString();
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
-    hudOn(false); show('lvlEnd', true); music('waltz', true);
+    hudOn(false); show('lvlEnd', true);
   }
 }
 
@@ -726,9 +727,9 @@ function pickAt(x, y) { for (const pk of pickups) if (Math.hypot(x - pk.x, y - p
 function grabPickup(pk, p) {
   pickups.splice(pickups.indexOf(pk), 1);
   const id = pk.kind.id;
-  if (id === 'fake') { burst(pk.x, pk.y, 16, ['#3b2a4a', '#b3203a'], 320, .6); pop('FAKE!', pk.x, pk.y, 'small'); hurt(); return; }
+  if (id === 'fake') { burst(pk.x, pk.y, 16, ['#3b2a4a', '#b3203a'], 320, .6); pop('FAKE!', pk.x, pk.y, 'small'); SFX.laugh(1.3); hurt(); return; }
   burst(pk.x, pk.y, 22, PCOL, 380, .7); burst(pk.x, pk.y, 4, '#fff6e6', 80, .5, true);
-  [880, 1175, 1568].forEach((f, i) => tone(f, f, .12, 'triangle', .1, i * .07));
+  if (id === 'bomb') SFX.boom(); else if (id === 'freeze') SFX.ice(); else SFX.chime();
   pop(pk.kind.label, pk.x, pk.y, 'p' + p.i);
   if (id === 'heart') { S.lives = Math.min(5, S.lives + 1); hud(); }
   else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => kill(k, p)); }
@@ -1065,32 +1066,32 @@ async function playStory() {
     $('cap').classList.remove('on');
     const flick = el('div', 'shade', { zIndex: 8, background: '#000', opacity: 0 });
     anim(flick, [{ opacity: 0 }, { opacity: .9, offset: .15 }, { opacity: .2, offset: .3 }, { opacity: 1, offset: .45 }, { opacity: .5, offset: .55 }, { opacity: 1 }], 900, { easing: 'linear' });
-    sfx.thunder(); music('lurk', true); await wait(1000); if (ST.skip) return;
+    sfx.thunder(); SFX.powerdown(); music(null); await wait(1000); if (ST.skip) return;
     panel('p05', 'scale(1.0)', 'scale(1.06)', 6000, 50); anim(flick, [{ opacity: 1 }, { opacity: 0 }], 1200);
     sfx.dread(); await wait(1600); if (ST.skip) return;
     panel('p06', 'scale(1.06) translate(-1%,0)', 'scale(1.0)', 4500);
     await wait(300); await say('Janet', "What's that…?"); await wait(1600); if (ST.skip) return;
     const eyes = panel('p07', 'scale(1.0)', 'scale(1.12) translate(6%,2%)', 6000);
     anim(eyes, [{ filter: 'brightness(.8)' }, { filter: 'brightness(1.35)' }], 900, { iterations: 6, direction: 'alternate', easing: 'ease-in-out' });
-    await wait(500); await say('???', 'You know who it is…'); await wait(1800); if (ST.skip) return;
+    music('lurk', true); setTimeout(() => !ST.skip && SFX.cackle(), 300); await wait(500); await say('???', 'You know who it is…'); await wait(1800); if (ST.skip) return;
     panel('p08', 'scale(1.1) translate(-2%,0)', 'scale(1.0)', 3500, 250);
     shake(6, 300); await say('Dao', "It's… MEOW!"); await wait(1500); if (ST.skip) return;
     // 4. The Kitty King
     const king = panel('p09', 'scale(1.0) translate(0,2%)', 'scale(1.1) translate(0,-2%)', 9000, 300);
-    sfx.thunder(); shake(14, 700); redPulse();
+    sfx.thunder(); shake(14, 700); redPulse(); setTimeout(() => !ST.skip && SFX.laugh(), 500);
     anim(king, [{ filter: 'brightness(1) saturate(1)' }, { filter: 'brightness(1.25) saturate(1.2)' }], 1100, { iterations: 8, direction: 'alternate', easing: 'ease-in-out' });
     await wait(600); await say('Meow Tse Tung', "Yesss! It's me, Meow Tse Tung! I'm here to collect on all those favors from way back when."); await wait(2600); if (ST.skip) return;
     panel('p10', 'scale(1.04)', 'scale(1.12) translate(-3%,1%)', 7500);
     await wait(400); await say('Meow Tse Tung', "You knew this day would come. I'm taking Frida! My magic will finally reveal how a cat can be so perfect!"); await wait(2800); if (ST.skip) return;
     // 5. Standoff
     $('cap').classList.remove('on');
-    panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread();
+    panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread(); music('caper', true);
     await wait(900); stamp('NO WAY', 17, '#8fd05a'); shake(8, 250); await wait(1100);
     stamp('IN HELL', 83, '#ff6fa8'); shake(8, 250); await wait(1800); if (ST.skip) return;
     // 6. Blasters up
     stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 250));
     panel('p12', 'scale(1.14) translate(-2%,2%)', 'scale(1.0)', 6000, 300);
-    sfx.fanfare(); music('caper', true); await wait(1800);
+    sfx.fanfare(); await wait(1800);
     t.innerHTML = 'Chapter 1<small>Save Frida! · The Living Room</small>';
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
     await wait(2800);
@@ -1127,6 +1128,70 @@ function stamp(txt, leftPct, col) {
 $('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.(); });
 $('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
 addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
+
+/* ---------- sound kit: synthesized voices and effects with a little room echo ---------- */
+const SX = {};
+function sxBus() {
+  if (SX.out) return SX;
+  const a = A(), comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(a.destination);
+  const out = a.createGain(); out.gain.value = .9; out.connect(comp);
+  const dl = a.createDelay(1); dl.delayTime.value = .16; const fb = a.createGain(); fb.gain.value = .3; const wet = a.createGain(); wet.gain.value = .3;
+  dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
+  return Object.assign(SX, { a, out, echo: dl });
+}
+function sxNoise() { if (SX.nb) return SX.nb; const a = A(), b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return SX.nb = b; }
+function sxEnv(g, t, att, peak, hold, rel) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att); g.gain.setValueAtTime(peak, t + att + hold); g.gain.exponentialRampToValueAtTime(.0001, t + att + hold + rel); }
+function sxDest(echo) { const b = sxBus(); return echo ? [b.out, b.echo] : [b.out]; }
+function sxOsc(type, t, f, f2, dur, peak, echo, att = .005) {
+  const a = sxBus().a, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  sxEnv(g, t, att, peak, 0, Math.max(.01, dur - att)); o.connect(g); sxDest(echo).forEach(d => g.connect(d)); o.start(t); o.stop(t + dur + .05);
+}
+function sxNz(t, dur, { type = 'bandpass', f = 1200, f2, q = 1, peak = .3, att = .005, echo = false } = {}) {
+  const a = sxBus().a, s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = sxNoise(); s.loop = true;
+  fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
+  sxEnv(g, t, att, peak, 0, Math.max(.01, dur - att)); s.connect(fl).connect(g); sxDest(echo).forEach(d => g.connect(d)); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+// a sung vowel: sawtooth glottal source through formant filters; p0 -> p1 pitch, forms [[freq, gain], ...], optional formant glide
+function sxVoice(t, p0, p1, dur, forms, peak, { echo = true, vib = 0, forms2 } = {}) {
+  const a = sxBus().a, o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(p0, t); o.frequency.exponentialRampToValueAtTime(p1, t + dur);
+  if (vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 6; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  sxEnv(g, t, .02, peak, dur * .45, dur * .5);
+  forms.forEach(([f, k], i) => { const bp = a.createBiquadFilter(), fg = a.createGain(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(f, t); if (forms2) bp.frequency.linearRampToValueAtTime(forms2[i][0], t + dur); fg.gain.value = k * 3; o.connect(bp).connect(fg).connect(g); });
+  sxDest(echo).forEach(d => g.connect(d)); o.start(t); o.stop(t + dur + .1);
+}
+const VOW = { a: [[750, 1], [1150, .6], [2500, .18]], e: [[400, 1], [2000, .45], [2600, .2]], i: [[300, 1], [2300, .45], [3000, .25]], o: [[480, 1], [800, .5], [2400, .1]], u: [[320, 1], [700, .4], [2400, .1]] };
+const sxT = () => { const a = sxBus().a; a.resume?.(); return a.currentTime + .01; };
+const SFX = {
+  laugh(deep = 1) { try { const t = sxT(); for (let i = 0; i < 5; i++) { const t0 = t + i * .21, p = (150 - i * 7) * deep; sxNz(t0, .05, { f: 1600, q: .8, peak: .12 }); sxVoice(t0 + .03, p * 1.08, p * .9, .17, VOW.a, .32); } const tf = t + 5 * .21; sxVoice(tf + .03, 132 * deep, 92 * deep, .7, VOW.a, .34, { vib: 6 }); sxOsc('sine', t, 55, 40, 1.6, .12, false, .2); } catch (e) {} },
+  cackle() { try { const t = sxT(); for (let v = 0; v < 3; v++) for (let i = 0; i < 6; i++) { const t0 = t + v * .05 + i * .115 + rand(0, .02), p = rand(430, 680); sxNz(t0, .03, { f: 3000, q: .7, peak: .06 }); sxVoice(t0 + .02, p * 1.1, p * .92, .09, VOW.i, .13); } } catch (e) {} },
+  giggle() { try { const t = sxT(), p = rand(620, 820); for (let i = 0; i < 3; i++) sxVoice(t + i * .1, p * (1.05 + i * .04), p, .08, VOW.i, .11, { echo: false }); } catch (e) {} },
+  meow(hi = 1) { try { const t = sxT(); sxVoice(t, 480 * hi, 620 * hi, .55, [[500, 1], [900, .4], [2400, .15]], .26, { forms2: [[850, 1], [1700, .5], [2700, .2]], echo: false }); sxVoice(t + .3, 760 * hi, 520 * hi, .35, VOW.o, .18, { echo: false }); } catch (e) {} },
+  hiss() { try { const t = sxT(); sxNz(t, .55, { type: 'highpass', f: 3800, peak: .26, att: .03 }); sxOsc('sawtooth', t, 95, 70, .45, .06, false, .05); } catch (e) {} },
+  growl() { try { const t = sxT(); sxOsc('sawtooth', t, 70, 58, .5, .1, false, .05); sxNz(t, .5, { type: 'lowpass', f: 400, peak: .12, att: .05 }); } catch (e) {} },
+  zap(i = 0) { try { const t = sxT(), b = i ? 1300 : 1700; sxOsc('square', t, b, 180, .14, .09, true); sxOsc('triangle', t, b * 1.5, 300, .1, .07); sxNz(t, .03, { type: 'highpass', f: 5000, peak: .12 }); } catch (e) {} },
+  poof() { try { const t = sxT(); sxNz(t, .35, { type: 'lowpass', f: 3500, f2: 250, peak: .3 }); sxOsc('sine', t, 520, 1300, .16, .18); for (let i = 0; i < 4; i++) sxOsc('triangle', t + .05 + i * .05, rand(1800, 3200), 0, .12, .05, true); } catch (e) {} },
+  whoosh() { try { const t = sxT(); sxNz(t, .5, { f: 300, f2: 2600, q: 1.2, peak: .35, att: .25 }); } catch (e) {} },
+  scratch() { try { const t = sxT(); for (let i = 0; i < 3; i++) sxNz(t + i * .07, .06, { type: 'highpass', f: 2500, peak: .3 }); sxOsc('sine', t + .2, 130, 45, .3, .4); } catch (e) {} },
+  thud() { try { const t = sxT(); sxNz(t, .12, { type: 'lowpass', f: 600, peak: .12 }); } catch (e) {} },
+  chime() { try { const t = sxT(); [988, 1318, 1568, 1976].forEach((f, i) => sxOsc('triangle', t + i * .06, f, 0, .35, .08, true)); } catch (e) {} },
+  boom() { try { const t = sxT(); sxNz(t, 1.2, { type: 'lowpass', f: 900, f2: 80, peak: .55 }); sxOsc('sine', t, 90, 32, 1, .5); } catch (e) {} },
+  ice() { try { const t = sxT(); for (let i = 0; i < 9; i++) sxOsc('sine', t + i * .045, rand(2200, 4200), 0, .4, .05, true); sxNz(t, .6, { type: 'highpass', f: 6000, peak: .08, att: .1 }); } catch (e) {} },
+  creak() { try { const a = sxBus().a, t = sxT(), o = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), bp = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.linearRampToValueAtTime(190, t + .9); l.type = 'square'; l.frequency.value = 23; lg.gain.value = 40; l.connect(lg).connect(o.frequency); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 3; sxEnv(g, t, .1, .14, .6, .3); o.connect(bp).connect(g); sxDest(true).forEach(d => g.connect(d)); o.start(t); l.start(t); o.stop(t + 1.1); l.stop(t + 1.1); } catch (e) {} },
+  flutter() { try { const t = sxT(); for (let i = 0; i < 8; i++) sxNz(t + i * .055, .04, { f: 1100, q: 1.5, peak: .14 }); } catch (e) {} },
+  drum() { try { const t = sxT(); sxOsc('sine', t, 160, 60, .35, .45); sxNz(t, .18, { type: 'highpass', f: 1500, peak: .15 }); sxOsc('sine', t + .18, 160, 60, .35, .35); } catch (e) {} },
+  powerdown() { try { const t = sxT(); sxOsc('sawtooth', t, 240, 35, .9, .1); sxNz(t, .9, { type: 'lowpass', f: 1200, f2: 60, peak: .1 }); } catch (e) {} },
+  trombone() { try { const t = sxT(); [[294, .35], [277, .35], [262, .35], [247, 1]].forEach(([f, d], i) => { const t0 = t + i * .42; sxVoice(t0, f, f * (i === 3 ? .97 : 1), d, VOW.u, .2, { echo: false, vib: i === 3 ? 8 : 0 }); }); } catch (e) {} },
+  thunder() { try { const t = sxT(); sxNz(t, .15, { type: 'highpass', f: 2000, peak: .4 }); sxNz(t + .05, 2.4, { type: 'lowpass', f: 380, f2: 90, peak: .7, att: .05 }); } catch (e) {} }
+};
+// upgrade the existing effects
+sfx.pew = p => SFX.zap(p);
+sfx.mew = () => { SFX.poof(); if (Math.random() < .35) setTimeout(() => SFX.meow(1.4), 120); };
+sfx.hiss = () => SFX.hiss();
+sfx.fridaMew = () => SFX.meow(1);
+sfx.thunder = () => SFX.thunder();
+sfx.hit = () => { SFX.thud(); SFX.zap(1); };
+sfx.over = () => SFX.trombone();
 
 /* ---------- phone blasters ---------- */
 const NET = { peer: null, code: null, conns: [null, null] };
@@ -1285,7 +1350,7 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); };
+$('goStory').onclick = async () => { A().resume?.(); show('menu', false); await playStory(); show('menu', true); music('waltz'); };
 $('goMouse').onclick = async () => { A().resume?.(); if (!ST.seen) { show('menu', false); await playStory(); } S.mode = 'mouse'; players[0].active = true; players[1].active = false; startGame(); };
 async function goHand(n) {
   A().resume?.(); show('menuErr', false); S.nPlayers = n;
