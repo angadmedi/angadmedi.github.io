@@ -1020,7 +1020,7 @@ function cineStep(dt) {
   updateParts(dt);
 }
 const SP = (x, y, z) => sofaB.localToWorld(V3(x, y, z));
-const SEAT = { janet: V3(-.85, .06, .68), dao: V3(.43, .15, .33) }, SPOT = { janet: V3(-.72, 0, 1.15), dao: V3(.72, 0, 1.15) };
+const SEAT = { janet: V3(-.85, .09, .98), dao: V3(.43, .18, .61) }, SPOT = { janet: V3(-.72, 0, 1.15), dao: V3(.72, 0, 1.15) };
 function castStand(w, speed) {
   const c = CAST[w], d = castPlay(c, 'stand', { once: true, speed, fade: .3 }), h = c.hips.stand;
   c.tw = { a: c.m.position.clone(), b: V3(SPOT[w].x - h.x, 0, SPOT[w].z - h.z), t: 0, d };
