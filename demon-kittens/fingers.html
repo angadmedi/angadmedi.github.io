@@ -769,7 +769,9 @@ function fire(p) {
 }
 function shootRay(p, ax, ay, extra) {
   ray.setFromCamera(v2.set(ax, ay), camera);
-  const h = ray.intersectObjects([...pickups.map(k => k.hit), ...kittens.map(k => k.hit), ...blockers], false)[0];
+  const tg = () => [...pickups.map(k => k.hit), ...kittens.map(k => k.hit), ...blockers];
+  let h = ray.intersectObjects(tg(), false)[0];
+  if (!(h && (h.object.userData.k || h.object.userData.pk))) { const m = magnetize(ax, ay); if (m) { ray.setFromCamera(v2.set(m[0], m[1]), camera); h = ray.intersectObjects(tg(), false)[0]; } }
   let end;
   if (h && h.object.userData.pk) { end = h.point; grabPickup(h.object.userData.pk, p); }
   else if (h && h.object.userData.k) {
@@ -783,6 +785,53 @@ function shootRay(p, ax, ay, extra) {
   tracers.push({ a: [innerWidth * (two ? (p.i ? .78 : .22) : .5), innerHeight + 30], b: screenOf(end), life: .14, col: p.rgba });
 }
 
+
+
+/* ---------- aim assist (Halo-style): the reticle slows down over targets, near-miss shots bend onto them ---------- */
+const AA = { friction: .55, reach: .12, magnet: .06, maxOff: .16 };
+function aaTargets() {
+  const out = [], tanH = Math.tan(camera.fov * Math.PI / 360);
+  const add = (obj, R) => {
+    const w = obj.getWorldPosition(V3()), dist = w.distanceTo(camera.position), q = w.clone().project(camera);
+    if (q.z > 1) return;
+    out.push({ x: q.x, y: q.y, r: R / (dist * tanH), obj });
+  };
+  kittens.forEach(k => { if (k.hp > 0) add(k.hit, k.big ? .7 : .45); });
+  pickups.forEach(pk => add(pk.hit, .5));
+  return out;
+}
+function aaNearest(x, y, ts) {
+  const asp = camera.aspect; let best = null;
+  for (const t of ts) { const d = Math.hypot((t.x - x) * asp, t.y - y) - t.r; if (!best || d < best.d) best = { ...t, d }; }
+  return best;
+}
+function aimAssist(p, dt) {
+  if (S.mode === 'mouse' || !p.active) { p.aaBase = null; return; }
+  const lf = p.aaFinal;
+  if (p.aaBase && lf && p.aim.x === lf.x && p.aim.y === lf.y) { p.aim.x = p.aaBase.x; p.aim.y = p.aaBase.y; }
+  else { p.aaOff = { x: 0, y: 0 }; p.aaPrev = null; }
+  return true;
+}
+function aimAssistApply(p, dt) {
+  if (S.mode === 'mouse' || !p.active) return;
+  const base = { x: p.aim.x, y: p.aim.y }, prev = p.aaPrev || base; p.aaPrev = base;
+  const off = p.aaOff || (p.aaOff = { x: 0, y: 0 });
+  const dx = base.x - prev.x, dy = base.y - prev.y, mv = Math.hypot(dx, dy);
+  const cur = { x: base.x + off.x, y: base.y + off.y };
+  const n = (S.phase === 'play') ? aaNearest(cur.x, cur.y, aaTargets()) : null;
+  const f = n ? 1 - AA.friction * clamp(1 - n.d / AA.reach, 0, 1) : 1;
+  off.x -= dx * (1 - f); off.y -= dy * (1 - f);
+  if (f > .97) { const k = Math.min(1, mv * 5 + dt * .4); off.x *= 1 - k; off.y *= 1 - k; }
+  const ol = Math.hypot(off.x, off.y); if (ol > AA.maxOff) { off.x *= AA.maxOff / ol; off.y *= AA.maxOff / ol; }
+  p.aaBase = base;
+  p.aim.x = base.x + off.x; p.aim.y = base.y + off.y;
+  p.aaFinal = { x: p.aim.x, y: p.aim.y };
+}
+function magnetize(ax, ay) {
+  if (S.mode === 'mouse') return null;
+  const n = aaNearest(ax, ay, aaTargets());
+  return n && n.d < AA.magnet ? [n.x, n.y] : null;
+}
 
 /* ---------- arrows at the screen edge pointing to kittens you can't see ---------- */
 const arrowEls = [];
@@ -1459,12 +1508,14 @@ function loop(now) {
   trackHands(now);
   if (S.phase === 'calib') calibStep(dt);
   for (const p of players) {
+    aimAssist(p, dt);
     if (S.mode === 'phone' && p.active && p.phone?.ok) {
       const deg = 58 / CFG.gain, dy = ((p.phone.yaw - p.phone.y0) % 360 + 540) % 360 - 180;
       p.raw.x = clamp(dy / deg, -1.05, 1.05); p.raw.y = clamp((p.phone.pitch - p.phone.p0) / (deg * .75), -1.05, 1.05);
-      const g = Math.min(1, dt * 30); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g;
+      const g = Math.min(1, dt * 40); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g;
     }
     if (S.mode === 'hand' && p.active) { const g = Math.min(1, dt * 24); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g; }
+    aimAssistApply(p, dt);
     p.hist.push({ t: now, x: p.aim.x, y: p.aim.y });
     while (p.hist.length && p.hist[0].t < now - 400) p.hist.shift();
   }
