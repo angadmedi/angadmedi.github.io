@@ -202,6 +202,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 
 <style>
 #story{position:fixed;inset:0;background:#000;overflow:hidden;cursor:pointer}
+#story.cine{background:transparent}
 #stage{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
 #stage>*{position:absolute}
 #stage .bg{inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
@@ -516,7 +517,7 @@ function resetFrida() {
 resetFrida();
 /* real 3D models made from the concept art; the code-built versions stay as a fallback until they load */
 const gltf = new GLTFLoader();
-function loadModel(url, cb) { gltf.load(url, g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); cb(g.scene); }, undefined, e => console.warn('model failed', url, e)); }
+function loadModel(url, cb) { gltf.load(url, g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; if (o.material.map) o.material.map.anisotropy = 4; } }); cb(g.scene); }, undefined, e => console.warn('model failed', url, e)); }
 function fitGLB(m, height, faceYaw) {
   const piv = new THREE.Group(); m.rotation.y = faceYaw; piv.add(m);
   const b = new THREE.Box3().setFromObject(piv), sz = b.getSize(V3()), k = height / sz.y;
@@ -721,7 +722,7 @@ function spawn(big) {
   k.g.position.copy(sp.p).add(V3(rand(-.4, .4), 0, rand(-.4, .4)));
   k.via = sp.via ? sp.via.clone() : null; k.fly = !!sp.fly; k.alt = sp.p.y;
   k.speed = (big ? 1 : 1.35) + S.wave * .18 + rand(0, .35);
-  scene.add(k.g); kittens.push(k);
+  kittenSkin(k); scene.add(k.g); kittens.push(k);
 }
 function clearKittens() { kittens.forEach(k => scene.remove(k.g)); kittens.length = 0; queue = []; }
 function hudOn(on) {
@@ -966,6 +967,145 @@ function updatePickups(dt) {
     const s = 1 + Math.sin(pk.t * 5) * .05; pk.sp.scale.set(s, s, 1);
     if (Math.abs(pk.g.position.x) > 7.6) { scene.remove(pk.g); pickups.splice(i, 1); }
   }
+}
+
+
+/* ---------- demon kitten model: replaces the code-built kitten look ---------- */
+const KM3 = { src: null, h: 1, y0: 0 };
+loadModel('models/kitten.glb', m => {
+  const probe = makeKitten(false); probe.g.scale.setScalar(1); probe.g.updateMatrixWorld(true);
+  const pb = new THREE.Box3().setFromObject(probe.body); KM3.h = pb.max.y - pb.min.y; KM3.y0 = pb.min.y; KM3.src = m;
+});
+function kittenSkin(k) {
+  if (!KM3.src || k.gm) return;
+  const m = KM3.src.clone(true), mats = [];
+  m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } });
+  const piv = fitGLB(m, KM3.h * 1.05, -Math.PI / 2); piv.position.y = KM3.y0;
+  k.body.children.forEach(c => c.visible = false); k.body.add(piv); k.gm = mats; k.model = piv;
+}
+/* ---------- Janet and Dao (rigged, animated) for the story ---------- */
+const CAST = { ready: false, n: 0 };
+(function loadCast() {
+  const mk = (who, clips) => loadModel('models/' + who + '.glb', m => {
+    const c = { m, mixer: new THREE.AnimationMixer(m), acts: {} }; let left = clips.length;
+    clips.forEach(cl => gltf.load('models/anim/' + who[0] + '_' + cl + '.glb', g => {
+      c.acts[cl] = c.mixer.clipAction(g.animations[0]);
+      if (--left === 0) { castMeasure(c); CAST[who] = c; if (++CAST.n === 2) CAST.ready = true; }
+    }));
+  });
+  mk('janet', ['sit', 'stand', 'look', 'draw']); mk('dao', ['sit', 'stand', 'look', 'draw']);
+})();
+// where the hips sit (in the model's own space) at a given moment of a clip, so clips can be stitched without sliding
+function hipOf(c) { if (!c.hip) c.m.traverse(o => { if (!c.hip && o.isBone && /hips/i.test(o.name)) c.hip = o; }); c.m.updateMatrixWorld(true); return c.m.worldToLocal(c.hip.getWorldPosition(V3())); }
+function castMeasure(c) {
+  const at = (name, end) => { c.mixer.stopAllAction(); const a = c.acts[name]; a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); c.mixer.update(end ? a.getClip().duration : 0); return hipOf(c); };
+  c.hips = { stand: at('stand', true), look: at('look'), draw: at('draw') };
+  c.mixer.stopAllAction(); c.cur = null;
+}
+function castPlay(c, name, { fade = .4, once = false, speed = 1 } = {}) {
+  const a = c.acts[name]; if (!a) return 0;
+  a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.enabled = true; a.setEffectiveWeight(1);
+  if (c.cur && c.cur !== a && fade > 0) a.crossFadeFrom(c.cur, fade, false); else if (c.cur && c.cur !== a) c.cur.stop();
+  a.play(); c.cur = a; return a.getClip().duration / speed;
+}
+/* ---------- cinematic mode: the 3D room renders under the story captions ---------- */
+const CINE = { on: false, t: 0, camFn: null, kits: [], panic: false };
+function cineStep(dt) {
+  CINE.t += dt;
+  for (const w of ['janet', 'dao']) { const c = CAST[w]; if (!c) continue; c.mixer.update(dt);
+    if (c.tw) { c.tw.t += dt; const e = clamp(c.tw.t / c.tw.d, 0, 1), s = e * e * (3 - 2 * e); c.m.position.lerpVectors(c.tw.a, c.tw.b, s); if (e >= 1) c.tw = null; } }
+  CINE.camFn?.(CINE.t, dt);
+  CINE.kits.forEach(k => k.step(dt));
+  if (frida.model) { frida.model.scale.set(1, 1 + Math.sin(S.t * 2.1) * .018, 1); frida.model.rotation.z = CINE.panic ? Math.sin(S.t * 16) * .2 : 0; frida.model.rotation.y = CINE.panic ? Math.sin(S.t * 5) * .4 : Math.sin(S.t * .6) * .25; }
+  updateParts(dt);
+}
+const SP = (x, y, z) => sofaB.localToWorld(V3(x, y, z));
+const SEAT = { janet: V3(-.85, .06, .68), dao: V3(.43, .15, .33) }, SPOT = { janet: V3(-.72, 0, 1.15), dao: V3(.72, 0, 1.15) };
+function castStand(w, speed) {
+  const c = CAST[w], d = castPlay(c, 'stand', { once: true, speed, fade: .3 }), h = c.hips.stand;
+  c.tw = { a: c.m.position.clone(), b: V3(SPOT[w].x - h.x, 0, SPOT[w].z - h.z), t: 0, d };
+  setTimeout(() => { if (!CINE.on) return; c.tw = null; castAt(w, 'look'); castPlay(c, 'look', { fade: .25 }); }, d * 1000 - 120);
+}
+function castAt(w, clip) { const c = CAST[w], h = c.hips[clip]; c.m.position.set(SPOT[w].x - h.x, 0, SPOT[w].z - h.z); }
+function cineShot(from, to, lookA, lookB, dur) {
+  CINE.t = 0;
+  CINE.camFn = tt => { const e = clamp(tt / dur, 0, 1), s = e * e * (3 - 2 * e); camera.position.lerpVectors(from, to, s); camera.lookAt(V3().lerpVectors(lookA, lookB, s)); };
+}
+function cineKittens(n) {
+  if (!KM3.src) return;
+  const door = V3(-6.2, 1.6, 1.2), ctr = SP(-.1, 1.3, .25);
+  for (let i = 0; i < n; i++) {
+    const k = makeKitten(false); kittenSkin(k); scene.add(k.g); k.g.scale.multiplyScalar(.5);
+    const a0 = i / n * Math.PI * 2, r = .6 + (i % 2) * .3, delay = i * .28; let t = -delay;
+    k.step = dt => {
+      t += dt; const e = clamp(t / 1.6, 0, 1), s = e * e * (3 - 2 * e);
+      const ang = a0 + t * (1.4 + (i % 3) * .2), orb = V3(ctr.x + Math.cos(ang) * r, ctr.y + Math.sin(t * 3 + i) * .18 + (i % 2) * .25, ctr.z + Math.sin(ang) * r * .7);
+      k.g.position.lerpVectors(door, orb, s); k.g.visible = t > 0;
+      k.g.lookAt(camera.position.x, k.g.position.y, camera.position.z);
+      k.body.position.y = Math.abs(Math.sin(t * 7)) * .12;
+      if (k.model) k.model.rotation.z = Math.sin(t * 9 + i) * .12;
+    };
+    CINE.kits.push(k);
+  }
+}
+function cineEnd() {
+  if (!CINE.on && !CINE.kits.length) return;
+  CINE.on = false; CINE.camFn = null; CINE.panic = false;
+  CINE.kits.forEach(k => scene.remove(k.g)); CINE.kits = [];
+  for (const w of ['janet', 'dao']) { const c = CAST[w]; if (c) { c.m.parent?.remove(c.m); c.mixer.stopAllAction(); c.cur = null; } }
+  renderer.toneMappingExposure = 1.2; storyEl.classList.remove('cine');
+}
+async function story3D(t) {
+  const J = CAST.janet, D = CAST.dao;
+  fadeTo(0, 700); await wait(750); if (ST.skip) return;
+  stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; storyEl.classList.add('cine');
+  sofaB.add(J.m); sofaB.add(D.m);
+  J.m.position.copy(SEAT.janet); D.m.position.copy(SEAT.dao); J.m.rotation.set(0, 0, 0); D.m.rotation.set(0, 0, 0); J.tw = D.tw = null;
+  frida.g.position.set(-.1, .45, .12); frida.g.rotation.set(0, 0, 0); frida.g.scale.setScalar(.33);
+  castPlay(J, 'sit', { fade: 0 }); castPlay(D, 'sit', { fade: 0 }); J.mixer.update(1.3); D.mixer.update(.4);
+  renderer.toneMappingExposure = 1.2; CINE.on = true;
+  // 2. Janet, Dao and Frida on the couch
+  cineShot(SP(.3, 1.35, 4.6), SP(0, 1.15, 3.3), SP(0, .95, 0), SP(0, .85, 0), 8);
+  const blk = el('div', 'shade', { zIndex: 9, background: '#000', opacity: 1 }); anim(blk, [{ opacity: 1 }, { opacity: 0 }], 1100);
+  setTimeout(() => !ST.skip && sfx.fridaMew(), 1600);
+  await wait(900);
+  await caption('Janet and Dao were hanging out with their favorite cat, Frida.');
+  await wait(3200); if (ST.skip) return;
+  // 3. The Kitty King: lights drop, the room shakes, they stand up
+  const shade = el('div', 'shade', { zIndex: 5 });
+  sfx.thunder(); sfx.dread(); anim(shade, [{ opacity: 0 }, { opacity: .8 }], 900);
+  const ex0 = renderer.toneMappingExposure; const exT = performance.now();
+  const dim = () => { const e = clamp((performance.now() - exT) / 900, 0, 1); renderer.toneMappingExposure = ex0 + (.55 - ex0) * e; if (e < 1 && CINE.on) requestAnimationFrame(dim); }; dim();
+  cineShot(SP(0, 1.15, 3.3), SP(-.4, 1.05, 2.8), SP(0, .85, 0), SP(0, 1.0, 0), 6);
+  const king = fig('king.webp', 50, 8, 92, 6);
+  king.style.filter = 'brightness(.75) drop-shadow(0 0 40px rgba(255,40,60,.75))';
+  anim(king, [{ opacity: 0, transform: 'translateX(-50%) scale(.85)' }, { opacity: .92, transform: 'translateX(-50%) scale(1)' }], 1800, { delay: 400 });
+  setTimeout(() => { if (ST.skip || !CINE.on) return; castStand('janet', 1.6); castStand('dao', 2); }, 900);
+  await wait(900);
+  await caption('But deep beneath the town, Meow Tse Tung, the Kitty King, had his eye on Frida.');
+  await wait(3600); if (ST.skip) return;
+  // 4. The minions swarm Frida
+  anim(king, [{ opacity: .92 }, { opacity: 0, transform: 'translateX(-50%) scale(1.1)' }], 900);
+  anim(shade, [{ opacity: .8 }, { opacity: .3 }], 900);
+  renderer.toneMappingExposure = .8;
+  cineShot(SP(-1.6, 1.5, 3.6), SP(-1.1, 1.35, 3.0), SP(-.2, 1.1, 0), SP(0, 1.1, .2), 6);
+  cineKittens(7); CINE.panic = true;
+  for (let i = 0; i < 7; i++) setTimeout(() => !ST.skip && (i % 3 === 0 ? sfx.mew() : sfx.hiss()), 300 + i * 280);
+  setTimeout(() => !ST.skip && sfx.fridaMew(), 900);
+  await wait(500);
+  await caption('He sent his demon minions to snatch her away!');
+  await wait(3000); if (ST.skip) return;
+  // 5. Blasters up
+  anim(shade, [{ opacity: .3 }, { opacity: 0 }], 700); renderer.toneMappingExposure = 1.1;
+  cineShot(SP(0, .8, 3.6), SP(0, .95, 2.85), SP(0, 1.2, 0), SP(0, 1.3, 0), 5);
+  J.tw = D.tw = null; castAt('janet', 'draw'); castAt('dao', 'draw');
+  castPlay(J, 'draw', { once: true, speed: 1.15, fade: .2 }); setTimeout(() => CINE.on && castPlay(D, 'draw', { once: true, speed: 1.15, fade: .2 }), 250);
+  await caption('Janet and Dao raised their blasters. Nobody takes Frida.');
+  await wait(3000);
+  $('cap').classList.remove('on'); sfx.fanfare();
+  t.innerHTML = 'Save Frida!<small>Level 1 · The Living Room</small>';
+  anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
+  await wait(2600);
 }
 
 /* ---------- kidnap cutscene ---------- */
@@ -1295,6 +1435,7 @@ async function playStory() {
     await caption('A quiet evening at the cabin, up past the birches at number 14.');
     await wait(2800);
     if (ST.skip) return;
+    if (CAST.ready) { await story3D(t); return; }
     fadeTo(0, 700); await wait(750);
     // 2. Living room, Janet, Dao and Frida
     stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = ''; bg = bgImg('living.jpg');
@@ -1351,7 +1492,7 @@ async function playStory() {
     anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
     await wait(2600);
   } finally {
-    ST.seen = true; ST.adv = null;
+    ST.seen = true; ST.adv = null; cineEnd();
     stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
@@ -1564,6 +1705,7 @@ const aimTarget = V3();
 function liftAt(x, z) { let h = 0; for (const b of aabbs) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) h = Math.max(h, b.h); return h; }
 function loop(now) {
   requestAnimationFrame(loop);
+  if (CINE.on) { const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt; cineStep(dt); renderer.render(scene, camera); return; }
   if (!storyEl.classList.contains('hidden')) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
   trackHands(now);
@@ -1637,6 +1779,7 @@ function loop(now) {
     if (k.flash > 0) k.flash -= dt;
     const fm = k.flash > 0 ? KM.flash : KM.fur;
     if (k.furs[0].material !== fm) k.furs.forEach(f => f.material = fm);
+    if (k.gm) { const e = k.flash > 0 ? .7 : 0; if (k.gm[0].emissive.r !== e) k.gm.forEach(m => m.emissive.setRGB(e, e, e)); }
     const dc = Math.hypot(CAM.x - p.x, CAM.z - p.z);
     if (moving && !k.via && dc < 3) { k.pounce = 0; k.pFrom = p.clone(); tone(950, 520, .22, 'triangle', .09); }
   }
