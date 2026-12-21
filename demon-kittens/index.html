@@ -150,6 +150,29 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 #menu .tcard button.chip.on{background:var(--ivory);color:var(--plum);box-shadow:none}
 #menu .tcard button.chip:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 .terr{background:rgba(232,67,111,.2);border-radius:12px;padding:10px 14px;box-shadow:inset 0 0 0 2px rgba(255,111,168,.5)}
+.tcard.wide{width:min(calc(1500*var(--u)),100%);min-width:min(640px,100%)}
+.holds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;margin:.6em 0 0}
+.hold{margin:0;background:rgba(255,255,255,.07);border-radius:22px;padding:.8em .8em 1em;box-shadow:inset 0 0 0 3px rgba(255,77,94,.55)}
+.hold.ok{box-shadow:inset 0 0 0 3px #2ecf6e,0 0 30px rgba(46,207,110,.25);background:rgba(46,207,110,.1)}
+.hold svg{display:block;width:100%;height:auto;overflow:visible}
+.hold figcaption{text-align:center;margin-top:.4em;line-height:1.35}
+.hold .hq{font:400 64px "Luckiest Guy",sans-serif;fill:#ff8a95}
+.haim{animation:haim 3.2s ease-in-out infinite}
+@keyframes haim{0%,100%{transform:rotate(0)}25%{transform:rotate(-3.5deg)}75%{transform:rotate(3deg)}}
+.hbeam{animation:hbeam .9s linear infinite}
+@keyframes hbeam{to{stroke-dashoffset:-16}}
+.htap{transform-box:fill-box;transform-origin:center;animation:htap 1.6s ease-out infinite}
+@keyframes htap{0%,40%{transform:scale(.3);opacity:0}45%{opacity:1}80%,100%{transform:scale(1.8);opacity:0}}
+.hdot{animation:hdot 1.6s ease-out infinite}
+@keyframes hdot{0%,44%{r:7;fill:#fff}50%{r:13;fill:#ffd84a}70%,100%{r:7;fill:#fff}}
+.hsway{animation:hsway 2.6s ease-in-out infinite}
+@keyframes hsway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.hsway2{animation:hsway2 2.8s ease-in-out infinite}
+@keyframes hsway2{0%,100%{transform:rotate(1deg)}50%{transform:rotate(-3deg)}}
+.hbadge{animation:hbadge 2.4s ease-in-out infinite}
+@keyframes hbadge{0%,100%{scale:1}50%{scale:1.1}}
+@media (max-aspect-ratio:4/3){.holds{grid-template-columns:1fr}.hold{display:grid;grid-template-columns:44% 1fr;align-items:center;gap:.6em;text-align:left}.hold figcaption{text-align:left;margin:0}}
+@media (prefers-reduced-motion:reduce){.haim,.hbeam,.htap,.hdot,.hsway,.hsway2,.hbadge{animation:none}}
 /* intro motion */
 #menu.enter .tlogo{animation:tlogo .45s cubic-bezier(.3,.7,.4,1) both}
 @keyframes tlogo{0%{transform:scale(.9,.86)}55%{transform:scale(1.04,1.07)}78%{transform:scale(1.01,.97)}100%{transform:scale(1)}}
@@ -191,18 +214,42 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
   </div>
 
   <div class="tpanel hidden" id="pHow" role="dialog" aria-modal="true" aria-labelledby="howT">
-    <div class="tcard">
-      <h2 id="howT">How to play</h2>
-      <p>Meow Tse Tung, the Kitty King, has sent his demon minions after Frida. Shoot the kittens before they pounce. Grab hearts and power-ups by shooting the floating bubbles.</p>
-      <div class="duo"><span><i style="background:var(--pink)"></i>Janet · left side</span><span><i style="background:var(--green)"></i>Dao · right side</span></div>
-      <ul>
-        <li><b>Phone blasters:</b> open this on the Mac, mirror it to the TV and go full screen. Janet and Dao each scan the code with their phone, point it at the TV to aim and tap the trigger to fire.</li>
-        <li><b>Mouse or touch:</b> move to aim, click or tap to fire.</li>
-        <li><b>Aim at the edge to turn</b> and look around the room.</li>
-        <li><b>Grenades (Chapter 2):</b> shoot your grenade button to arm it, then fire.</li>
-      </ul>
-      <div class="row">
-        <button class="tsm" id="goStory">Watch the story</button>
+    <div class="tcard wide">
+      <h2 id="howT">How to hold your blaster</h2>
+      <div class="holds">
+        <figure class="hold ok"><svg viewBox="0 0 300 190" role="img" aria-label="Phone held flat like a TV remote, top edge pointing at the TV"><defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient></defs><g><rect x="244" y="40" width="46" height="100" rx="7" fill="#2a1638" stroke="#fff4df" stroke-width="3"/><rect x="251" y="48" width="32" height="84" rx="3" fill="url(#scr)"/><path d="M267 140v16M253 158h28" stroke="#fff4df" stroke-width="4" stroke-linecap="round"/></g>
+<g class="haim" style="transform-origin:70px 120px">
+  <path class="hbeam" d="M210 103L262 96" stroke="#7ff0ff" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+  <circle cx="267" cy="95" r="7" fill="#fff" class="hdot"/>
+  <g transform="translate(58 120) scale(1.18)"><g>
+  <path d="M0 0L118 -14 132 -4 14 12Z" fill="#3a1640" stroke="#fff4df" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M14 12L132 -4 132 3 14 19Z" fill="#24102c" stroke="#fff4df" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 1L114 -11 124 -4 20 9Z" fill="url(#scr2)"/>
+  <path d="M-16 6c-8 10-6 26 10 30l26 4c12 2 20-6 18-16l-2-10z" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-4 22c-2-10 6-18 16-20l26-4c8-1 12 6 6 10l-26 8" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g><circle class="htap" cx="44" cy="-1" r="9" fill="none" stroke="#fff" stroke-width="3"/></g>
+</g><g transform="translate(30 30)"><g class="hbadge"><circle r="22" fill="#2ecf6e" stroke="#fff" stroke-width="4"/><path d="M-10 0l7 7 13-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg><figcaption><b>Flat, like a TV remote.</b> Top edge points at the TV. Tap the screen to fire.</figcaption></figure>
+        <figure class="hold no"><svg viewBox="0 0 300 190" role="img" aria-label="Phone held upright like taking a photo"><defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient></defs><g><rect x="244" y="40" width="46" height="100" rx="7" fill="#2a1638" stroke="#fff4df" stroke-width="3"/><rect x="251" y="48" width="32" height="84" rx="3" fill="url(#scr)"/><path d="M267 140v16M253 158h28" stroke="#fff4df" stroke-width="4" stroke-linecap="round"/></g>
+<g class="hsway" style="transform-origin:124px 160px">
+  <rect x="94" y="40" width="62" height="112" rx="12" fill="#3a1640" stroke="#fff4df" stroke-width="3"/>
+  <rect x="101" y="50" width="48" height="84" rx="5" fill="#1b2a3a"/>
+  <path d="M106 60v-6h8M144 60v-6h-8M106 124v6h8M144 124v6h-8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="125" cy="143" r="5" fill="#fff"/>
+  <path d="M86 118c-6 2-8 10-4 16l10 18c4 6 12 8 18 4" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#f3c6a2"/>
+  <path d="M90 150h50c10 0 14 8 10 14-2 4-6 6-10 6H96c-8 0-12-6-10-12z" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="205" y="108" class="hq" text-anchor="middle">?</text><g transform="translate(30 30)"><g class="hbadge"><circle r="22" fill="#ff4d5e" stroke="#fff" stroke-width="4"/><path d="M-8-8l16 16M8-8l-16 16" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g></g></svg><figcaption><b>Not upright</b> like you're taking a photo.</figcaption></figure>
+        <figure class="hold no"><svg viewBox="0 0 300 190" role="img" aria-label="Phone tilted up toward the ceiling"><defs><linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7cc0"/><stop offset="1" stop-color="#4fdcef"/></linearGradient></defs><g><rect x="244" y="40" width="46" height="100" rx="7" fill="#2a1638" stroke="#fff4df" stroke-width="3"/><rect x="251" y="48" width="32" height="84" rx="3" fill="url(#scr)"/><path d="M267 140v16M253 158h28" stroke="#fff4df" stroke-width="4" stroke-linecap="round"/></g>
+<g class="hsway2" style="transform-origin:80px 140px">
+  <path class="hbeam" d="M150 56L196 6" stroke="#ff8a95" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+  <g transform="translate(74 140) rotate(-46)"><g>
+  <path d="M0 0L118 -14 132 -4 14 12Z" fill="#3a1640" stroke="#fff4df" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M14 12L132 -4 132 3 14 19Z" fill="#24102c" stroke="#fff4df" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 1L114 -11 124 -4 20 9Z" fill="url(#scr2)"/>
+  <path d="M-16 6c-8 10-6 26 10 30l26 4c12 2 20-6 18-16l-2-10z" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-4 22c-2-10 6-18 16-20l26-4c8-1 12 6 6 10l-26 8" fill="#f3c6a2" stroke="#3a1640" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g></g>
+</g><g transform="translate(30 30)"><g class="hbadge"><circle r="22" fill="#ff4d5e" stroke="#fff" stroke-width="4"/><path d="M-8-8l16 16M8-8l-16 16" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g></g></svg><figcaption><b>Not tilted up</b> at the ceiling. Keep it level.</figcaption></figure>
       </div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
     </div>
@@ -214,7 +261,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
       <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
       <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
       <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button></div>
-      <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button></div>
+      <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button><button class="tsm" id="goStory">Watch the story</button></div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
     </div>
   </div>
