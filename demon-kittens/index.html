@@ -381,8 +381,8 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp', 'd2/driveway-wide.jpg',
-  'd2/back-rock.webp', 'd2/middle-rock.webp', 'd2/front-rock.webp', 'd2/mossy-rock.webp', 'd2/road-rock.webp', 'd2/logs.webp', 'd2/small-left-rock.webp', 'd2/bin-shed.webp', 'd2/lantern-rock.webp', 'd2/drive-rock.webp', 'd2/near-fence.webp'];
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kitten0.webp', 'kitten3.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+  'd3/boulders.webp', 'd3/mossy-rock.webp', 'd3/mid-rock.webp', 'd3/road-rock.webp', 'd3/woodpile.webp', 'd3/bin-shed.webp', 'd3/left-rock.webp', 'd3/lantern-rock.webp', 'd3/front-rock.webp', 'd3/near-fence.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -398,23 +398,23 @@ const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, 
   { id: 'table', file: 'table.webp', x: 640, y: 535, pops: [{ x: 860, y: 545, w: 150 }] }
 ] };
 // Chapter 2: the driveway panorama with cut-out hideouts (rocks, logs, shed, fence) that reuse the painting's own pixels
-const L2 = { n: 2, name: 'The Driveway', bg: 'd2/driveway-wide.jpg', SW: 3240, SH: 1080, k: 1.5, frida: false, nades: true, startRail: 1660, flyBox: [250, 3000, 360, 640],
+const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, SH: 1080, k: 1.5, frida: false, nades: true, startRail: 1700, flyBox: [250, 3000, 360, 640],
   waves: [{ n: 8, big: 0 }, { n: 11, big: 1 }, { n: 0, big: 0, boss: 1 }],
-  doors: [{ x: 1615, y: 522, w: 46, drift: -30, dy: 400, grow: 3.4 }, { x: 1700, y: 522, w: 46, drift: 70, dy: 400, grow: 3.4 }],
+  doors: [{ x: 1658, y: 566, w: 46, drift: -30, dy: 380, grow: 3.4 }, { x: 1748, y: 566, w: 46, drift: 40, dy: 380, grow: 3.4 }],
   fliers: [{ x: 560, y: 150 }, { x: 1900, y: 190 }, { x: 2950, y: 170 }],
   layers: [
-    { id: 'back-rock', file: 'd2/back-rock.webp', x: 2787, y: 368, mask: 1, pops: [{ x: 2920, y: 399, w: 137 }] },
-    { id: 'middle-rock', file: 'd2/middle-rock.webp', x: 2634, y: 438, mask: 1, pops: [{ x: 2816, y: 468, w: 143 }] },
-    { id: 'front-rock', file: 'd2/front-rock.webp', x: 2727, y: 497, mask: 1, pops: [{ x: 2935, y: 531, w: 161 }] },
-    { id: 'mossy-rock', file: 'd2/mossy-rock.webp', x: 33, y: 440, mask: 1, pops: [{ x: 289, y: 484, w: 195 }] },
-    { id: 'road-rock', file: 'd2/road-rock.webp', x: 2028, y: 722, mask: 1, pops: [{ x: 2090, y: 738, w: 90 }] },
-    { id: 'logs', file: 'd2/logs.webp', x: 214, y: 597, mask: 1, pops: [{ x: 413, y: 642, w: 150 }] },
-    { id: 'small-left-rock', file: 'd2/small-left-rock.webp', x: 5, y: 752, mask: 1, pops: [{ x: 122, y: 773, w: 101 }] },
-    { id: 'bin-shed', file: 'd2/bin-shed.webp', x: 2900, y: 618, mask: 1, pops: [{ x: 2988, y: 654, w: 140 }] },
-    { id: 'lantern-rock', file: 'd2/lantern-rock.webp', x: 831, y: 771, mask: 1, pops: [{ x: 919, y: 797, w: 119 }] },
-    { id: 'drive-rock', file: 'd2/drive-rock.webp', x: 1061, y: 877, mask: 1, pops: [{ x: 1146, y: 907, w: 130 }] },
-    { id: 'near-fence', file: 'd2/near-fence.webp', x: 0, y: 839, mask: 1, pops: [{ x: 860, y: 947, w: 179 }] }
+    { id: 'boulders', file: 'd3/boulders.webp', x: 2616, y: 346, mask: 1, pops: [{ x: 2780, y: 472, w: 150 }, { x: 2900, y: 409, w: 160 }] },
+    { id: 'mossy-rock', file: 'd3/mossy-rock.webp', x: 18, y: 418, mask: 1, pops: [{ x: 250, y: 477, w: 170 }, { x: 430, y: 522, w: 150 }] },
+    { id: 'mid-rock', file: 'd3/mid-rock.webp', x: 1104, y: 610, mask: 1, pops: [{ x: 1215, y: 668, w: 105 }] },
+    { id: 'road-rock', file: 'd3/road-rock.webp', x: 2020, y: 700, mask: 1, pops: [{ x: 2090, y: 741, w: 90 }] },
+    { id: 'woodpile', file: 'd3/woodpile.webp', x: 200, y: 580, mask: 1, pops: [{ x: 430, y: 643, w: 160 }] },
+    { id: 'bin-shed', file: 'd3/bin-shed.webp', x: 2886, y: 594, mask: 1, pops: [{ x: 2995, y: 653, w: 130 }] },
+    { id: 'left-rock', file: 'd3/left-rock.webp', x: 0, y: 730, mask: 1, pops: [{ x: 110, y: 775, w: 120 }] },
+    { id: 'lantern-rock', file: 'd3/lantern-rock.webp', x: 820, y: 750, mask: 1, pops: [{ x: 930, y: 797, w: 125 }] },
+    { id: 'front-rock', file: 'd3/front-rock.webp', x: 1040, y: 860, mask: 1, pops: [{ x: 1150, y: 906, w: 130 }] },
+    { id: 'near-fence', file: 'd3/near-fence.webp', x: 0, y: 820, mask: 1, pops: [{ x: 420, y: 1013, w: 170 }, { x: 860, y: 943, w: 160 }] }
   ] };
+// Chapter 2: driveway panorama matching the title-screen cabin, with cut-out hideouts (rocks, woodpile, fence, shed) made from its own pixels
 let LV = L1, LAYERS = L1.layers, DOORS = L1.doors, DECK = L1.fliers[0], WAVES = L1.waves;
 function setLevel(n) { LV = n === 2 ? L2 : L1; SW = LV.SW; SH = LV.SH; LAYERS = LV.layers; DOORS = LV.doors; DECK = LV.fliers[0]; WAVES = LV.waves; busySpots?.clear(); layoutView(); }
 const FRIDA_SPOT = { x: 640, y: 575, h: 150 };
@@ -883,9 +883,9 @@ function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
   const two = activePlayers().length > 1, hp = two ? 40 : 28;
-  const k = { type: 'boss', boss: true, big: true, x: 1658, y: 528, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0 };
+  const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0 };
   kittens.push(k); music('lurk', true, 1.1); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
-  S.railGoal = 1658 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
+  S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
   banner('MEGA MITTENS!', two ? 'Pink: only Janet can hurt it · Blue: only Dao' : 'Shoot it when it stops glowing', 3400);
 }
 function bossCanHit(k, p) { return activePlayers().length > 1 ? (k.col === 'pink') === (p.i === 0) : k.col === 'open'; }
@@ -904,14 +904,14 @@ function bossColor(k, dt) {
 function updateBoss(k, dt) {
   if (k.state === 'enter') {
     const e = Math.min(1, k.t / 4.2), q = 1 - (1 - e) ** 2;
-    k.y = 528 + 400 * q; k.w = 60 + 560 * q; k.x = 1658 + Math.sin(k.t * 3) * 10 * e;
+    k.y = 566 + 362 * q; k.w = 60 + 560 * q; k.x = 1703 + Math.sin(k.t * 3) * 10 * e;
     if (Math.random() < dt * 2.2) { S.shake = Math.max(S.shake, .25); SFX.thud(); }
     if (e >= 1) { k.state = 'fight'; k.t = 0; k.x0 = k.x; SFX.laugh(.75); }
     return;
   }
   bossColor(k, dt);
   if (k.state === 'fight') {
-    k.x = 1658 + Math.sin(k.t * .42) * 420; k.y = 928 + Math.sin(k.t * 1.6) * 8;
+    k.x = 1703 + Math.sin(k.t * .42) * 420; k.y = 928 + Math.sin(k.t * 1.6) * 8;
     k.sumT -= dt; k.atkT -= dt;
     if (k.sumT <= 0) { k.sumT = rand(6, 8.5); if (kittens.length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
     if (k.atkT <= 0) { k.state = 'warn'; k.wt = 0; k.stag = 0; SFX.growl(); setTimeout(() => SFX.growl(), 260); banner('IT\u2019S WINDING UP!', 'Hit it fast to stun it', 1400); }
@@ -1370,7 +1370,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'title/cabin-pines.jpg', 'd2/driveway-wide.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c07.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c07.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
