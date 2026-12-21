@@ -159,7 +159,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <div id="qr" style="width:190px;height:190px;margin:14px auto;background:#fff;border-radius:14px;padding:8px"></div>
     <p>Scan the code with your phone camera, or open <b id="lobbyUrl">…</b><br>and enter the code <b id="lobbyCode" class="big" style="font-size:34px;letter-spacing:.12em;color:#e8436f">····</b></p>
     <div class="duo" style="justify-content:center"><span id="slot0"><i style="background:var(--pink)"></i>Janet · waiting</span><span id="slot1"><i style="background:var(--green)"></i>Dao · waiting</span></div>
-    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start.</p>
+    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start. Then aim at 5 dots and tap to lock each one in.</p>
     <div class="row" style="justify-content:center"><button id="lobbyStart" disabled>Start</button><button id="lobbyBack" class="ghost">Back</button></div>
     <p id="lobbyErr" class="err"></p>
   </div>
@@ -1329,10 +1329,14 @@ function onPhone(conn, d) {
   const i = NET.conns.indexOf(conn); if (i < 0) return;
   const p = players[i];
   if (d.t === 'o') {
-    p.phone.yaw = d.y; p.phone.pitch = d.p; p.lastSeen = performance.now();
-    if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = d.y; p.phone.p0 = d.p; }
+    p.phone.d = d; p.lastSeen = performance.now();
+    const back = p.phone.axis === 'back' && d.y2 != null;
+    p.phone.yaw = back ? d.y2 : d.y; p.phone.pitch = back ? d.p2 : d.p;
+    if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; }
   } else if (d.t === 'c') {
     if (p.phone.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; toast(p.name + ' recentered'); }
+  } else if (d.t === 'f' && S.phase === 'pcal') {
+    pcalTap(p);
   } else if (d.t === 'f') {
     if (!storyEl.classList.contains('hidden')) { ST.adv?.(); return; }
     if (S.phase === 'lobby') { startFromLobby(); return; }
@@ -1343,8 +1347,61 @@ async function startFromLobby() {
   if (!NET.conns.some(c => c?.open)) return;
   show('lobby', false); players.forEach(p => p.active = !!NET.conns[p.i]?.open);
   players.forEach(p => { if (p.phone?.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; } });
+  if (!await phoneCalibrate()) return;
   if (!ST.seen) { S.phase = 'story'; await playStory(); }
   startGame();
+}
+/* ---------- phone calibration: aim at each dot and tap the trigger to lock it in ---------- */
+const PC = { step: 0, got: {}, done: null };
+const PC_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
+const ndc = ([x, y]) => [x * 2 - 1, 1 - y * 2];
+function pcalShow() {
+  const [x, y] = PC_PTS[PC.step], t = $('ctarget');
+  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px';
+  const rings = t.querySelectorAll('i');
+  players.forEach(p => { rings[p.i].style.display = p.active ? '' : 'none'; rings[p.i].style.setProperty('--p', PC.got[PC.step]?.[p.i] ? 100 : 0); });
+  const waiting = players.filter(p => p.active && !PC.got[PC.step]?.[p.i]).map(p => p.name);
+  $('cbar').textContent = (PC.step === 0 ? 'Point your phone at the dot and tap the trigger' : 'Now point at this corner and tap') + (needed().length > 1 && waiting.length ? ' · waiting for ' + waiting.join(' and ') : '') + ' · ' + (PC.step + 1) + ' of ' + PC_PTS.length;
+}
+function phoneCalibrate() {
+  S.phase = 'pcal'; PC.step = 0; PC.got = {};
+  players.forEach(p => { if (p.phone) { p.phone.axis = null; p.phone.cal = null; p.phone.yaw = p.phone.d?.y ?? p.phone.yaw; p.phone.pitch = p.phone.d?.p ?? p.phone.pitch; } p.cross.classList.add('hidden'); });
+  show('ctarget', true); show('cbar', true); hudOn(false); pcalShow();
+  return new Promise(res => PC.done = res);
+}
+function pcalTap(p) {
+  if (!p.active || !p.phone?.ok) return;
+  PC.got[PC.step] = PC.got[PC.step] || {};
+  if (PC.got[PC.step][p.i]) return;
+  if (PC.step === 0) {
+    // decide how this player holds the phone: tilted up a lot means they're pointing the back of the phone, camera-style
+    const d = p.phone.d; p.phone.axis = d && d.y2 != null && Math.abs(d.b) > 55 ? 'back' : 'top';
+    if (p.phone.axis === 'back') { p.phone.yaw = d.y2; p.phone.pitch = d.p2; }
+  }
+  PC.got[PC.step][p.i] = { yaw: p.phone.yaw, pitch: p.phone.pitch };
+  tone(660 + PC.step * 110, 880 + PC.step * 110, .1, 'triangle', .1);
+  pcalShow();
+  if (players.filter(q => q.active).every(q => PC.got[PC.step][q.i])) {
+    if (++PC.step < PC_PTS.length) { setTimeout(pcalShow, 250); return; }
+    for (const q of players.filter(q => q.active)) pcalFit(q);
+    show('ctarget', false); show('cbar', false); sfx.chime(); toast('Locked in! Tap Recenter on your phone any time the aim drifts.');
+    players.forEach(q => q.cross.classList.toggle('hidden', !q.active));
+    if (S.recal) { S.recal = false; S.phase = S.prevPhase || 'play'; hudOn(true); PC.done?.(false); return; }
+    PC.done?.(true);
+  }
+}
+function pcalFit(p) {
+  const pts = PC_PTS.map((_, i) => PC.got[i][p.i]), c = pts[0];
+  const dy = q => ((q.yaw - c.yaw) % 360 + 540) % 360 - 180, dp = q => q.pitch - c.pitch;
+  const [, ty] = ndc(PC_PTS[1]), [tx] = ndc(PC_PTS[2]);
+  const L = -(dy(pts[1]) + dy(pts[4])) / 2, Rr = (dy(pts[2]) + dy(pts[3])) / 2, U = (dp(pts[1]) + dp(pts[2])) / 2, Dn = -(dp(pts[3]) + dp(pts[4])) / 2;
+  const ok = v => v > 2.5 && v < 80;
+  p.phone.y0 = c.yaw; p.phone.p0 = c.pitch;
+  p.phone.cal = { l: ok(L) ? tx / L : null, r: ok(Rr) ? tx / Rr : null, u: ok(U) ? ty / U : null, d: ok(Dn) ? ty / Dn : null };
+  const k = p.phone.cal; k.l = k.l || k.r; k.r = k.r || k.l; k.u = k.u || k.d; k.d = k.d || k.u;
+  if (!k.l || !k.u) { toast(p.name + ': those corners were too close together, using default aim'); p.phone.cal = null; }
+  p.phone.fy = new OneEuro(.8, .08); p.phone.fp = new OneEuro(.8, .08);
+  p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 };
 }
 $('lobbyStart').onclick = () => { A().resume?.(); startFromLobby(); };
 $('lobbyBack').onclick = () => { show('lobby', false); show('menu', true); S.phase = 'menu'; };
@@ -1376,7 +1433,7 @@ function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; S.prevP
 function resumeGame() { if (S.phase !== 'paused') return; S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
 
-$('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
+$('recal').onclick = () => { if (S.mode === 'phone') { show('pause', false); S.recal = true; phoneCalibrate(); return; } if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
 document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
@@ -1408,8 +1465,11 @@ function loop(now) {
   if (S.phase === 'calib') calibStep(dt);
   for (const p of players) {
     if (S.mode === 'phone' && p.active && p.phone?.ok) {
-      const deg = 58 / CFG.gain, dy = ((p.phone.yaw - p.phone.y0) % 360 + 540) % 360 - 180;
-      p.raw.x = clamp(dy / deg, -1.05, 1.05); p.raw.y = clamp((p.phone.pitch - p.phone.p0) / (deg * .75), -1.05, 1.05);
+      const deg = 58 / CFG.gain, k = p.phone.cal, sp = CFG.gain / 2.4;
+      p.phone.fy = p.phone.fy || new OneEuro(.8, .08); p.phone.fp = p.phone.fp || new OneEuro(.8, .08);
+      const dy = p.phone.fy.f(((p.phone.yaw - p.phone.y0) % 360 + 540) % 360 - 180, now), dp = p.phone.fp.f(p.phone.pitch - p.phone.p0, now);
+      if (k) { p.raw.x = clamp(dy * (dy < 0 ? k.l : k.r) * sp, -1.05, 1.05); p.raw.y = clamp(dp * (dp > 0 ? k.u : k.d) * sp, -1.05, 1.05); }
+      else { p.raw.x = clamp(dy / deg, -1.05, 1.05); p.raw.y = clamp(dp / (deg * .75), -1.05, 1.05); }
       const g = Math.min(1, dt * 30); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g;
     }
     if (S.mode === 'hand' && p.active) { const g = Math.min(1, dt * 24); p.aim.x += (p.raw.x - p.aim.x) * g; p.aim.y += (p.raw.y - p.aim.y) * g; }

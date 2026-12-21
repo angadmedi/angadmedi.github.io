@@ -58,7 +58,7 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 <main id="pad" hidden>
   <header><span class="name" id="pname">Janet</span><span id="pstat"><span class="dot"></span>Connected</span></header>
   <p class="hint">Point the top of your phone at the TV</p>
-  <button id="recenter">Recenter (point at the middle first)</button>
+  <button id="recenter">Recenter (point at the middle of the TV first)</button>
   <button id="trigger">FIRE<small>tap anywhere here</small><span id="hitfx"></span></button>
 </main>
 
@@ -86,7 +86,11 @@ function onOrient(e) {
   const now = performance.now();
   if (now - last < 15 || !conn?.open) return;
   last = now;
-  conn.send({ t: 'o', y: -e.alpha, p: e.beta });
+  // two ways to hold it: top edge at the TV (like a remote) or back of the phone at the TV (like a camera)
+  const r = Math.PI / 180, ca = Math.cos(e.alpha * r), sa = Math.sin(e.alpha * r), cb = Math.cos(e.beta * r), sb = Math.sin(e.beta * r), cg = Math.cos((e.gamma || 0) * r), sg = Math.sin((e.gamma || 0) * r);
+  const vx = -ca * sg - sa * sb * cg, vy = -sa * sg + ca * sb * cg, vz = -cb * cg;
+  const y2 = Math.atan2(-vx, vy) / r, p2 = Math.asin(Math.max(-1, Math.min(1, vz))) / r;
+  conn.send({ t: 'o', y: -e.alpha, p: e.beta, y2: -y2, p2, b: e.beta });
 }
 
 async function join(name) {
