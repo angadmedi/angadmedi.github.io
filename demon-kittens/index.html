@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
       <button id="goPhone">Play with phone blasters</button>
       <button id="goMouse" class="ghost">Play with mouse or touch</button>
     </div>
-    <div class="row"><button id="goStory" class="ghost">Watch the story</button></div>
+    <div class="row"><button id="goStory" class="ghost">Watch the story</button><button class="ghost musicBtn">Music: on</button></div>
     <p id="menuErr" class="err hidden"></p>
     <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Experimental: webcam finger guns</summary>
       <div class="row"><button id="goHand1" class="ghost">Finger gun · 1 player</button><button id="goHand2" class="ghost">Finger guns · 2 players</button></div>
@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
     <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
     <p class="small">More steadiness means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
-    <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button></div>
+    <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button><button class="ghost musicBtn">Music: on</button></div>
   </div>
 </div>
 
@@ -339,6 +339,32 @@ const sfx = {
   over: () => [523, 440, 349, 262].forEach((f, i) => tone(f, f * .97, .3, 'triangle', .12, i * .18))
 };
 
+/* ---------- music ---------- */
+const MZ = { tracks: { waltz: 'music/waltz.mp3', lurk: 'music/lurking.mp3', caper: 'music/caper.mp3' }, el: {}, gain: {}, cur: null, on: true, duck: 1 };
+try { MZ.on = localStorage.getItem('dk-music') !== 'off'; } catch (e) {}
+function musicNode(name) {
+  if (MZ.gain[name]) return MZ.gain[name];
+  const a = new Audio(MZ.tracks[name]); a.loop = true; a.preload = 'auto'; MZ.el[name] = a;
+  try { const ctx = A(), src = ctx.createMediaElementSource(a), g = ctx.createGain(); g.gain.value = 0; src.connect(g).connect(ctx.destination); MZ.gain[name] = g; }
+  catch (e) { MZ.gain[name] = { gain: { value: 0, setTargetAtTime() {}, cancelScheduledValues() {} } }; }
+  return MZ.gain[name];
+}
+function musicLevel() { return MZ.on ? .5 * MZ.duck : 0; }
+function music(name, restart) {
+  try {
+    const ctx = A(); ctx.resume?.(); const t = ctx.currentTime;
+    for (const n in MZ.gain) if (n !== name) { MZ.gain[n].gain.cancelScheduledValues(t); MZ.gain[n].gain.setTargetAtTime(0, t, .35); const el = MZ.el[n]; setTimeout(() => { if (MZ.cur !== n) el.pause(); }, 1800); }
+    if (!name) { MZ.cur = null; return; }
+    const g = musicNode(name), el = MZ.el[name];
+    if (restart || MZ.cur !== name) { if (restart) el.currentTime = 0; el.play().catch(() => {}); }
+    MZ.cur = name; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .4);
+  } catch (e) {}
+}
+function musicRefresh() { if (MZ.cur) { try { const g = MZ.gain[MZ.cur], t = A().currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(musicLevel(), t, .2); } catch (e) {} } }
+function toggleMusic() { MZ.on = !MZ.on; try { localStorage.setItem('dk-music', MZ.on ? 'on' : 'off'); } catch (e) {} musicRefresh(); document.querySelectorAll('.musicBtn').forEach(b => b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off')); toast('Music ' + (MZ.on ? 'on' : 'off')); }
+const firstTouch = () => { if (!MZ.cur && S.phase === 'menu') music('waltz'); removeEventListener('pointerdown', firstTouch, true); removeEventListener('keydown', firstTouch, true); };
+addEventListener('pointerdown', firstTouch, true); addEventListener('keydown', firstTouch, true);
+
 /* ---------- players ---------- */
 class OneEuro {
   constructor(minCut = .5, beta = .6, dCut = 1) { Object.assign(this, { minCut, beta, dCut, x: null, dx: 0, t: 0 }); }
@@ -501,15 +527,15 @@ function startGame() {
   Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: 300 });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
-  $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
-  hudOn(true); hud();
+  $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause · M music';
+  hudOn(true); hud(); music('caper');
   banner('Level 1', 'The Living Room', 2400);
   setTimeout(() => { if (S.phase === 'intro') { sfx.dread(); banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); } }, 2500);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
-  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); saveBest();
+  S.phase = 'over'; S.overAt = performance.now(); sfx.over(); saveBest(); music('waltz', true);
   $('finalScore').textContent = S.score.toLocaleString();
   $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level 1, wave ' + S.wave;
   document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
@@ -556,7 +582,7 @@ function fire(p) {
 /* ---------- kidnap cutscene ---------- */
 const carriers = [];
 function startKidnap() {
-  S.phase = 'kidnap'; S.kT = 0; sfx.dread();
+  S.phase = 'kidnap'; S.kT = 0; sfx.dread(); music('lurk', true);
   banner('Oh no!', "Meow Tse Tung's minions are taking Frida", 2600);
   setTimeout(() => S.phase === 'kidnap' && toast('Janet: "Frida! Hold on, the man and I are coming!"'), 2800);
   for (let i = 0; i < 3; i++) carriers.push({ x: DECK.x + i * 30, y: DECK.y + i * 20, w: 70, ph: i * 2, ox: (i - 1) * 58, oy: -8 - (i % 2) * 22 });
@@ -580,7 +606,7 @@ function updateKidnap(dt) {
     S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
     $('lvlScore').textContent = S.score.toLocaleString();
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
-    hudOn(false); show('lvlEnd', true);
+    hudOn(false); show('lvlEnd', true); music('waltz', true);
   }
 }
 
@@ -869,7 +895,7 @@ async function playStory() {
     for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
     anim(bg, [{ transform: 'scale(1.02)' }, { transform: 'scale(1.14) translate(-1%,1%)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
-    sfx.chime();
+    sfx.chime(); music('waltz');
     const t = $('storyTitle'); t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
     await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
     await caption('A quiet evening at the cabin, up past the birches at number 14.');
@@ -893,7 +919,7 @@ async function playStory() {
     if (ST.skip) return;
     // 3. The Kitty King
     const shade = el('div', 'shade', { zIndex: 5 });
-    sfx.thunder(); sfx.dread();
+    sfx.thunder(); sfx.dread(); music('lurk', true);
     anim(shade, [{ opacity: 0 }, { opacity: 1 }], 900);
     anim(stage, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(calc(-50% - 10px),calc(-50% + 6px))' }, { transform: 'translate(calc(-50% + 8px),calc(-50% - 6px))' }, { transform: 'translate(-50%,-50%)' }], 500, { iterations: 2 });
     const king = fig('king.webp', 50, 8, 92, 6);
@@ -923,7 +949,7 @@ async function playStory() {
     await wait(3000);
     if (ST.skip) return;
     // 5. Save Frida
-    anim(shade, [{ opacity: .45 }, { opacity: .15 }], 700);
+    anim(shade, [{ opacity: .45 }, { opacity: .15 }], 700); music('caper', true);
     anim(janet, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-30%) scale(1.12)' }], 900);
     anim(dao, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-70%) scale(1.12)' }], 900);
     janet.style.filter = 'drop-shadow(0 0 26px rgba(255,111,168,.9))'; dao.style.filter = 'drop-shadow(0 0 26px rgba(143,208,90,.9))';
@@ -1043,18 +1069,20 @@ async function goHand(n) {
 }
 $('goHand1').onclick = () => goHand(1);
 $('goHand2').onclick = () => goHand(2);
-function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
-function resumeGame() { if (S.phase !== 'paused') return; S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
+function pauseGame() { if (!['play', 'intro'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; show('pause', true); document.body.classList.remove('aiming'); }
+function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
+document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleMusic(); if (MZ.on && !MZ.cur) music('waltz'); }; });
 
 $('recal').onclick = () => { if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => startGame();
-document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('waltz'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); show('menu', true); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
   if (k === 'c') recenter();
+  if (k === 'm') toggleMusic();
   if (k === ' ' && (S.phase === 'over' || S.phase === 'lvl')) startGame();
 });
 
