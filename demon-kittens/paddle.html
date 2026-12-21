@@ -226,8 +226,10 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
   <button id="skip">Skip story</button>
 </div>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 {
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -512,6 +514,21 @@ function resetFrida() {
   sofaB.add(frida.g); frida.g.position.set(-.6, .45, .12); frida.g.rotation.set(0, .5, 0); frida.g.scale.setScalar(.5); frida.state = 'sofa'; frida.t = 0;
 }
 resetFrida();
+/* real 3D models made from the concept art; the code-built versions stay as a fallback until they load */
+const gltf = new GLTFLoader();
+function loadModel(url, cb) { gltf.load(url, g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } }); cb(g.scene); }, undefined, e => console.warn('model failed', url, e)); }
+function fitGLB(m, height, faceYaw) {
+  const piv = new THREE.Group(); m.rotation.y = faceYaw; piv.add(m);
+  const b = new THREE.Box3().setFromObject(piv), sz = b.getSize(V3()), k = height / sz.y;
+  m.scale.multiplyScalar(k); m.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(piv), c = b2.getCenter(V3());
+  m.position.x -= c.x; m.position.z -= c.z; m.position.y -= b2.min.y;
+  piv.userData.k = 1; return piv;
+}
+loadModel('models/frida.glb', m => {
+  const piv = fitGLB(m, 1.55, -Math.PI / 2);
+  frida.body.visible = false; frida.g.add(piv); frida.model = piv;
+});
 
 const KM = {
   fur: M(0x574a63), belly: M(0x9a84a0), horn: M(0xbf2e3c, { emissive: 0x4a0a10 }), wing: M(0x6e4f7c, { side: THREE.DoubleSide }), wingDark: M(0x3e2c4a, { side: THREE.DoubleSide }),
@@ -1653,6 +1670,12 @@ function loop(now) {
 
   // Frida idle on the sofa
   frida.tail.rotation.x = .2 + Math.sin(S.t * 2.2) * .25; frida.tail.rotation.z = Math.sin(S.t * 1.6) * .35;
+  if (frida.model) {
+    const fm = frida.model;
+    fm.scale.set(1, 1 + Math.sin(S.t * 2.1) * .018, 1);
+    fm.rotation.y = frida.state === 'sofa' ? frida.head.rotation.y * .35 : 0;
+    fm.rotation.z = frida.state === 'sofa' ? 0 : Math.sin(S.t * 14) * .18;
+  }
   if (frida.state === 'sofa') {
     frida.head.rotation.y = Math.sin(S.t * .6) * .5 + (kittens.length ? Math.sin(S.t * 3) * .2 : 0);
     if (S.phase === 'play' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.head.getWorldPosition(V3()).add(V3(0, .3, 0)), 'small'); }
