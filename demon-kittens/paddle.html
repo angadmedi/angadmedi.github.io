@@ -55,6 +55,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
+.arw{position:fixed;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:30px solid #ff5a4a;filter:drop-shadow(0 0 6px rgba(255,90,74,.8)) drop-shadow(0 2px 0 rgba(0,0,0,.4));pointer-events:none;z-index:12;margin:-15px 0 0 -16px}
 #pw{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
 #pw span{background:rgba(255,246,230,.92);color:var(--ink);font-weight:800;font-size:16px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 0 rgba(59,42,74,.35)}
 .frozen #gl{filter:saturate(.7) hue-rotate(-12deg) brightness(1.05)}
@@ -66,6 +67,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   <div id="hearts"></div>
 </div>
 <div id="pw"></div>
+<div id="arrows"></div>
 <div id="hint" class="hidden">C recenter · P pause</div>
 <div id="cam" class="hidden"><div class="view"><video id="vid" playsinline muted></video><canvas id="camfx"></canvas></div></div>
 <div id="msg"></div>
@@ -468,7 +470,7 @@ const spawns = [
   { p: V3(15, 2.4, -2.5), via: V3(6.2, 1.3, -2.5), w: 3, fly: true },
   { p: V3(-3.05, 0, -9.6), w: 2 },
   { p: V3(3.8, 0, -11), w: 2 },
-  { p: V3(-8.5, 0, 1.2), via: V3(-6.2, 0, 1.2), w: 1.5 }
+  { p: V3(-8.5, 0, 1.2), via: V3(-2.6, 0, .6), w: 1.5 }
 ];
 const WAVES = [{ n: 5, big: 0 }, { n: 8, big: 0 }, { n: 11, big: 1 }];
 
@@ -783,6 +785,24 @@ function shootRay(p, ax, ay, extra) {
 }
 
 
+/* ---------- arrows at the screen edge pointing to kittens you can't see ---------- */
+const arrowEls = [];
+function updateArrows() {
+  let n = 0;
+  if (S.phase === 'play') for (const k of kittens) {
+    const v = k.g.position.clone(); v.y += .4; v.project(camera);
+    const behind = v.z > 1; let x = behind ? -v.x : v.x, y = behind ? -v.y : v.y;
+    if (!behind && Math.abs(x) < .97 && Math.abs(y) < .95) continue;
+    const m = Math.max(Math.abs(x) / .92, Math.abs(y) / .86, 1e-6); x /= m; y /= m;
+    if (behind && Math.abs(x) < .92 && Math.abs(y) < .86) { x = Math.sign(x || 1) * .92; }
+    const el = arrowEls[n] || (arrowEls[n] = Object.assign(document.createElement('div'), { className: 'arw' })); if (!el.parentNode) $('arrows').appendChild(el);
+    el.style.display = ''; el.style.left = (x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - y) / 2 * innerHeight + 'px';
+    el.style.transform = 'rotate(' + Math.atan2(x, y) + 'rad)';
+    const dc = Math.hypot(CAM.x - k.g.position.x, CAM.z - k.g.position.z); el.style.opacity = clamp(1.2 - dc / 12, .45, 1);
+    n++;
+  }
+  for (let i = n; i < arrowEls.length; i++) arrowEls[i].style.display = 'none';
+}
 /* ---------- pickups you can shoot ---------- */
 const PICK = [
   { id: 'heart', label: '+1 HEART', w: 24, ok: () => S.lives < 5 },
@@ -1547,6 +1567,15 @@ function loop(now) {
   for (let i = kittens.length - 1; i >= 0; i--) {
     const k = kittens[i], p = k.g.position;
     const moving = S.phase === 'play';
+    if (k.pounce != null) {
+      if (moving) k.pounce += dt / .55;
+      const e = Math.min(1, k.pounce), j = e * e;
+      p.lerpVectors(k.pFrom, V3(CAM.x + (k.pFrom.x - CAM.x) * .15, EYE - .25, CAM.z - .5), j);
+      p.y += Math.sin(e * Math.PI) * .6;
+      k.g.rotation.x = -e * .5;
+      if (e >= 1) { burst(p.clone(), 8, 0x6b5580, 1.5, .6, true); scene.remove(k.g); kittens.splice(i, 1); hurt(); if (S.phase !== 'play') break; }
+      continue;
+    }
     k.phase += dt * (moving ? k.speed * 4 : 4);
     const goal = k.via || V3(CAM.x, 0, CAM.z);
     tmp.set(goal.x - p.x, 0, goal.z - p.z); const dist = tmp.length(); tmp.normalize();
@@ -1568,11 +1597,7 @@ function loop(now) {
     const fm = k.flash > 0 ? KM.flash : KM.fur;
     if (k.furs[0].material !== fm) k.furs.forEach(f => f.material = fm);
     const dc = Math.hypot(CAM.x - p.x, CAM.z - p.z);
-    if (moving && !k.via && dc < 1.3) {
-      burst(k.hit.getWorldPosition(V3()), 6, 0x6b5580, 1.5, .6, true);
-      scene.remove(k.g); kittens.splice(i, 1); hurt();
-      if (S.phase !== 'play') break;
-    }
+    if (moving && !k.via && dc < 3) { k.pounce = 0; k.pFrom = p.clone(); tone(950, 520, .22, 'triangle', .09); }
   }
 
   // Frida idle on the sofa
@@ -1582,7 +1607,7 @@ function loop(now) {
     if (S.phase === 'play' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.head.getWorldPosition(V3()).add(V3(0, .3, 0)), 'small'); }
   }
   lights.forEach((l, i) => { l.userData.b ??= l.intensity; l.intensity = l.userData.b * (1 + Math.sin(S.t * 7 + i * 3) * .03); });
-  updateParts(dt); updatePickups(dt);
+  updateParts(dt); updatePickups(dt); updateArrows();
 
   // crosshairs & guns
   for (const p of players) {
