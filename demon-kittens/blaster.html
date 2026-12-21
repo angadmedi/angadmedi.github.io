@@ -43,7 +43,7 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 <main id="join">
   <p class="muted">Demon Kittens · Lake Placid</p>
   <h1>Phone <span>blaster</span></h1>
-  <p>Hold your phone like a TV remote with the top edge pointing at the TV.</p>
+  <p>Hold your phone however feels natural: like a TV remote, or upright like a grip with your thumb on the screen. The game learns your hold when you lock in the 5 dots.</p>
   <label for="code">Game code (shown on the TV)</label>
   <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
   <label>Who are you?</label>
@@ -57,7 +57,7 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 
 <main id="pad" hidden>
   <header><span class="name" id="pname">Janet</span><span id="pstat"><span class="dot"></span>Connected</span></header>
-  <p class="hint">Point the top of your phone at the TV</p>
+  <p class="hint">Hold it your way · tap anywhere to fire</p>
   <button id="recenter">Recenter (point at the middle of the TV first)</button>
   <button id="trigger">FIRE<small>tap anywhere here</small><span id="hitfx"></span></button>
 </main>
@@ -90,7 +90,7 @@ function onOrient(e) {
   const r = Math.PI / 180, ca = Math.cos(e.alpha * r), sa = Math.sin(e.alpha * r), cb = Math.cos(e.beta * r), sb = Math.sin(e.beta * r), cg = Math.cos((e.gamma || 0) * r), sg = Math.sin((e.gamma || 0) * r);
   const vx = -ca * sg - sa * sb * cg, vy = -sa * sg + ca * sb * cg, vz = -cb * cg;
   const y2 = Math.atan2(-vx, vy) / r, p2 = Math.asin(Math.max(-1, Math.min(1, vz))) / r;
-  conn.send({ t: 'o', y: -e.alpha, p: e.beta, y2: -y2, p2, b: e.beta });
+  conn.send({ t: 'o', y: -e.alpha, p: e.beta, y2: -y2, p2, b: e.beta, a: e.alpha, bb: e.beta, g: e.gamma || 0 });
 }
 
 async function join(name) {
@@ -122,7 +122,8 @@ function onData(d) {
 $('asJanet').onclick = () => join('Janet');
 $('asDao').onclick = () => join('Dao');
 const trig = $('trigger');
-trig.addEventListener('pointerdown', e => {
+$('pad').addEventListener('pointerdown', e => {
+  if (e.target.closest('#recenter')) return;
   e.preventDefault();
   if (conn?.open) conn.send({ t: 'f' });
   trig.classList.add('shot'); setTimeout(() => trig.classList.remove('shot'), 90);

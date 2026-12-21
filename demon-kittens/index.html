@@ -751,7 +751,7 @@ function kill(k, p) {
   sfx.mew(); scene.remove(k.g); kittens.splice(kittens.indexOf(k), 1);
 }
 function pastAim(p) {
-  const target = performance.now() - (S.mode === 'hand' ? 80 : 0); p.flickShot = false;
+  const target = performance.now() - (S.mode === 'hand' ? 80 : S.mode === 'phone' ? 70 : 0); p.flickShot = false;
   for (let i = p.hist.length - 1; i >= 0; i--) if (p.hist[i].t <= target) return p.hist[i];
   return p.aim;
 }
@@ -1330,8 +1330,8 @@ function onPhone(conn, d) {
   const p = players[i];
   if (d.t === 'o') {
     p.phone.d = d; p.lastSeen = performance.now();
-    const back = p.phone.axis === 'back' && d.y2 != null;
-    p.phone.yaw = back ? d.y2 : d.y; p.phone.pitch = back ? d.p2 : d.p;
+    const yp = p.phone.ax != null && d.a != null ? axisYP(d, p.phone.ax) : [d.y, d.p];
+    p.phone.yaw = yp[0]; p.phone.pitch = yp[1];
     if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; }
   } else if (d.t === 'c') {
     if (p.phone.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; toast(p.name + ' recentered'); }
@@ -1365,7 +1365,7 @@ function pcalShow() {
 }
 function phoneCalibrate() {
   S.phase = 'pcal'; PC.step = 0; PC.got = {};
-  players.forEach(p => { if (p.phone) { p.phone.axis = null; p.phone.cal = null; p.phone.yaw = p.phone.d?.y ?? p.phone.yaw; p.phone.pitch = p.phone.d?.p ?? p.phone.pitch; } p.cross.classList.add('hidden'); });
+  players.forEach(p => { if (p.phone) { p.phone.ax = null; p.phone.cal = null; p.phone.yaw = p.phone.d?.y ?? p.phone.yaw; p.phone.pitch = p.phone.d?.p ?? p.phone.pitch; } p.cross.classList.add('hidden'); });
   show('ctarget', true); show('cbar', true); hudOn(false); pcalShow();
   return new Promise(res => PC.done = res);
 }
@@ -1373,12 +1373,8 @@ function pcalTap(p) {
   if (!p.active || !p.phone?.ok) return;
   PC.got[PC.step] = PC.got[PC.step] || {};
   if (PC.got[PC.step][p.i]) return;
-  if (PC.step === 0) {
-    // decide how this player holds the phone: tilted up a lot means they're pointing the back of the phone, camera-style
-    const d = p.phone.d; p.phone.axis = d && d.y2 != null && Math.abs(d.b) > 55 ? 'back' : 'top';
-    if (p.phone.axis === 'back') { p.phone.yaw = d.y2; p.phone.pitch = d.p2; }
-  }
-  PC.got[PC.step][p.i] = { yaw: p.phone.yaw, pitch: p.phone.pitch };
+  const d = p.phone.d || {};
+  PC.got[PC.step][p.i] = { yaw: p.phone.yaw, pitch: p.phone.pitch, a: d.a, b: d.bb, g: d.g };
   tone(660 + PC.step * 110, 880 + PC.step * 110, .1, 'triangle', .1);
   pcalShow();
   if (players.filter(q => q.active).every(q => PC.got[PC.step][q.i])) {
@@ -1390,8 +1386,31 @@ function pcalTap(p) {
     PC.done?.(true);
   }
 }
+// Which edge of the phone points at the TV? Try all six (top, bottom, left, right, screen, back) and keep
+// the one whose movement best matches the dots: left corners to the left, top corners up, and so on.
+function axisYP(d, ax) {
+  const r = Math.PI / 180, ca = Math.cos(d.a * r), sa = Math.sin(d.a * r), cb = Math.cos(d.bb * r), sb = Math.sin(d.bb * r), cg = Math.cos(d.g * r), sg = Math.sin(d.g * r);
+  const X = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], Y = [-sa * cb, ca * cb, sb], Z = [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg];
+  const v = [X, Y, Z][ax >> 1].map(c => ax & 1 ? -c : c);
+  return [-Math.atan2(-v[0], v[1]) / r, Math.asin(clamp(v[2], -1, 1)) / r];
+}
+function fitPts(pts) {
+  const c = pts[0], dy = q => ((q.yaw - c.yaw) % 360 + 540) % 360 - 180, dp = q => q.pitch - c.pitch;
+  return { L: -(dy(pts[1]) + dy(pts[4])) / 2, R: (dy(pts[2]) + dy(pts[3])) / 2, U: (dp(pts[1]) + dp(pts[2])) / 2, D: -(dp(pts[3]) + dp(pts[4])) / 2 };
+}
 function pcalFit(p) {
-  const pts = PC_PTS.map((_, i) => PC.got[i][p.i]), c = pts[0];
+  let pts = PC_PTS.map((_, i) => PC.got[i][p.i]);
+  if (pts.every(q => q.a != null)) {
+    let best = null;
+    for (let ax = 0; ax < 6; ax++) {
+      const cand = pts.map(q => { const [yaw, pitch] = axisYP({ a: q.a, bb: q.b, g: q.g }, ax); return { yaw, pitch }; });
+      if (Math.abs(cand[0].pitch) > 60) continue;
+      const f = fitPts(cand), score = Math.min(f.L, f.R, f.U, f.D);
+      if (!best || score > best.score) best = { ax, score, cand };
+    }
+    if (best && best.score > 1.5) { p.phone.ax = best.ax; pts = best.cand; const yp = axisYP(p.phone.d, best.ax); p.phone.yaw = yp[0]; p.phone.pitch = yp[1]; }
+  }
+  const c = pts[0];
   const dy = q => ((q.yaw - c.yaw) % 360 + 540) % 360 - 180, dp = q => q.pitch - c.pitch;
   const [, ty] = ndc(PC_PTS[1]), [tx] = ndc(PC_PTS[2]);
   const L = -(dy(pts[1]) + dy(pts[4])) / 2, Rr = (dy(pts[2]) + dy(pts[3])) / 2, U = (dp(pts[1]) + dp(pts[2])) / 2, Dn = -(dp(pts[3]) + dp(pts[4])) / 2;
