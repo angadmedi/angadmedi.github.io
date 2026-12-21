@@ -235,8 +235,8 @@ const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Ima
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const LAYERS = [
   { id: 'island', file: 'island.webp', x: 255, y: 363, pops: [{ x: 310, y: 375, w: 96 }] },
-  { id: 'chair', file: 'chair.webp', x: 1015, y: 392, sc: .72, pops: [] },
-  { id: 'lamptable', file: 'lamptable.webp', x: 905, y: 398, sc: .85, pops: [] },
+  { id: 'lamptable', file: 'lamptable.webp', x: 930, y: 300, sc: .62, pops: [{ x: 996, y: 398, w: 80 }] },
+  { id: 'chair', file: 'chair.webp', x: 40, y: 445, sc: .95, pops: [{ x: 132, y: 462, w: 120 }] },
   { id: 'loveseat', file: 'loveseat.webp', x: 380, y: 380, pops: [{ x: 500, y: 420, w: 128 }, { x: 790, y: 420, w: 128 }], frida: true },
   { id: 'sofa', file: 'sofa.webp', x: 1030, y: 400, pops: [{ x: 1150, y: 438, w: 130 }, { x: 1330, y: 438, w: 130 }, { x: 1480, y: 438, w: 130 }] },
   { id: 'table', file: 'table.webp', x: 640, y: 535, pops: [{ x: 860, y: 545, w: 150 }] }
