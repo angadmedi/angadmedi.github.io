@@ -159,7 +159,7 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
     <div id="qr" style="width:190px;height:190px;margin:14px auto;background:#fff;border-radius:14px;padding:8px"></div>
     <p>Scan the code with your phone camera, or open <b id="lobbyUrl">…</b><br>and enter the code <b id="lobbyCode" class="big" style="font-size:34px;letter-spacing:.12em;color:#e8436f">····</b></p>
     <div class="duo" style="justify-content:center"><span id="slot0"><i style="background:var(--pink)"></i>Janet · waiting</span><span id="slot1"><i style="background:var(--green)"></i>Dao · waiting</span></div>
-    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start. Then aim at 5 dots and tap to lock each one in.</p>
+    <p class="small">Hold your phone like a TV remote, top edge pointing at the TV. When everyone's in, pull a trigger or press Start. Then lock in 5 dots. At the corners, only turn as far as feels comfy: that small turn becomes the whole screen.</p>
     <div class="row" style="justify-content:center"><button id="lobbyStart" disabled>Start</button><button id="lobbyBack" class="ghost">Back</button></div>
     <p id="lobbyErr" class="err"></p>
   </div>
@@ -1361,7 +1361,7 @@ function pcalShow() {
   const rings = t.querySelectorAll('i');
   players.forEach(p => { rings[p.i].style.display = p.active ? '' : 'none'; rings[p.i].style.setProperty('--p', PC.got[PC.step]?.[p.i] ? 100 : 0); });
   const waiting = players.filter(p => p.active && !PC.got[PC.step]?.[p.i]).map(p => p.name);
-  $('cbar').textContent = (PC.step === 0 ? 'Point your phone at the dot and tap the trigger' : 'Now point at this corner and tap') + (needed().length > 1 && waiting.length ? ' · waiting for ' + waiting.join(' and ') : '') + ' · ' + (PC.step + 1) + ' of ' + PC_PTS.length;
+  $('cbar').textContent = (PC.step === 0 ? 'Hold your phone like a remote, point it at the dot and tap' : 'Turn toward this corner, only as far as feels comfy, and tap') + (needed().length > 1 && waiting.length ? ' · waiting for ' + waiting.join(' and ') : '') + ' · ' + (PC.step + 1) + ' of ' + PC_PTS.length;
 }
 function phoneCalibrate() {
   S.phase = 'pcal'; PC.step = 0; PC.got = {};
