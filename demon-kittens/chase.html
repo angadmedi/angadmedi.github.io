@@ -39,6 +39,10 @@ kbd{background:rgba(255,255,255,.15);border-radius:6px;padding:1px 8px;font:800 
   <p><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> change lanes &nbsp;·&nbsp; mouse to aim, click to fire</p>
   <p>Dodge or blast the kittens running at you. Flyers dive at the windshield. Yarn balls must be dodged.</p>
   <p style="opacity:.7;font-size:15px">Press <kbd>T</kbd> to let the car steer itself. On a phone: tilt it like a steering wheel, tap to fire.</p>
+  <div id="qrbox" style="display:none;margin:14px auto 6px;align-items:center;gap:16px;justify-content:center;text-align:left">
+    <div id="qr" style="width:150px;height:150px;background:#fff;border-radius:12px;padding:6px"></div>
+    <div style="max-width:250px;font-size:16px"><b>Drive with your phone:</b> scan to turn it into Janet's steering wheel. Hold it upright and turn it like a wheel.<br><span id="qrst" style="opacity:.75">Waiting for phone…</span></div>
+  </div>
   <button id="go">Drive</button>
 </div></div>
 <div class="ov hidden" id="end"><div class="card"><h1 id="endT">You made it!</h1><p id="endP"></p><button id="again">Drive again</button></div></div>
@@ -390,7 +394,7 @@ function render() {
   if (dash.complete) g.drawImage(dash, 0, 0, W, H);
   cluster(); navScreen();
   const wh = IMG['m4/wheel.webp'];
-  if (wh.complete) { const ww = W * .29895833, wx = W * .08385417, wy = H * .4462963, ox = ww * .501742, oy = ww * .4947735; g.save(); g.translate(wx + ox, wy + oy); g.rotate(clamp(S.steer, -70, 70) * Math.PI / 180); g.drawImage(wh, -ox, -oy, ww, ww); g.restore(); }
+  if (wh.complete) { const ww = W * .29895833, wx = W * .08385417, wy = H * .4462963, ox = ww * .501742, oy = ww * .4947735; g.save(); g.translate(wx + ox, wy + oy); g.rotate(clamp(PH.on ? PH.a * 1.4 : S.steer, -70, 70) * Math.PI / 180); g.drawImage(wh, -ox, -oy, ww, ww); g.restore(); }
   if (S.flash > 0) { g.fillStyle = `rgba(255,40,80,${S.flash * .5})`; g.fillRect(0, 0, W, H); }
   // crosshair state
   const [ax, ay] = S.aim; cross.classList.toggle('hot', lastRects.some(r => ax > r.x0 && ax < r.x1 && ay > r.y0 && ay < r.y1));
@@ -420,7 +424,26 @@ async function enableTilt() {
   try { if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') return; } catch (e) { return; }
   TILT.zero = null; TILT.lane = 0; addEventListener('deviceorientation', onTilt);
 }
-$('go').onclick = () => { enableTilt(); start(); }; $('again').onclick = () => { TILT.zero = null; TILT.lane = 0; start(); };
+$('go').onclick = () => { enableTilt(); start(); };
+/* ---------- phone as Janet's wheel: laptop shows a QR, the phone (wheel.html) streams its turn angle ---------- */
+const PH = { on: false, a: 0 };
+(async function phoneWheel() {
+  if (EMBED || matchMedia('(pointer:coarse)').matches) return;
+  const load = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+  try { await load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); } catch (e) { return; }
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+  const peer = new Peer('dkchase-' + code);
+  peer.on('open', () => {
+    const url = location.href.replace(/chase\.html.*$/, 'wheel.html') + '#' + code, q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); $('qrbox').style.display = 'flex';
+  });
+  peer.on('connection', conn => conn.on('data', d => {
+    if (d.t === 'hi') { PH.on = true; S.auto = false; $('qrst').textContent = 'Phone connected ✓ Tap the phone to start'; $('qrst').style.opacity = 1; toast('Wheel connected'); }
+    else if (d.t === 'w') { PH.a = d.a; if (S.on && !S.auto && d.l !== S.lane) { S.lane = clamp(d.l, -1, 1); } }
+    else if (d.t === 'f') { if (!$('start').classList.contains('hidden')) start(); else if (!$('end').classList.contains('hidden')) start(); else if (S.on) wiper(); }
+  }));
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+})(); $('again').onclick = () => { TILT.zero = null; TILT.lane = 0; start(); };
 function wiper() { const s = S.splats[0]; if (!s) return; s.dead = 0; S.score += 50; hud(); tone(500, 900, .25, 'triangle', .06); }
 if (EMBED) {
   $('start').classList.add('hidden');
