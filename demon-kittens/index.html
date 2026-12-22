@@ -607,7 +607,9 @@ function startCharge(k) {
   k.cx1 = VIEW.rail + VIEW.vw * rand(.35, .65); k.cy1 = SH * .98; k.cw1 = 560 * LV.k;
   SFX.hiss(); setTimeout(() => SFX.whoosh(), 150);
 }
+function trackKitten(k) { const r = kRect(k); (k.tr ||= []).push([S.t, ...r]); while (k.tr.length && S.t - k.tr[0][0] > .32) k.tr.shift(); }
 function updateKittens(dt) {
+  if (S.mode === 'phone') kittens.forEach(trackKitten);
   const play = S.phase === 'play', sp = waveSpeed(), rdt = dt;
   if (S.pfx.freeze > 0) dt *= .3;
   for (let i = kittens.length - 1; i >= 0; i--) {
@@ -693,6 +695,11 @@ function drawKitten(k) {
 function hitTest(x, y) {
   const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || b.w - a.w);
   for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .12; if (x > x0 + padX && x < x1 - padX && y > y0 && y < y1) return k; }
+  // phone aim trails the hand a little: forgive shots that land where a moving kitten just was
+  if (S.mode === 'phone') for (const k of order) {
+    if (!k.tr || k.state === 'idle' && !k.hover && k.type === 'pop') continue;
+    for (const [t, x0, y0, x1, y1] of k.tr) { if (S.t - t > .3) continue; const px = (x1 - x0) * .08, py = (y1 - y0) * .1; if (x > x0 - px && x < x1 + px && y > y0 - py && y < y1 + py) return k; }
+  }
   return null;
 }
 
