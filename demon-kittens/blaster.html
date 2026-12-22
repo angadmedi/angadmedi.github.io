@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <title>Demon Cats blaster</title>
+<link rel="manifest" href="blaster.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Blaster">
+<link rel="apple-touch-icon" href="art/title/paw.png">
 <meta name="claude:search" content="Phone controller for the Demon Kittens TV game. Point the phone at the TV to aim and press the big trigger to shoot, with recenter and player color.">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +45,11 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 #wheelv .w::before{content:"";position:absolute;left:50%;top:-22px;width:22px;height:22px;margin-left:-11px;background:#e8433a;border-radius:4px}
 #wheelv .w::after{content:"";position:absolute;inset:38% 8%;background:#1b1320;border-radius:30px}
 body.drive #wheelv{display:flex}body.drive #trigger,body.drive .hint.shoot{display:none}
+#lock{position:relative;margin:12px auto 0;display:flex;align-items:center;gap:8px;background:rgba(255,246,230,.12);border:0;color:#fff6e6;font:800 14px Nunito;padding:8px 14px;border-radius:30px;min-height:0;overflow:hidden;touch-action:none}
+#lock i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,246,230,.25)}
+#lock span{position:relative}
+body.locked #recenter{display:none}
+.tip{font-size:14px;opacity:.75;margin-top:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -58,9 +67,11 @@ body.drive #wheelv{display:flex}body.drive #trigger,body.drive .hint.shoot{displ
   </div>
   <p id="status"></p>
   <p class="muted">Your phone will ask to use motion. Tap Allow so it can aim.</p>
+  <p class="tip" id="a2hs">Tip: tap Share → <b>Add to Home Screen</b> and open the blaster from there. It runs full screen with no Safari buttons to bump.</p>
 </main>
 
 <main id="pad" hidden>
+  <button id="lock"><i></i><span id="lockT">🔒 Locked · hold 5 s to unlock</span></button>
   <header><span class="name" id="pname">Janet</span><span id="pstat"><span class="dot"></span>Connected</span></header>
   <p class="hint shoot">Hold it like a remote · tap anywhere to fire</p>
   <div id="wheelv"><p style="font:400 26px 'Luckiest Guy',sans-serif;margin:0">Janet drives!</p><div class="w" id="wv"></div><p class="hint">Turn your phone like a steering wheel · tap for wipers</p></div>
@@ -73,7 +84,7 @@ body.drive #wheelv{display:flex}body.drive #trigger,body.drive .hint.shoot{displ
 {
 const $ = id => document.getElementById(id);
 const code = $('code');
-code.value = (location.hash.slice(1) || '').toUpperCase().slice(0, 4);
+code.value = (location.hash.slice(1) || (Date.now() - (+localStorage.getItem('dk-last-t') || 0) < 6 * 3600e3 ? localStorage.getItem('dk-last-code') : '') || '').toUpperCase().slice(0, 4);
 let peer = null, conn = null, want = 'Janet', last = 0, wake = null, motionOK = false;
 
 function status(t, err) { $('status').textContent = t; $('status').className = err ? 'err' : ''; }
@@ -119,7 +130,7 @@ async function join(name) {
   peer.on('error', e => status(e.type === 'peer-unavailable' ? 'No game with that code. Check the code on the TV.' : 'Connection problem (' + e.type + '). Try again.', true));
   peer.on('open', () => {
     conn = peer.connect('demonkittens-' + c, { serialization: 'json' });
-    conn.on('open', () => { conn.send({ t: 'hi', name: want }); keepAwake(); });
+    conn.on('open', () => { conn.send({ t: 'hi', name: want }); keepAwake(); try { localStorage.setItem('dk-last-code', c); localStorage.setItem('dk-last-t', Date.now()); } catch (e) {} });
     conn.on('data', onData);
     conn.on('close', () => { $('pad').hidden = true; $('join').hidden = false; status('Disconnected from the TV. Tap your name to reconnect.', true); });
   });
@@ -143,6 +154,19 @@ $('pad').addEventListener('pointerdown', e => {
   if (conn?.open) conn.send({ t: 'f' });
   trig.classList.add('shot'); setTimeout(() => trig.classList.remove('shot'), 90);
 });
+// lock: the page's own buttons stay hidden until you hold the lock for 5 seconds; re-locks itself after 10 s
+document.body.classList.add('locked');
+let lockHold = null, relock = null;
+const lockEl = $('lock'), lockBar = lockEl.querySelector('i');
+lockEl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault();
+  if (!document.body.classList.contains('locked')) { setLocked(true); return; }
+  const t0 = performance.now(); lockHold = setInterval(() => { const f = Math.min(1, (performance.now() - t0) / 5000); lockBar.style.width = f * 100 + '%'; if (f >= 1) { stopHold(); setLocked(false); navigator.vibrate?.(60); } }, 50); });
+const stopHold = () => { clearInterval(lockHold); lockHold = null; lockBar.style.width = 0; };
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => lockEl.addEventListener(ev, stopHold));
+function setLocked(on) { document.body.classList.toggle('locked', on); $('lockT').textContent = on ? '🔒 Locked · hold 5 s to unlock' : '🔓 Unlocked · tap to lock'; clearTimeout(relock); if (!on) relock = setTimeout(() => setLocked(true), 10000); }
+// leaving by accident: ask first, and remember the code + player so rejoining is one tap
+addEventListener('beforeunload', e => { if (conn?.open) { e.preventDefault(); e.returnValue = ''; } });
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('a2hs').hidden = true;
 $('recenter').onclick = () => { if (drive) { wzero = null; return; } if (conn?.open) conn.send({ t: 'c' }); };
 }
 </script>
