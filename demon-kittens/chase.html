@@ -48,10 +48,18 @@ const $ = id => document.getElementById(id);
 // embedded in the main game: the parent page sends aim, fire, lane and wiper messages from the phones
 const Q = new URLSearchParams(location.search), EMBED = Q.has('embed'), OWNUI = !EMBED || Q.get('ui') === '1';
 const cv = $('c'), g = cv.getContext('2d');
-const W = 1920, H = 1080, HZ = 318;            // art space; horizon sits behind the windshield, above the dash
+const W = 1920, H = 1080, HZ = 392;            // art space; horizon sits behind the windshield, above the dash
 const ART = 'art/';
 const IMG = {};
-['m4/dash-0.webp', 'm4/dash-30.webp', 'm4/dash-60.webp', 'm4/dash-90.webp', 'm4/wheel.webp', 'd3/spruce.webp', 'd3/lamp-post.webp', 'd3/birches.webp',
+/* Lake Placid kit: parallax backdrop, trees, roadside props, signs, traffic */
+const PLX = ['1-sky', '2-peaks', '3-ridges', '4-town-lake', '5-jump-hill', '6-treeline'];
+const TREES = ['01-white-pine', '02-balsam-fir', '03-blue-spruce', '04-hemlock', '05-windswept-pine', '06-black-spruce', '07-red-maple', '08-sugar-maple', '09-russet-oak', '10-paper-birch', '11-aspen-grove', '12-copper-beech', '13-poplar', '14-golden-larch', '15-spreading-oak', '16-leaning-birch', '17-burgundy-maple', '18-golden-elm', '19-winter-oak', '20-last-leaves', '21-bare-birch', '22-pine-snag', '23-mountain-pine', '24-mountain-ash'];
+const CARS = ['01-outback-cargo', '02-forester', '03-crosstrek', '04-wrx', '05-ascent', '06-outback-skis', '07-full-size-pickup', '08-trail-pickup', '09-midsize-pickup', '10-heavy-duty', '11-work-truck', '12-compact-pickup', '13-muscle-coupe', '14-brz', '15-sport-coupe', '16-z-coupe', '17-gt-coupe', '18-retro-muscle', '19-nd-roadster', '20-na-ivory', '21-nb-turquoise', '22-nc-graphite', '23-na-yellow', '24-rf-green'];
+const PROPS = ['01-acorn-streetlight', '02-cedar-lantern', '03-flower-basket-lamps', '04-fire-hydrant', '05-rural-mailbox', '06-adirondack-bench', '07-mossy-granite', '08-glacial-boulders', '09-fern-outcrop', '10-cedar-rail-fence', '11-fieldstone-wall', '12-bridge-railing', '13-log-cabin', '14-porch-cottage', '15-ski-chalet', '16-lake-boathouse', '17-cedar-lodge', '18-victorian-house', '19-ski-shop', '20-brick-cafe', '21-pizzeria', '22-canoe-outfitter', '23-bakery', '24-mountain-inn'];
+const SIGNS = ['01-lake-placid', '02-olympic-jumping', '03-john-brown-rd', '04-cascade-rd', '05-old-military-rd', '06-lake-placid', '07-sentinel-rd', '08-mill-pond-rd', '09-junction', '10-main-st', '11-mirror-lake-dr', '12-mr-mike-s-pizza'];
+['m4/dash-0.webp', 'm4/dash-30.webp', 'm4/dash-60.webp', 'm4/dash-90.webp', 'm4/wheel.webp',
+ ...PLX.map(n => 'lp/plx/' + n + '.webp'), ...TREES.map(n => 'lp/trees/' + n + '.webp'), ...CARS.map(n => 'lp/cars/' + n + '-rear.webp'),
+ ...PROPS.map(n => 'lp/props/' + n + '.webp'), ...SIGNS.map(n => 'lp/signs/' + n + '.webp'),
  'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'kit/hit.webp', 'kit/defeat.webp'].forEach(n => { const i = new Image(); i.src = ART + n; IMG[n] = i; });
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -68,19 +76,48 @@ const toArt = (x, y) => [(x - VX) / VS, (y - VY) / VS];
 const SEG = 200, ROAD = 2000, LANES = 3, DRAW = 300, CAM_H = 1100, DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180);
 const MAXV = SEG * 62, TRACK = 7600;          // ~2 minutes at top speed
 const segs = [];
+// route: NY-73 forest -> outskirts -> Welcome sign -> Main Street -> Mr. Mike's
+const OUT = 2300, TOWN = 4700;                 // segment index where each stage starts
+const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
 (function build() {
   let curve = 0, hill = 0, i = 0;
   const add = (n, c, h) => { for (let k = 0; k < n; k++, i++) { const e = k < n * .25 ? k / (n * .25) : k > n * .75 ? (n - k) / (n * .25) : 1; segs.push({ i, curve: c * e, y: 0, hillT: h }); } };
   add(140, 0, 0);
-  while (i < TRACK) { const n = Math.floor(rand(160, 380)); add(n, Math.random() < .25 ? 0 : rand(-4.5, 4.5) * (Math.random() < .5 ? 1 : -1) * .6, 0); }
-  let y = 0; segs.forEach((s, k) => { y += Math.sin(k / 90) * 9 + Math.sin(k / 37) * 4; s.y = y; });
-  // roadside props
+  while (i < TRACK) { const n = Math.floor(rand(160, 380)), town = i > TOWN - 100; add(n, Math.random() < (town ? .5 : .25) ? 0 : rand(-4.5, 4.5) * (Math.random() < .5 ? 1 : -1) * (town ? .25 : .6), 0); }
+  let y = 0; segs.forEach((s, k) => { y += (k > TOWN ? .3 : 1) * (Math.sin(k / 90) * 9 + Math.sin(k / 37) * 4); s.y = y; });
+  const pick = a => a[Math.floor(Math.random() * a.length)], side = () => Math.random() < .5 ? -1 : 1;
+  const T = n => 'lp/trees/' + n + '.webp', P = n => 'lp/props/' + n + '.webp', G = n => 'lp/signs/' + n + '.webp';
+  const EVER = ['01-white-pine', '02-balsam-fir', '03-blue-spruce', '04-hemlock', '06-black-spruce', '05-windswept-pine', '23-mountain-pine', '22-pine-snag'];
+  const FALL = ['07-red-maple', '08-sugar-maple', '09-russet-oak', '10-paper-birch', '11-aspen-grove', '12-copper-beech', '13-poplar', '14-golden-larch', '15-spreading-oak', '16-leaning-birch', '17-burgundy-maple', '18-golden-elm', '24-mountain-ash', '20-last-leaves'];
+  const HOMES = ['13-log-cabin', '14-porch-cottage', '15-ski-chalet', '17-cedar-lodge', '18-victorian-house', '16-lake-boathouse'];
+  const SHOPS = ['19-ski-shop', '20-brick-cafe', '22-canoe-outfitter', '23-bakery', '24-mountain-inn', '21-pizzeria', '20-brick-cafe', '19-ski-shop'];
+  const ROCKS = ['07-mossy-granite', '08-glacial-boulders', '09-fern-outcrop'];
+  const tree = (k, x0, x1, w0, w1) => { const n = Math.random() < .45 ? pick(EVER) : pick(FALL); return { img: T(n), x: rand(x0, x1) * side(), w: rand(w0, w1) }; };
+  // signs: [segment, image, side]
+  const SIGNPOS = [[260, '04-cascade-rd', 1], [900, '05-old-military-rd', -1], [1500, '02-olympic-jumping', 1], [2150, '03-john-brown-rd', -1], [2700, '07-sentinel-rd', 1], [3300, '08-mill-pond-rd', -1], [3900, '09-junction', 1], [4350, '06-lake-placid', -1], [4620, '01-lake-placid', 1], [4800, '10-main-st', -1], [6000, '11-mirror-lake-dr', 1], [TRACK - DRAW - 60, '12-mr-mike-s-pizza', 1]];
   segs.forEach((s, k) => {
-    s.props = [];
-    if (k % 6 === 0) s.props.push({ img: 'd3/spruce.webp', x: rand(1.35, 2.6) * (Math.random() < .5 ? -1 : 1), w: rand(900, 1300) });
-    if (k % 23 === 0) s.props.push({ img: 'd3/birches.webp', x: rand(1.5, 2.4) * (Math.random() < .5 ? -1 : 1), w: 700 });
-    if (k % 40 === 0) s.props.push({ img: 'd3/lamp-post.webp', x: 1.2 * (k % 80 ? 1 : -1), w: 380 });
+    s.props = []; const st = stageAt(k);
+    if (st === 0) {                               // forest road
+      if (k % 4 === 0) s.props.push(tree(k, 1.45, 3.2, 1300, 2100));
+      if (k % 9 === 2) s.props.push(tree(k, 3.2, 5, 1800, 2600));
+      if (k % 37 === 5) s.props.push({ img: P(pick(ROCKS)), x: rand(1.3, 1.9) * side(), w: rand(900, 1300) });
+      if (k % 53 === 11) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall'])), x: 1.45 * side(), w: 1500 });
+    } else if (st === 1) {                        // outskirts: cabins, lodges, mailboxes
+      if (k % 5 === 0) s.props.push(tree(k, 1.6, 3.4, 1300, 2000));
+      if (k % 31 === 7) { const sd = side(), w = rand(3000, 3600); s.props.push({ img: P(pick(HOMES)), x: sd * (1.5 + w / ROAD / 2), w }); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.15, w: 330 }); }
+      if (k % 47 === 20) s.props.push({ img: P('02-cedar-lantern'), x: 1.2 * side(), w: 520 });
+      if (k % 41 === 30) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall', ...ROCKS])), x: 1.5 * side(), w: 1300 });
+    } else if (k < TRACK - DRAW - 5) {             // Main Street: shopfronts both sides, lamps, benches
+      for (const sd of [-1, 1]) if ((k + (sd > 0 ? 0 : 7)) % 14 === 0) { const w = rand(3200, 3700); s.props.push({ img: P(pick(SHOPS)), x: sd * (1.45 + w / ROAD / 2), w }); }
+      if (k % 10 === 5) s.props.push({ img: P(k % 30 === 5 ? '03-flower-basket-lamps' : '01-acorn-streetlight'), x: 1.16 * (k % 20 === 5 ? 1 : -1), w: k % 30 === 5 ? 560 : 240 });
+      if (k % 45 === 22) s.props.push({ img: P('06-adirondack-bench'), x: 1.3 * side(), w: 700 });
+      if (k % 60 === 40) s.props.push({ img: P('04-fire-hydrant'), x: 1.14 * side(), w: 300 });
+      if (k % 16 === 9) s.props.push(tree(k, 3.6, 4.6, 1500, 2100));
+    }
+    for (const [at, img, sd] of SIGNPOS) if (k === at) s.props.push({ img: G(img), x: sd * 1.32, w: img === '12-mr-mike-s-pizza' ? 1500 : 1100, sign: 1 });
   });
+  // Mr. Mike's itself at the finish line
+  segs[TRACK - DRAW - 40].props.push({ img: 'lp/props/21-pizzeria.webp', x: 1.45 + 4200 / ROAD / 2, w: 4200 });
 })();
 const segAt = z => segs[Math.floor(z / SEG) % segs.length];
 
@@ -101,6 +138,7 @@ function spawn() {
   const prog = S.pos / (TRACK * SEG), r = Math.random(), z = S.pos + SEG * (DRAW - 10);
   if (r < .5) ents.push({ type: 'runner', z, x: LANEX[Math.floor(Math.random() * 3)], vz: -rand(2500, 4200), w: 520, hp: 1, t: rand(0, 2) });
   else if (r < .78) ents.push({ type: 'flyer', z: S.pos + SEG * rand(70, 110), x: rand(-.8, .8), hy: rand(1300, 2100), vz: MAXV * .78, w: 560, hp: 1, t: rand(0, 2), dive: rand(2.5, 4.5) });
+  else if (r < .9 || segAt(S.pos).i > OUT) ents.push({ type: 'car', z, x: LANEX[Math.floor(Math.random() * 3)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + CARS[Math.floor(Math.random() * CARS.length)] + '-rear.webp' });
   else ents.push({ type: 'yarn', z, x: LANEX[Math.floor(Math.random() * 3)], vz: 0, w: 380, hp: 3, t: 0, col: ['#ff6fa8', '#25e3ed', '#ffd84a'][Math.floor(Math.random() * 3)] });
   spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3);
 }
@@ -161,8 +199,9 @@ function update(dt) {
   const tx = LANEX[S.lane + 1], seg = segAt(S.pos);
   const prev = S.px; S.px += (tx - S.px) * Math.min(1, dt * 6) - seg.curve * .0042 * (S.v / MAXV);
   S.steer += (((S.px - prev) / dt) * 60 + seg.curve * 8 - S.steer) * Math.min(1, dt * 8);
-  S.pos += S.v * dt; S.mtn += seg.curve * S.v / MAXV * dt * 14;
+  S.pos += S.v * dt; S.mtn = clamp((S.mtn + seg.curve * S.v / MAXV * dt * 90) * (1 - dt * .35), -260, 260);
   if (S.pos >= (TRACK - DRAW - 5) * SEG) return finish(true);
+  const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) toast(st === 1 ? 'Almost to town…' : 'Main Street!'); S.stage = st; }
   spawnT -= dt; if (spawnT <= 0 && prog < .97) spawn();
   for (const e of ents) {
     e.t += dt;
@@ -171,6 +210,7 @@ function update(dt) {
     const rel = e.z - S.pos;
     if (e.dead === undefined && rel < SEG * 3) {
       if (e.type === 'flyer') { e.dead = 1; S.splats.push({ x: W / 2 + rand(-420, 420), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('SPLAT! Shoot it off the glass!'); }
+      else if (e.type === 'car') { if (Math.abs(e.x - S.px) < .42 && !e.hit) { e.hit = 1; hurt('Watch the traffic!'); S.v *= .55; } }
       else if (Math.abs(e.x - S.px) < .34) { e.dead = 1; e.type === 'yarn' ? hurt('Yarn ball!') : (S.splats.push({ x: W / 2 + rand(-300, 300), y: rand(500, 560), w: 470, t: 0, hp: 2 }), hurt('Kitten on the windshield!')); }
       else e.dead = 1;
     }
@@ -186,21 +226,30 @@ function update(dt) {
 /* ---------- render ---------- */
 const lerp = (a, b, t) => a + (b - a) * t;
 function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
-function fog(c, f) { const a = hex(c), b = [255, 178, 150]; return `rgb(${Math.round(lerp(a[0], b[0], f))},${Math.round(lerp(a[1], b[1], f))},${Math.round(lerp(a[2], b[2], f))})`; }
+function fog(c, f) { const a = hex(c), b = [196, 120, 140]; return `rgb(${Math.round(lerp(a[0], b[0], f))},${Math.round(lerp(a[1], b[1], f))},${Math.round(lerp(a[2], b[2], f))})`; }
 function poly(x1, y1, w1, x2, y2, w2, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x1 - w1, y1); g.lineTo(x2 - w2, y2); g.lineTo(x2 + w2, y2); g.lineTo(x1 + w1, y1); g.fill(); }
 function mountains(off, base, amp, col, seed) {
   g.fillStyle = col; g.beginPath(); g.moveTo(-50, HZ + 40);
   for (let x = -50; x <= W + 50; x += 40) { const u = (x + off) / 260 + seed; g.lineTo(x, base - amp * (.55 + .45 * Math.sin(u) * Math.sin(u * .37 + 1.7) + .18 * Math.sin(u * 2.3))); }
   g.lineTo(W + 50, HZ + 40); g.fill();
 }
+// painted Lake Placid panorama in 6 parallax layers: the ski jumps lead, the town and Mirror Lake slide into the middle as you near town
+const BG = { h: 800, top: 0 };
+BG.top = HZ + 14 - 752 / 1080 * BG.h;               // the dark treeline band starts just above the horizon
+function backdrop() {
+  const bw = BG.h * 3, slack = (bw - W) / 2, prog = clamp(S.pos / ((TRACK - DRAW) * SEG), 0, 1);
+  const c = lerp(-.16, .14, prog);                    // pan: jumps-left -> town-centre, as a fraction of the panorama
+  PLX.forEach((n, i) => { const im = IMG['lp/plx/' + n + '.webp']; if (!im.complete) return; const f = [.15, .3, .45, .6, .8, 1][i];
+    const off = clamp(-c * bw * (.55 + .45 * f) + S.mtn * f, -slack, slack);
+    g.drawImage(im, (W - bw) / 2 + off, BG.top, bw, BG.h); });
+  g.fillStyle = '#2a1a2c'; g.fillRect(0, BG.top + BG.h - 2, W, H);
+}
 function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#120a18'; g.fillRect(0, 0, innerWidth, innerHeight);
   const sh = S.shake > 0 ? (Math.random() - .5) * 24 * S.shake : 0;
   g.setTransform(DPR * VS, 0, 0, DPR * VS, DPR * (VX + sh), DPR * (VY + sh * .6));
   // sky + sun
-  const sky = g.createLinearGradient(0, 0, 0, HZ + 40); sky.addColorStop(0, '#5a2f7a'); sky.addColorStop(.55, '#e8607a'); sky.addColorStop(1, '#ffb88a'); g.fillStyle = sky; g.fillRect(0, 0, W, HZ + 40);
-  g.fillStyle = 'rgba(255,230,170,.9)'; g.beginPath(); g.arc(W / 2 - S.mtn * .2, HZ - 40, 70, 0, 7); g.fill();
-  mountains(S.mtn * .5, HZ - 40, 150, '#7a4e8c', 0); mountains(S.mtn * .9, HZ - 5, 95, '#55366b', 3.1); mountains(S.mtn * 1.4, HZ + 18, 60, '#2f3f3a', 7.4);
+  backdrop();
   // road
   const base = segAt(S.pos), bp = (S.pos % SEG) / SEG, camY = lerp(base.y, segs[(base.i + 1) % segs.length].y, bp) + CAM_H;
   let x = 0, dx = -base.curve * bp, maxY = H;
@@ -214,10 +263,13 @@ function render() {
     s.screen = { x: a[0], y: a[1], w: a[2], sc: a[3] };
     if (b[1] >= maxY || z0 <= 0) { pts.push(null); continue; }
     const f = Math.min(1, n / DRAW) ** 1.4, alt = Math.floor((base.i + n) / 3) % 2;
-    poly(a[0], a[1], W * 3, b[0], b[1], W * 3, fog(alt ? '#5f7d3a' : '#57742f', f));
-    poly(a[0], a[1], a[2] * 1.12, b[0], b[1], b[2] * 1.12, fog(alt ? '#e4e0d6' : '#c8343a', f));
+    const town = stageAt(s.i) === 2;
+    poly(a[0], a[1], W * 3, b[0], b[1], W * 3, fog(town ? (alt ? '#5a4a48' : '#544442') : alt ? '#4f5a2c' : '#485226', f));
+    if (town) poly(a[0], a[1], a[2] * 1.5, b[0], b[1], b[2] * 1.5, fog(alt ? '#9a8f88' : '#928780', f));
+    poly(a[0], a[1], a[2] * 1.08, b[0], b[1], b[2] * 1.08, fog(town ? '#d8d0c4' : alt ? '#e4e0d6' : '#c8343a', f));
     poly(a[0], a[1], a[2], b[0], b[1], b[2], fog(alt ? '#4b4b55' : '#47474f', f));
-    if (alt) for (const l of [-1 / 3, 1 / 3]) poly(a[0] + a[2] * l * 2, a[1], a[2] * .02, b[0] + b[2] * l * 2, b[1], b[2] * .02, fog('#f2e6c8', f));
+    if (town && s.i % 180 < 6) for (let q = -5; q <= 5; q++) poly(a[0] + a[2] * q * .17, a[1], a[2] * .06, b[0] + b[2] * q * .17, b[1], b[2] * .06, fog('#efe8da', f));
+    else if (alt) for (const l of [-1 / 3, 1 / 3]) poly(a[0] + a[2] * l * 2, a[1], a[2] * .02, b[0] + b[2] * l * 2, b[1], b[2] * .02, fog('#f2e6c8', f));
     maxY = b[1]; pts.push(s);
   }
   // sprites far to near: props, entities
@@ -236,6 +288,7 @@ function render() {
     let sy = s.screen.y;
     if (e.type === 'flyer') sy -= e.hy * sc * W / 2 * (e.dive > 0 ? 1 : Math.max(.15, rel / (SEG * 25)));
     e.sx = sx; e.sy = sy; e.sw = w;
+    if (e.type === 'car') { const im = IMG[e.img]; if (im.complete) { const h = w * im.height / im.width; g.drawImage(im, sx - w / 2, sy - h, w, h); } return; }
     if (e.type === 'yarn') { g.fillStyle = e.col; g.beginPath(); g.arc(sx, sy - w * .5, w * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, w * .05); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx, sy - w * .5, w * (.15 + k * .1), k, k + 2.4); g.stroke(); } lastRects.push({ e, x0: sx - w / 2, x1: sx + w / 2, y0: sy - w, y1: sy }); return; }
     const clip = e.type === 'flyer' ? (e.dive > 0 ? 'hover' : 'airlunge') : 'run';
     drawKit(clip, frame(clip, e.dive > 0 || e.type !== 'flyer' ? e.t : -e.dive, clip !== 'airlunge'), sx, sy, w);
