@@ -1057,7 +1057,7 @@ const PTAG = { heart: '+1 HEART', fake: '+1 HEART', bomb: 'BOMB · CLEARS ALL', 
 const PICK = [
   { id: 'heart', label: '+1 HEART', w: 50, ok: () => S.lives < 5 },
   { id: 'bomb', label: 'CATNIP BOMB', w: 14, ok: () => kittens.length >= 3 },
-  { id: 'freeze', label: 'FREEZE', w: 17 },
+  { id: 'freeze', label: 'FREEZE', w: 17, ok: () => kittens.filter(k => !k.boss).length >= 4 || kittens.some(k => k.boss) },
   { id: 'spread', label: 'SPREAD SHOT', w: 17 },
   { id: 'treat', label: '2x POINTS', w: 15 },
   { id: 'fake', label: 'FAKE HEART', w: 13 },
