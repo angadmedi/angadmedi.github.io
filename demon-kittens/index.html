@@ -426,7 +426,7 @@ const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, S
   ] };
 // Chapter 4: Mr. Mike's in the dark. Lit painting underneath, dark painting on top; Dao's flashlight cuts through.
 const L4 = { n: 4, name: "Mr. Mike's", bg: 'd4/mikes.jpg', dark: 'd4/mikes-dark.jpg', SW: 2172, SH: 724, k: 1, frida: false, nades: true, startRail: 1086, flyBox: [250, 1950, 190, 330],
-  waves: [{ n: 7, big: 0 }, { n: 10, big: 0 }, { n: 12, big: 1 }],
+  waves: [{ n: 7, big: 0 }, { n: 10, big: 0 }, { n: 12, big: 1 }, { n: 0, big: 0, pizza: 1 }],
   doors: [{ x: 1468, y: 470, w: 48, drift: -160, dy: 200, grow: 2.6 }, { x: 455, y: 368, w: 40, drift: 120, dy: 260, grow: 3 }],
   fliers: [{ x: 250, y: 150 }, { x: 1080, y: 150 }, { x: 1920, y: 160 }],
   layers: [
@@ -638,6 +638,7 @@ function updateKittens(dt) {
     if (k.flash > 0) k.flash -= dt;
     if (!play) continue;
     if (k.boss) { updateBoss(k, dt); if (S.phase !== 'play') break; continue; }
+    if (k.chef) { k.rise = Math.min(1, k.rise + dt * 2); k.state = k.rise < 1 ? 'rise' : 'idle'; continue; }
     if (k.guard) continue;   // positioned by the boss
     if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
     else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .36 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
@@ -671,6 +672,7 @@ function clipFrame(name, t) {
 // draw a frame with the kitten's feet at the current origin; w = on-screen body width
 function drawCell(g, src, i, w) { const sc = w / KIT.body; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -KIT.ay * sc, KIT.cell * sc, KIT.cell * sc); }
 function kitClip(k) {
+  if (k.forceClip && S.t < k.forceUntil) return [k.forceClip, clipFrame(k.forceClip, S.t - k.forceT0)];
   const air = k.hover || k.state === 'fly';
   const want = k.state === 'charge' ? (k.hover ? 'airlunge' : 'attack') : air ? 'hover' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
   if (k.clip_ !== want) { k.clip_ = want; k.clipT0 = S.t - (KIT.clips[want].loop ? k.seed : 0); }
@@ -703,7 +705,7 @@ function drawKitten(k) {
   const charging = k.state === 'charge', warn = k.state === 'warn';
   const [clip, fi] = kitClip(k), imgName = KIT.clips[clip].f, img = IMG[imgName];
   const h = w * KH, wob = 0;
-  g2.save();
+    g2.save();
   if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
   if ((charging || k.type !== 'pop') && !k.hover && k.state !== 'fly') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
   const top = k.type === 'pop' && !charging ? y0 : y1 - h;
@@ -715,13 +717,81 @@ function drawKitten(k) {
   if (bc) { const ti = tintOf(imgName, bc); if (ti) { g2.shadowBlur = 0; const a0 = g2.globalAlpha; g2.globalAlpha = a0 * (.5 + Math.sin(S.t * 5) * .08); drawCell(g2, ti, fi, w); g2.globalAlpha = a0; } }
   if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; drawCell(g2, wi, fi, w); g2.globalAlpha = 1; } }
   g2.restore();
+  if (k.chef) {   // a little chef's toque
+    const cx = (x0 + x1) / 2, hy = top + h * .2, hw = w * .44;
+    g2.fillStyle = '#fffaf0'; g2.strokeStyle = 'rgba(60,40,60,.35)'; g2.lineWidth = 2;
+    g2.beginPath(); g2.roundRect(cx - hw / 2, hy - w * .1, hw, w * .13, 4); g2.fill(); g2.stroke();
+    for (const [dx, dy, r] of [[-.13, -.2, .13], [0, -.27, .15], [.13, -.2, .13]]) { g2.beginPath(); g2.arc(cx + dx * w, hy + dy * w, r * w, 0, 7); g2.fill(); g2.stroke(); }
+    g2.fillRect(cx - hw / 2 + 2, hy - w * .12, hw - 4, w * .06);
+  }
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
+/* ---------- Mr. Mike's finale: lights on, a chef kitty behind the counter hurls pizzas. Shoot them down until it gives up. ---------- */
+const pizzas = [], PIZZA_TIME = 40;
+function startPizza() {
+  S.lightsOn = true; S.flare = .5; SFX.thud(); setTimeout(() => SFX.thud(), 120);
+  const li = LAYERS.findIndex(l => l.id === 'counter');
+  const k = { type: 'pop', li, key: 'chef', x: 1160, clip: 445, w: 118, show: 1, slide: 0, ptop: 0, rise: 0, chef: true, big: false, hp: 1e9, state: 'rise', t: 0, idle: 1e9, seed: rand(0, 9) };
+  kittens.push(k); S.pizza = { k, t: 0, next: 2.4, hits: 0 }; S.railGoal = k.x - VIEW.vw / 2; setTimeout(() => { S.railGoal = null; }, 1800);
+  music('lurk', true, 1.15); banner('LIGHTS ON!', 'Shoot the pizzas before they hit you!', 2600); setTimeout(() => SFX.cackle(), 400);
+}
+function pizzaTick(dt) {
+  const P = S.pizza; if (!P) return;
+  P.t += dt; const el = P.t, k = P.k;
+  if (el >= PIZZA_TIME) return pizzaWin();
+  P.next -= dt;
+  if (P.next <= .35 && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'warning', forceT0: S.t, forceUntil: S.t + .35 }); }
+  if (P.next <= 0) {
+    P.wind = false; P.next = Math.max(.55, 1.5 - el * .024) * rand(.85, 1.15);
+    Object.assign(k, { forceClip: 'swat', forceT0: S.t, forceUntil: S.t + .45 });
+    const n = el > 15 && Math.random() < .3 ? 2 : 1;
+    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + rand(-20, 20), y0: k.clip - k.w * KH * .55, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.3, 2.2 - el * .022), rot: rand(0, 6), spin: rand(-7, 7) });
+    SFX.flutter?.();
+  }
+  for (let i = pizzas.length - 1; i >= 0; i--) {
+    const z = pizzas[i]; z.t += dt / z.dur; z.rot += z.spin * dt;
+    if (z.t >= 1) { pizzas.splice(i, 1); splats.push({ x: z.ex, y: z.ey, t: 0 }); toast('PIZZA TO THE FACE!'); hurt(); if (S.phase !== 'play') return; }
+  }
+}
+const splats = [];
+function pizzaPos(z) {
+  const t = Math.max(0, z.t), [sx, sy] = toScreen(z.x0, z.y0), e = t ** 1.5;
+  return { x: sx + (z.ex - sx) * e, y: sy + (z.ey - sy) * e - Math.sin(Math.PI * t) * innerHeight * .16, r: 10 + (Math.min(innerWidth, innerHeight) * .24 - 10) * t ** 2.2 };
+}
+function pizzaAt(sx, sy) { for (let i = pizzas.length - 1; i >= 0; i--) { const z = pizzas[i]; if (z.t < .08) continue; const q = pizzaPos(z); if ((sx - q.x) ** 2 + (sy - q.y) ** 2 < (q.r * 1.25 + 14) ** 2) return z; } return null; }
+function smashPizza(z, sx, sy) {
+  pizzas.splice(pizzas.indexOf(z), 1); S.pizza.hits++; S.score += 150; hud(); sfx.hit();
+  const [x, y] = toScene(sx, sy); burst(x, y, 18, ['#ffd86a', '#c8341f', '#e3a04a', '#fff3c4'], 320, .6);
+}
+function drawPizzas() {
+  if (!pizzas.length && !splats.length) return;
+  const dpr = VIEW.dpr; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const z of pizzas) { if (z.t < 0) continue; const q = pizzaPos(z); g2.save(); g2.translate(q.x, q.y); g2.rotate(z.rot); const r = q.r;
+    g2.shadowColor = 'rgba(0,0,0,.35)'; g2.shadowBlur = r * .3; g2.shadowOffsetY = r * .12;
+    g2.fillStyle = '#d98b3a'; g2.beginPath(); g2.arc(0, 0, r, 0, 7); g2.fill(); g2.shadowColor = 'transparent';
+    g2.fillStyle = '#c8341f'; g2.beginPath(); g2.arc(0, 0, r * .86, 0, 7); g2.fill();
+    g2.fillStyle = '#ffd86a'; g2.beginPath(); for (let a = 0; a < 7; a += .5) { const rr = r * (.72 + Math.sin(a * 5) * .06); a ? g2.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g2.moveTo(rr, 0); } g2.closePath(); g2.fill();
+    g2.fillStyle = '#b3261e'; for (const [a, d] of [[.3, .45], [1.9, .5], [3.4, .42], [4.8, .52], [2.6, .12], [5.8, .2]]) { g2.beginPath(); g2.arc(Math.cos(a) * r * d, Math.sin(a) * r * d, r * .13, 0, 7); g2.fill(); }
+    g2.strokeStyle = 'rgba(150,80,20,.4)'; g2.lineWidth = Math.max(1, r * .03); for (let a = 0; a < 6.28; a += 1.047) { g2.beginPath(); g2.moveTo(0, 0); g2.lineTo(Math.cos(a) * r * .86, Math.sin(a) * r * .86); g2.stroke(); }
+    g2.restore(); }
+  for (let i = splats.length - 1; i >= 0; i--) { const sp = splats[i]; sp.t += S.dtLast || .016; const a = Math.max(0, 1 - Math.max(0, sp.t - 1.2) / .6); if (a <= 0) { splats.splice(i, 1); continue; }
+    g2.globalAlpha = a; const R = Math.min(innerWidth, innerHeight) * .3; g2.fillStyle = '#ffd86a';
+    for (let j = 0; j < 9; j++) { const an = j * .7, d = R * (j ? .55 : 0); g2.beginPath(); g2.arc(sp.x + Math.cos(an) * d, sp.y + Math.sin(an) * d + sp.t * 30, R * (j ? .28 : .62), 0, 7); g2.fill(); }
+    g2.fillStyle = '#c8341f'; for (let j = 0; j < 5; j++) { g2.beginPath(); g2.arc(sp.x + Math.cos(j * 1.3) * R * .35, sp.y + Math.sin(j * 1.3) * R * .3 + sp.t * 30, R * .1, 0, 7); g2.fill(); }
+    g2.globalAlpha = 1; }
+}
+function pizzaWin() {
+  const P = S.pizza; S.pizza = null; pizzas.length = 0; kittens.splice(kittens.indexOf(P.k), 1);
+  S.phase = 'won'; sfx.fanfare(); music('caper', true); S.score += 2000; hud();
+  banner('You survived!', 'The pizza kitty is out of dough', 2400);
+  setTimeout(async () => { if (S.phase !== 'won') return; hudOn(false); await playStory4b(); showLevelEnd(); }, 2600);
+}
+
 /* ---------- Mr. Mike's: the flashlight ---------- */
 function beamHolder() { const act = activePlayers(); return act.length > 1 ? players[1] : act[0] || players[0]; }   // two players: Dao holds the light
 function beamR() { return Math.min(innerWidth, innerHeight) * (activePlayers().length > 1 ? .21 : .17); }        // radius in screen px
 function litK(k) {
-  if (!LV.dark || S.flare > 0 || ['won', 'lvl'].includes(S.phase)) return true;
+  if (!LV.dark || S.flare > 0 || S.lightsOn || ['won', 'lvl'].includes(S.phase)) return true;
   const [bx, by] = aimScene(beamHolder().aim), R = beamR() / VIEW.s * .9, [x0, y0, x1, y1] = kRect(k);
   const cx = clamp(bx, x0, x1), cy = clamp(by, y0, y1); return (cx - bx) ** 2 + (cy - by) ** 2 < R * R;
 }
@@ -734,6 +804,7 @@ function drawDark() {
   if (!LV.dark) return;
   const dpr = VIEW.dpr, W = cv.width, H = cv.height;
   if (!dkCv || dkCv.width !== W || dkCv.height !== H) { dkCv = document.createElement('canvas'); dkCv.width = W; dkCv.height = H; }
+  if (S.lightsOn && !(S.flare > 0)) return;
   const d = dkCv.getContext('2d'), fl = ['won', 'lvl'].includes(S.phase) ? 1 : Math.max(0, S.flare || 0);   // lights come on when the room is clear
   d.globalCompositeOperation = 'source-over'; d.setTransform(1, 0, 0, 1, 0, 0); d.fillStyle = '#05040a'; d.fillRect(0, 0, W, H);
   d.setTransform(g2.getTransform()); const dim = IMG[LV.dark]; if (dim?.complete) d.drawImage(dim, 0, 0);
@@ -767,7 +838,7 @@ function drawDark() {
   g2.restore();
 }
 function hitTest(x, y) {
-  const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || !!b.guard - !!a.guard || b.w - a.w);   // bodyguards soak shots meant for the boss
+  const order = kittens.filter(k => !k.chef).sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || !!b.guard - !!a.guard || b.w - a.w);   // bodyguards soak shots meant for the boss
   for (const k of order) { if (!litK(k)) continue; const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .06, padY = (y1 - y0) * .06; if (x > x0 - padX && x < x1 + padX && y > y0 - padY && y < y1 + padY) return k; }
   // phone aim trails the hand a little: forgive shots that land where a moving kitten just was
   if (S.mode === 'phone') for (const k of order) {
@@ -816,6 +887,11 @@ function drawScene() {
   }
 }
 function drawBossBar() {
+  if (S.pizza) { const f = 1 - S.pizza.t / PIZZA_TIME, W = Math.min(560, innerWidth * .5), x = (innerWidth - W) / 2, y = 64, left = Math.ceil(PIZZA_TIME - S.pizza.t);
+    g2.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0); g2.fillStyle = 'rgba(30,18,40,.75)'; g2.beginPath(); g2.roundRect(x - 6, y - 6, W + 12, 30, 15); g2.fill();
+    g2.fillStyle = '#ffd86a'; g2.beginPath(); g2.roundRect(x, y, W * f, 18, 9); g2.fill();
+    g2.font = '24px "Luckiest Guy", sans-serif'; g2.textAlign = 'center'; g2.fillStyle = '#fff'; g2.strokeStyle = '#3b2a4a'; g2.lineWidth = 6;
+    const lbl = 'PIZZA KITTY  ·  SURVIVE ' + left + 's'; g2.strokeText(lbl, innerWidth / 2, y + 52); g2.fillText(lbl, innerWidth / 2, y + 52); return; }
   const b = kittens.find(k => k.boss); if (!b || b.state === 'enter' && b.t < .6) return;
   const W = Math.min(560, innerWidth * .5), x = (innerWidth - W) / 2, y = 64, f = Math.max(0, b.hp / b.max), two = activePlayers().length > 1;
   g2.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
@@ -847,6 +923,7 @@ function startWave(n) {
   if (n > 1 && S.lives < 5) { S.lives++; hud(); toast('Wave cleared · +1 heart'); }   // a breather between waves
   S.wave = n; queue = [];
   const w = WAVES[n - 1];
+  if (w.pizza) { hud(); startPizza(); return; }
   for (let i = 0; i < w.n; i++) queue.push(false);
   for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
   if (w.boss) queue.unshift('boss');
@@ -864,7 +941,8 @@ function startGame(n = LV.n) {
   if (S.ch3 && arguments.length === 0) return startChase();
   endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
-  Object.assign(S, { flare: 0, flareCd: 0, phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
+  S.pizza = null; pizzas.length = 0;
+  Object.assign(S, { lightsOn: false, flare: 0, flareCd: 0, phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
@@ -924,6 +1002,7 @@ function fire(p) {
 }
 function shoot(p, ax, ay, extra) {
   const at = (nx, ny) => toScene((nx + 1) / 2 * innerWidth, (1 - ny) / 2 * innerHeight);
+  if (S.pizza) { const sx = (ax + 1) / 2 * innerWidth, sy = (1 - ay) / 2 * innerHeight, z = pizzaAt(sx, sy); if (z) { smashPizza(z, sx, sy); return; } }
   let [x, y] = at(ax, ay), pk = pickAt(x, y), k = pk ? null : hitTest(x, y);
   if (!pk && !k) { const m = magnetize(ax, ay); if (m) { const [mx, my] = at(m[0], m[1]); const pk2 = pickAt(mx, my), k2 = pk2 ? null : hitTest(mx, my); if (pk2 || k2) { pk = pk2; k = k2; x = mx; y = my; ax = m[0]; ay = m[1]; } } }
   if (pk) grabPickup(pk, p);
@@ -1069,6 +1148,34 @@ async function playStory4() {
   } finally {
     if (flick) clearInterval(flick);
     ST.seen4 = true; ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
+// after the pizza fight: Mike tackles the chef kitty, the freezer is an elevator, Meow Tse Tung waits below
+const hasArt = n => new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = 'art/story4/' + n + '.webp'; });
+async function playStory4b() {
+  S.phase = 'story'; show('story', true); stage.innerHTML = ''; music('caper', true, 1);
+  const pn = async (n, from, to, dur, fade) => panel('../story4/' + ((await hasArt(n)) ? n : 'mikes-lit'), from, to, dur, fade);
+  try {
+    await pn('e03', 'scale(1.15)', 'scale(1.04)', 3000, 200); SFX.thud(); shake(16, 600); S.shake = .6;
+    await say('Mike', 'GET OUTTA MY KITCHEN!'); await wait(2000);
+    await pn('e04', 'scale(1.05)', 'scale(1.12) translate(-1%,0)', 12000, 600); await wait(600);
+    await say('Dao', '…Who are you?'); await wait(1600);
+    await say('Mike', 'Mike. It\u2019s my place.'); await wait(1900);
+    await say('Mike', 'That cat\u2019s boss wanted it for what\u2019s underneath.'); await wait(2400);
+    await say('Janet', 'What\u2019s underneath?'); await wait(1500);
+    await say('Mike', 'A secret lair.'); await wait(2000);
+    await pn('e05', 'scale(1.04)', 'scale(1.1)', 10000, 600); await wait(600);
+    await say('Mike', 'Take the freezer.'); await wait(1600);
+    await say('Dao', 'The freezer?'); await wait(1400);
+    await say('Mike', 'It\u2019s an elevator.'); await wait(1600);
+    await say('Janet', 'Of course it is.'); await wait(2000);
+    SFX.thud(); await wait(400);
+    await pn('e06', 'scale(1.2)', 'scale(1.03)', 5000, 400); SFX.laugh(.8); shake(10, 700); music('lurk', true, 1.1); await wait(1200);
+    await say('Meow Tse Tung', 'I\u2019ve been waiting for you.'); await wait(2600);
+    $('storyTitle').innerHTML = 'Chapter 5<small>The Lava Lair</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2400);
+  } finally {
+    ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
 }
@@ -1271,9 +1378,9 @@ function showLevelEnd() {
   S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
   const one = LV.n === 1;
   if (LV.n === 4) {
-    $('lvlKicker').textContent = "Level 4 complete · Mr. Mike's"; $('lvlTitle').textContent = 'Lights on!';
-    $('lvlText').textContent = 'No Frida here… but there are tiny chocolate paw prints leading out the back door.';
-    $('lvlNext').innerHTML = '<b>Next: Level 5 · The chocolate store</b> (coming soon)';
+    $('lvlKicker').textContent = "Level 4 complete · Mr. Mike's"; $('lvlTitle').textContent = 'Going down…';
+    $('lvlText').textContent = "Mike's freezer is an elevator, and Meow Tse Tung is waiting at the bottom.";
+    $('lvlNext').innerHTML = '<b>Next: Level 5 · The lava lair</b> (coming soon)';
     $('nextLvl').classList.add('hidden'); S.lvl3 = false; $('lvlScore').textContent = S.score.toLocaleString();
     $('lvlEnd').querySelector('.againHint').textContent = 'Drop a thumb to play again';
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
@@ -1878,7 +1985,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { e01: 'outdoor', e02: 'eyes', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'tense', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
@@ -1930,7 +2037,7 @@ function sfxTick(now) {
   g.restore(); g.globalAlpha = 1; g.shadowBlur = 0;
 }
 requestAnimationFrame(sfxTick);
-const SPK = { 'Janet & Dao': '#e8436f', Janet: '#ff6fa8', Dao: '#25a9b3', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a' };
+const SPK = { 'Janet & Dao': '#e8436f', Janet: '#ff6fa8', Dao: '#25a9b3', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a', Mike: '#2f7d3a' };
 async function say(who, text) {
   const c = $('cap'); c.classList.add('on');
   const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + (SPK[who] || '#3b2a4a') + '">' + who + '</b>';
@@ -2358,15 +2465,16 @@ function loop(now) {
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
     else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
-    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else if (LV.n === 4) { music('caper', true); sfx.fanfare(); S.flare = 1.2; banner('Mr. Mike’s is clear!', 'Wait… what’s that smell?', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else if (LV.n === 4) { /* the pizza finale ends this level */ } else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
   updateKittens(dt);
+  if (S.phase === 'play') pizzaTick(dt);
   updatePickups(dt);
   if (S.phase === 'play' && frida.state === 'sofa' && kittens.length && Math.random() < dt / 7) { sfx.fridaMew(); pop('mew!', frida.x, frida.y - frida.h - 10, 'small'); }
   S.shake = Math.max(0, S.shake - dt * 1.6);
   updateParts(dt); updateRings(dt);
-  drawScene(); drawBossBar();
+  drawScene(); drawPizzas(); drawBossBar();
 
   if (S.phase === 'chase') chaseTick();
   // crosshairs
@@ -2376,13 +2484,13 @@ function loop(now) {
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
     if (S.phase !== 'chase') p.cross.style.opacity = LV.dark && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
     const [sx, sy] = aimScene(p.aim);
-    p.cross.classList.toggle('hot', S.phase === 'play' && !!(hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
+    p.cross.classList.toggle('hot', S.phase === 'play' && !!((S.pizza && pizzaAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight)) || hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
   }
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK };
+if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b };
 }
 </script>
 </body>
