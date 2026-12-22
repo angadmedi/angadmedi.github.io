@@ -428,15 +428,18 @@ $('go').onclick = () => { enableTilt(); start(); };
 /* ---------- phone as Janet's wheel: laptop shows a QR, the phone (wheel.html) streams its turn angle ---------- */
 const PH = { on: false, a: 0 };
 (async function phoneWheel() {
-  if (EMBED || matchMedia('(pointer:coarse)').matches) return;
+  if (EMBED || Math.min(innerWidth, innerHeight) < 500) return;          // the laptop/TV shows the code; a phone opening this page just plays
+  const st = t => $('qrst').textContent = t;
+  $('qrbox').style.display = 'flex'; $('qr').innerHTML = '<div style="color:#2b1d36;font:700 14px system-ui;display:grid;place-items:center;height:100%">Loading…</div>';
   const load = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
-  try { await load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); } catch (e) { return; }
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+  const url = location.origin + location.pathname.replace(/chase\.html$/, '').replace(/\/?$/, '/') + 'wheel.html#' + code;
+  try { await load('lib/qrcode.js'); const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); }
+  catch (e) { $('qr').innerHTML = ''; }
+  st('Waiting for phone… (code ' + code + ')');
+  try { await load('lib/peerjs.min.js'); } catch (e) { return st('Couldn’t load the phone connection. Check the internet and reload.'); }
   const peer = new Peer('dkchase-' + code);
-  peer.on('open', () => {
-    const url = location.href.replace(/chase\.html.*$/, 'wheel.html') + '#' + code, q = qrcode(0, 'M'); q.addData(url); q.make();
-    $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); $('qrbox').style.display = 'flex';
-  });
+  peer.on('error', e => st('Phone connection problem (' + e.type + '). Reload to try again.'));
   peer.on('connection', conn => conn.on('data', d => {
     if (d.t === 'hi') { PH.on = true; S.auto = false; $('qrst').textContent = 'Phone connected ✓ Tap the phone to start'; $('qrst').style.opacity = 1; toast('Wheel connected'); }
     else if (d.t === 'w') { PH.a = d.a; if (S.on && !S.auto && d.l !== S.lane) { S.lane = clamp(d.l, -1, 1); } }
