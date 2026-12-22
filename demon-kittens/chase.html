@@ -325,7 +325,7 @@ function cluster() {
 const NAV = { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 6, n: 0 };
 const NAV_IDLE = [['Continue on NY-73 for 2 mi', '⬆'], ['Driver: Janet. Passenger: sulking.', '☺'], ['Eco mode unavailable', '🍃'], ['Speed camera ahead. Smile, Dao.', '📷'],
   ['Incoming call: Rachel', '📞'], ['Turn left in 300 ft. Or don\'t.', '↰'], ['Fur detected on sensors', '⚠'], ['Lane assist: please stop shooting from the passenger seat', '⚠'],
-  ['Traffic: 9 demon kittens ahead', '🐾'], ['Recalculating…', '↻'], ['Do not tell Rachel.', '🤫'], ['Your M4 is not a tank.', '⚠']];
+  ['Traffic: 9 demon kittens ahead', '🐾'], ['Recalculating…', '↻'], ['Do not tell Rachel.', '🤫'], ['Your M4 is not a tank.', '⚠'], ['Destination: suspicious pizzeria', '🔎'], ['Evidence on board: 1 pizza box', '🍕']];
 function navSay(msg, icon = '⚠', hold = 3.2, force = false) { if (!force && S.t < NAV.until - 1.5) return; Object.assign(NAV, { msg, icon, until: S.t + hold, idleAt: S.t + hold + rand(4, 7) }); }
 function navTick() {
   if (!S.on) return;
@@ -458,7 +458,7 @@ let last = 0;
 function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (S.on) update(dt); render(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); Object.assign(NAV, { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 6 }); EM.t = -9; ents.length = 0; spawnT = 2.5; heartT = 8; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
-function finish(won) { if (!S.on) return; navSay(won ? 'You have arrived. Pizza.' : 'Route cancelled.', won ? '🍕' : '📵', 99, true); S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
+function finish(won) { if (!S.on) return; navSay(won ? 'You have arrived. Investigate quietly.' : 'Route cancelled.', won ? '🔎' : '📵', 99, true); S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to Mr. Mike\'s. Time to find out why the kittens love this place… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
 /* ---------- tilt steering: hold the phone like a wheel, tip left/right to change lanes ---------- */
 const TILT = { on: false, zero: null, lane: 0, x: 0 };
 function tiltAngle(e) {   // left/right tilt in degrees, whichever way the phone is held

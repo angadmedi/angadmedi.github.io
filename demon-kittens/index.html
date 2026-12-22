@@ -1026,7 +1026,7 @@ addEventListener('message', e => {
     if (m.won) { sfx.fanfare(); music('caper', true); } else { sfx.over(); music('caper', true, .85); }
     $('lvlKicker').textContent = m.won ? 'Level 3 complete · The Chase' : 'Level 3 · The Chase';
     $('lvlTitle').textContent = m.won ? 'Welcome to Lake Placid!' : 'Wrecked!';
-    $('lvlText').textContent = m.won ? "You made it to town. Mr. Mike's is just ahead…" : 'The kittens won this round. Back in the car!';
+    $('lvlText').textContent = m.won ? "You made it to Mr. Mike's. Time to find out why the kittens love this place…" : 'The kittens won this round. Back in the car!';
     $('lvlNext').innerHTML = m.won ? '<b>Next: Level 4 · The city square</b> (coming soon)' : '';
     $('nextLvl').classList.toggle('hidden', m.won); $('nextLvl').textContent = 'Drive again';
     $('lvlScore').textContent = S.score.toLocaleString();
