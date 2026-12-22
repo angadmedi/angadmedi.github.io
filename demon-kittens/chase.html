@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Demon Cats · The Chase (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#120a18;overflow:hidden;font-family:Nunito,sans-serif;color:#fff4df;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(16px,3vh) max(20px,3vw);pointer-events:none;font:400 clamp(22px,3vw,44px) "Luckiest Guy",sans-serif;text-shadow:0 3px 0 #3b2a4a}
+#dist{text-align:center;font-size:clamp(16px,2vw,28px)}
+#bar{width:min(40vw,420px);height:12px;border-radius:8px;background:rgba(0,0,0,.4);margin-top:6px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,244,223,.5)}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6fa8,#ffd84a)}
+#cross{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;left:50%;top:40%;background:url(art/scopes/janet-idle.png) center/contain no-repeat;pointer-events:none;z-index:5}
+#cross.hot{background-image:url(art/scopes/janet-locked.png)}
+#cross.shot{background-image:url(art/scopes/janet-hit.png)}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(14,6,22,.55);z-index:9}
+.ov.hidden{display:none}
+.card{text-align:center;max-width:min(680px,90vw);background:linear-gradient(180deg,rgba(52,24,70,.95),rgba(28,12,40,.96));border-radius:26px;padding:28px 32px;box-shadow:0 0 0 3px rgba(255,244,223,.18),0 30px 70px rgba(0,0,0,.6)}
+.card h1{font:400 clamp(34px,5vw,62px)/1 "Luckiest Guy",sans-serif;margin:0 0 10px;color:#fff;text-shadow:0 5px 0 #e8436f}
+.card p{font-size:clamp(16px,1.8vw,21px);line-height:1.45;margin:8px 0}
+.card button{margin-top:14px;font:900 22px Nunito,sans-serif;padding:14px 30px;border:0;border-radius:18px;cursor:pointer;color:#3a1640;background:linear-gradient(180deg,#ffd3e6,#ff7cb5 22%,#f0468e);box-shadow:0 0 0 3px rgba(255,244,223,.9),0 9px 0 3px #6a1c4f}
+kbd{background:rgba(255,255,255,.15);border-radius:6px;padding:1px 8px;font:800 .9em Nunito,sans-serif}
+#touch{position:fixed;bottom:4vh;left:0;right:0;display:none;justify-content:space-between;padding:0 4vw;z-index:6}
+#touch button{width:22vw;max-width:150px;height:84px;border-radius:24px;border:0;font:400 40px "Luckiest Guy";color:#3a1640;background:rgba(255,244,223,.85)}
+@media (pointer:coarse){#touch{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="score">0</div><div id="dist">Lake Placid · <span id="mi">2.0</span> mi<div id="bar"><i></i></div></div><div id="hearts"></div></div>
+<div id="cross"></div>
+<div id="touch"><button id="tl" aria-label="Steer left">◀</button><button id="tr" aria-label="Steer right">▶</button></div>
+<div class="ov" id="start"><div class="card">
+  <h1>The Chase</h1>
+  <p>Prototype for Chapter 3. Janet drives the M4, Dao shoots.</p>
+  <p><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> change lanes &nbsp;·&nbsp; mouse to aim, click to fire</p>
+  <p>Dodge or blast the kittens running at you. Flyers dive at the windshield. Yarn balls must be dodged.</p>
+  <p style="opacity:.7;font-size:15px">Press <kbd>T</kbd> to let the car steer itself.</p>
+  <button id="go">Drive</button>
+</div></div>
+<div class="ov hidden" id="end"><div class="card"><h1 id="endT">You made it!</h1><p id="endP"></p><button id="again">Drive again</button></div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const W = 1920, H = 1080, HZ = 318;            // art space; horizon sits behind the windshield, above the dash
+const ART = 'art/';
+const IMG = {};
+['m4/dash-0.webp', 'm4/dash-30.webp', 'm4/dash-60.webp', 'm4/dash-90.webp', 'm4/wheel.webp', 'd3/spruce.webp', 'd3/lamp-post.webp', 'd3/birches.webp',
+ 'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'kit/hit.webp', 'kit/defeat.webp'].forEach(n => { const i = new Image(); i.src = ART + n; IMG[n] = i; });
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- view: 1920x1080 art space scaled to cover the screen ---------- */
+let VS = 1, VX = 0, VY = 0, DPR = 1;
+function layout() {
+  DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR;
+  VS = Math.max(innerWidth / W, innerHeight / H); VX = (innerWidth - W * VS) / 2; VY = (innerHeight - H * VS) / 2;
+}
+addEventListener('resize', layout); layout();
+const toArt = (x, y) => [(x - VX) / VS, (y - VY) / VS];
+
+/* ---------- the road: classic pseudo-3D segments ---------- */
+const SEG = 200, ROAD = 2000, LANES = 3, DRAW = 300, CAM_H = 1100, DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180);
+const MAXV = SEG * 62, TRACK = 7600;          // ~2 minutes at top speed
+const segs = [];
+(function build() {
+  let curve = 0, hill = 0, i = 0;
+  const add = (n, c, h) => { for (let k = 0; k < n; k++, i++) { const e = k < n * .25 ? k / (n * .25) : k > n * .75 ? (n - k) / (n * .25) : 1; segs.push({ i, curve: c * e, y: 0, hillT: h }); } };
+  add(140, 0, 0);
+  while (i < TRACK) { const n = Math.floor(rand(160, 380)); add(n, Math.random() < .25 ? 0 : rand(-4.5, 4.5) * (Math.random() < .5 ? 1 : -1) * .6, 0); }
+  let y = 0; segs.forEach((s, k) => { y += Math.sin(k / 90) * 9 + Math.sin(k / 37) * 4; s.y = y; });
+  // roadside props
+  segs.forEach((s, k) => {
+    s.props = [];
+    if (k % 6 === 0) s.props.push({ img: 'd3/spruce.webp', x: rand(1.35, 2.6) * (Math.random() < .5 ? -1 : 1), w: rand(900, 1300) });
+    if (k % 23 === 0) s.props.push({ img: 'd3/birches.webp', x: rand(1.5, 2.4) * (Math.random() < .5 ? -1 : 1), w: 700 });
+    if (k % 40 === 0) s.props.push({ img: 'd3/lamp-post.webp', x: 1.2 * (k % 80 ? 1 : -1), w: 380 });
+  });
+})();
+const segAt = z => segs[Math.floor(z / SEG) % segs.length];
+
+/* ---------- game state ---------- */
+const S = { on: false, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: false, hearts: 5, score: 0, t: 0, shake: 0, flash: 0, mtn: 0, splats: [], parts: [], aim: [W / 2, 360], over: false };
+const ents = [];
+const LANEX = [-2 / 3, 0, 2 / 3];
+function hud() { $('score').textContent = S.score.toLocaleString(); $('hearts').textContent = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(Math.max(0, 5 - S.hearts)); }
+
+/* ---------- sprites: kitten strips are 512px cells, feet at (256,450) ---------- */
+const CLIP = { run: [8, 1], hover: [8, 1], airlunge: [8, 1], hit: [4, 1], defeat: [14, 1] };
+function frame(name, t, loop = true) { const n = CLIP[name][0], f = Math.floor(t * 12); return loop ? f % n : Math.min(n - 1, f); }
+function drawKit(name, f, x, y, w, a = 1) { const im = IMG['kit/' + name + '.webp']; if (!im.complete) return; const sc = w / 245; g.globalAlpha = a; g.drawImage(im, f * 512, 0, 512, 512, x - 256 * sc, y - 450 * sc, 512 * sc, 512 * sc); g.globalAlpha = 1; }
+
+/* ---------- spawning ---------- */
+let spawnT = 2.5;
+function spawn() {
+  const prog = S.pos / (TRACK * SEG), r = Math.random(), z = S.pos + SEG * (DRAW - 10);
+  if (r < .5) ents.push({ type: 'runner', z, x: LANEX[Math.floor(Math.random() * 3)], vz: -rand(2500, 4200), w: 520, hp: 1, t: rand(0, 2) });
+  else if (r < .78) ents.push({ type: 'flyer', z: S.pos + SEG * rand(70, 110), x: rand(-.8, .8), hy: rand(1300, 2100), vz: MAXV * .78, w: 560, hp: 1, t: rand(0, 2), dive: rand(2.5, 4.5) });
+  else ents.push({ type: 'yarn', z, x: LANEX[Math.floor(Math.random() * 3)], vz: 0, w: 380, hp: 3, t: 0, col: ['#ff6fa8', '#25e3ed', '#ffd84a'][Math.floor(Math.random() * 3)] });
+  spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3);
+}
+
+/* ---------- input ---------- */
+const keys = {};
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (!S.on) return;
+  if (['a', 'arrowleft'].includes(e.key.toLowerCase())) lane(-1);
+  if (['d', 'arrowright'].includes(e.key.toLowerCase())) lane(1);
+  if (e.key.toLowerCase() === 't') { S.auto = !S.auto; toast(S.auto ? 'Auto-steer on' : 'Auto-steer off'); } });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
+function lane(d) { S.lane = clamp(S.lane + d, -1, 1); }
+const cross = $('cross');
+addEventListener('pointermove', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); });
+cv.addEventListener('pointerdown', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); if (S.on) shoot(); });
+$('tl').onpointerdown = e => { e.stopPropagation(); lane(-1); };
+$('tr').onpointerdown = e => { e.stopPropagation(); lane(1); };
+
+/* ---------- audio: engine hum + zaps ---------- */
+let AC, eng, engG;
+function audio() {
+  if (AC) return; AC = new (window.AudioContext || window.webkitAudioContext)();
+  eng = AC.createOscillator(); eng.type = 'sawtooth'; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; engG = AC.createGain(); engG.gain.value = .035;
+  eng.connect(f).connect(engG).connect(AC.destination); eng.start();
+}
+function tone(f0, f1, d, type = 'square', v = .08) { if (!AC) return; const o = AC.createOscillator(), gg = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); gg.gain.setValueAtTime(v, t); gg.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(gg).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+function thud() { tone(140, 40, .35, 'sine', .3); }
+
+/* ---------- shooting ---------- */
+let lastRects = [];
+function shoot() {
+  tone(1400, 300, .12, 'square', .05);
+  cross.classList.add('shot'); setTimeout(() => cross.classList.remove('shot'), 160);
+  const [ax, ay] = S.aim;
+  // nearest first so you hit what's in front
+  const hits = lastRects.filter(r => ax > r.x0 - 10 && ax < r.x1 + 10 && ay > r.y0 - 10 && ay < r.y1 + 10).sort((a, b) => a.e.z - b.e.z);
+  for (const s of S.splats) if (ax > s.x - s.w * .45 && ax < s.x + s.w * .45 && ay > s.y - s.w * 1.2 && ay < s.y) { s.hp--; if (s.hp <= 0) { s.dead = 0; S.score += 150; hud(); tone(900, 1800, .15, 'triangle', .08); } return; }
+  if (!hits.length) return;
+  const e = hits[0].e; e.hp--;
+  burst(ax, ay, e.type === 'yarn' ? e.col : '#ff6fa8', 10);
+  if (e.hp <= 0) { e.dead = 0; S.score += e.type === 'flyer' ? 200 : e.type === 'yarn' ? 120 : 100; hud(); tone(600, 1400, .18, 'triangle', .09); }
+}
+function burst(x, y, col, n) { for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-420, 420), vy: rand(-520, 120), life: rand(.4, .8), col }); }
+function hurt(why) {
+  S.hearts--; hud(); S.shake = .7; S.flash = .5; thud(); toast(why);
+  if (S.hearts <= 0) finish(false);
+}
+let toastT;
+function toast(t) { let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; Object.assign(el.style, { position: 'fixed', left: '50%', top: '18vh', transform: 'translateX(-50%)', font: '400 clamp(22px,3vw,40px) "Luckiest Guy",sans-serif', textShadow: '0 4px 0 #3b2a4a', pointerEvents: 'none', zIndex: 7 }); document.body.append(el); } el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 1300); }
+
+/* ---------- update ---------- */
+function update(dt) {
+  S.t += dt;
+  const prog = S.pos / (TRACK * SEG);
+  S.v = Math.min(MAXV, S.v + MAXV * .35 * dt);
+  // auto-steer: pick the safest lane
+  if (S.auto) { const lanes = [-1, 0, 1].map(l => ents.filter(e => !e.dead && e.type !== 'flyer' && e.z - S.pos < SEG * 60 && Math.abs(e.x - LANEX[l + 1]) < .3).length); const best = lanes.indexOf(Math.min(...lanes)); if (lanes[S.lane + 1] > lanes[best]) S.lane = best - 1; }
+  const tx = LANEX[S.lane + 1], seg = segAt(S.pos);
+  const prev = S.px; S.px += (tx - S.px) * Math.min(1, dt * 6) - seg.curve * .0042 * (S.v / MAXV);
+  S.steer += (((S.px - prev) / dt) * 60 + seg.curve * 8 - S.steer) * Math.min(1, dt * 8);
+  S.pos += S.v * dt; S.mtn += seg.curve * S.v / MAXV * dt * 14;
+  if (S.pos >= (TRACK - DRAW - 5) * SEG) return finish(true);
+  spawnT -= dt; if (spawnT <= 0 && prog < .97) spawn();
+  for (const e of ents) {
+    e.t += dt;
+    if (e.type === 'flyer') { e.dive -= dt; e.z += (e.dive > 0 ? e.vz : MAXV * .45) * dt; }
+    else e.z += e.vz * dt;
+    const rel = e.z - S.pos;
+    if (e.dead === undefined && rel < SEG * 3) {
+      if (e.type === 'flyer') { e.dead = 1; S.splats.push({ x: W / 2 + rand(-420, 420), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('SPLAT! Shoot it off the glass!'); }
+      else if (Math.abs(e.x - S.px) < .34) { e.dead = 1; e.type === 'yarn' ? hurt('Yarn ball!') : (S.splats.push({ x: W / 2 + rand(-300, 300), y: rand(500, 560), w: 470, t: 0, hp: 2 }), hurt('Kitten on the windshield!')); }
+      else e.dead = 1;
+    }
+  }
+  for (let i = ents.length - 1; i >= 0; i--) if (ents[i].dead !== undefined || ents[i].z - S.pos < 0) { const e = ents[i]; if (e.dead === 0) S.poofs = (S.poofs || []).concat([{ x: e.sx, y: e.sy, w: e.sw, t: 0 }]); ents.splice(i, 1); }
+  for (let i = S.splats.length - 1; i >= 0; i--) { const s = S.splats[i]; s.t += dt; if (s.dead === 0 || s.t > 5) { if (s.dead === 0) S.poofs = (S.poofs || []).concat([{ x: s.x, y: s.y, w: s.w * .7, t: 0 }]); S.splats.splice(i, 1); } }
+  for (let i = S.parts.length - 1; i >= 0; i--) { const p = S.parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; if (p.life <= 0) S.parts.splice(i, 1); }
+  S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
+  $('mi').textContent = Math.max(0, 2 * (1 - prog)).toFixed(1); $('bar').firstChild.style.width = (prog * 100).toFixed(1) + '%';
+  if (eng) eng.frequency.value = 40 + 70 * S.v / MAXV + Math.abs(S.steer) * .3;
+}
+
+/* ---------- render ---------- */
+const lerp = (a, b, t) => a + (b - a) * t;
+function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+function fog(c, f) { const a = hex(c), b = [255, 178, 150]; return `rgb(${Math.round(lerp(a[0], b[0], f))},${Math.round(lerp(a[1], b[1], f))},${Math.round(lerp(a[2], b[2], f))})`; }
+function poly(x1, y1, w1, x2, y2, w2, col) { g.fillStyle = col; g.beginPath(); g.moveTo(x1 - w1, y1); g.lineTo(x2 - w2, y2); g.lineTo(x2 + w2, y2); g.lineTo(x1 + w1, y1); g.fill(); }
+function mountains(off, base, amp, col, seed) {
+  g.fillStyle = col; g.beginPath(); g.moveTo(-50, HZ + 40);
+  for (let x = -50; x <= W + 50; x += 40) { const u = (x + off) / 260 + seed; g.lineTo(x, base - amp * (.55 + .45 * Math.sin(u) * Math.sin(u * .37 + 1.7) + .18 * Math.sin(u * 2.3))); }
+  g.lineTo(W + 50, HZ + 40); g.fill();
+}
+function render() {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#120a18'; g.fillRect(0, 0, innerWidth, innerHeight);
+  const sh = S.shake > 0 ? (Math.random() - .5) * 24 * S.shake : 0;
+  g.setTransform(DPR * VS, 0, 0, DPR * VS, DPR * (VX + sh), DPR * (VY + sh * .6));
+  // sky + sun
+  const sky = g.createLinearGradient(0, 0, 0, HZ + 40); sky.addColorStop(0, '#5a2f7a'); sky.addColorStop(.55, '#e8607a'); sky.addColorStop(1, '#ffb88a'); g.fillStyle = sky; g.fillRect(0, 0, W, HZ + 40);
+  g.fillStyle = 'rgba(255,230,170,.9)'; g.beginPath(); g.arc(W / 2 - S.mtn * .2, HZ - 40, 70, 0, 7); g.fill();
+  mountains(S.mtn * .5, HZ - 40, 150, '#7a4e8c', 0); mountains(S.mtn * .9, HZ - 5, 95, '#55366b', 3.1); mountains(S.mtn * 1.4, HZ + 18, 60, '#2f3f3a', 7.4);
+  // road
+  const base = segAt(S.pos), bp = (S.pos % SEG) / SEG, camY = lerp(base.y, segs[(base.i + 1) % segs.length].y, bp) + CAM_H;
+  let x = 0, dx = -base.curve * bp, maxY = H;
+  const pts = [];
+  for (let n = 0; n < DRAW; n++) {
+    const s = segs[(base.i + n) % segs.length], z0 = n * SEG - (S.pos % SEG), z1 = z0 + SEG;
+    const camX = S.px * ROAD;
+    const p = (wx, wy, wz) => { const sc = DEPTH / Math.max(1, wz); return [W / 2 + sc * (wx - camX) * W / 2, HZ - sc * (wy - camY) * W / 2, sc * ROAD * W / 2, sc]; };
+    const a = p(-x, s.y, Math.max(1, z0)), b = p(-x - dx, segs[(base.i + n + 1) % segs.length].y, z1);
+    x += dx; dx += s.curve;
+    s.screen = { x: a[0], y: a[1], w: a[2], sc: a[3] };
+    if (b[1] >= maxY || z0 <= 0) { pts.push(null); continue; }
+    const f = Math.min(1, n / DRAW) ** 1.4, alt = Math.floor((base.i + n) / 3) % 2;
+    poly(a[0], a[1], W * 3, b[0], b[1], W * 3, fog(alt ? '#5f7d3a' : '#57742f', f));
+    poly(a[0], a[1], a[2] * 1.12, b[0], b[1], b[2] * 1.12, fog(alt ? '#e4e0d6' : '#c8343a', f));
+    poly(a[0], a[1], a[2], b[0], b[1], b[2], fog(alt ? '#4b4b55' : '#47474f', f));
+    if (alt) for (const l of [-1 / 3, 1 / 3]) poly(a[0] + a[2] * l * 2, a[1], a[2] * .02, b[0] + b[2] * l * 2, b[1], b[2] * .02, fog('#f2e6c8', f));
+    maxY = b[1]; pts.push(s);
+  }
+  // sprites far to near: props, entities
+  const draws = [];
+  for (let n = DRAW - 1; n > 0; n--) { const s = pts[n]; if (!s) continue; for (const pr of s.props) draws.push({ s, pr }); }
+  lastRects = [];
+  for (const d of draws) {
+    const { s, pr } = d, im = IMG[pr.img]; if (!im.complete) continue;
+    const w = pr.w * s.screen.sc * W / 2, h = w * im.height / im.width, sx = s.screen.x + s.screen.sc * pr.x * ROAD * W / 2;
+    g.drawImage(im, sx - w / 2, s.screen.y - h, w, h);
+  }
+  ents.slice().sort((a, b) => b.z - a.z).forEach(e => {
+    const rel = e.z - S.pos; if (rel <= 0 || rel > SEG * DRAW) return;
+    const s = segAt(e.z), sc = s.screen?.sc; if (!sc || !s.screen) return;
+    const sx = s.screen.x + sc * e.x * ROAD * W / 2, w = e.w * sc * W / 2;
+    let sy = s.screen.y;
+    if (e.type === 'flyer') sy -= e.hy * sc * W / 2 * (e.dive > 0 ? 1 : Math.max(.15, rel / (SEG * 25)));
+    e.sx = sx; e.sy = sy; e.sw = w;
+    if (e.type === 'yarn') { g.fillStyle = e.col; g.beginPath(); g.arc(sx, sy - w * .5, w * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, w * .05); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx, sy - w * .5, w * (.15 + k * .1), k, k + 2.4); g.stroke(); } lastRects.push({ e, x0: sx - w / 2, x1: sx + w / 2, y0: sy - w, y1: sy }); return; }
+    const clip = e.type === 'flyer' ? (e.dive > 0 ? 'hover' : 'airlunge') : 'run';
+    drawKit(clip, frame(clip, e.dive > 0 || e.type !== 'flyer' ? e.t : -e.dive, clip !== 'airlunge'), sx, sy, w);
+    lastRects.push({ e, x0: sx - w * .6, x1: sx + w * .6, y0: sy - w * 1.45, y1: sy });
+  });
+  // poofs
+  S.poofs = (S.poofs || []).filter(p => (p.t += 1 / 60) < 1.6);
+  for (const p of S.poofs) { const hd = 4 / 12; drawKit(p.t < hd ? 'hit' : 'defeat', p.t < hd ? frame('hit', p.t, false) : frame('defeat', p.t - hd, false), p.x, p.y, Math.max(40, p.w)); }
+  // splats on the glass
+  for (const s of S.splats) { const wob = Math.sin(s.t * 18) * 6; drawKit('airlunge', 7, s.x + wob, s.y, s.w, Math.min(1, 5 - s.t)); }
+  // particles
+  for (const p of S.parts) { g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); } g.globalAlpha = 1;
+  // cockpit
+  const mph = S.v / MAXV * 95, dash = IMG['m4/dash-' + (mph < 15 ? 0 : mph < 45 ? 30 : mph < 75 ? 60 : 90) + '.webp'];
+  if (dash.complete) g.drawImage(dash, 0, 0, W, H);
+  const wh = IMG['m4/wheel.webp'];
+  if (wh.complete) { const ww = W * .29895833, wx = W * .08385417, wy = H * .4462963, ox = ww * .501742, oy = ww * .4947735; g.save(); g.translate(wx + ox, wy + oy); g.rotate(clamp(S.steer, -70, 70) * Math.PI / 180); g.drawImage(wh, -ox, -oy, ww, ww); g.restore(); }
+  if (S.flash > 0) { g.fillStyle = `rgba(255,40,80,${S.flash * .5})`; g.fillRect(0, 0, W, H); }
+  // crosshair state
+  const [ax, ay] = S.aim; cross.classList.toggle('hot', lastRects.some(r => ax > r.x0 && ax < r.x1 && ay > r.y0 && ay < r.y1));
+}
+
+/* ---------- loop + flow ---------- */
+let last = 0;
+function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (S.on) update(dt); render(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+function start() { Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
+function finish(won) { if (!S.on) return; S.on = false; S.v = 0; $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
+$('go').onclick = start; $('again').onclick = start;
+hud();
+</script>
+</body>
+</html>
