@@ -940,6 +940,23 @@ function nadeBoom(x, y, p) {
 function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i].life -= dt; if (rings[i].life <= 0) rings.splice(i, 1); } }
 
 
+
+/* ---------- after Mega Mittens: the pizza-box clue that leads into town ---------- */
+async function driveOutro() {
+  S.phase = 'cut'; hudOn(false); clearPickups();
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  try {
+    music('caper', true, .95);
+    panel('../story3/d01', 'scale(1.14) translate(0,2%)', 'scale(1.02)', 7000, 500);
+    await wait(1100); if (ST.skip) return;
+    await say('Janet', "It's a clue."); await wait(1400); if (ST.skip) return;
+    await say('Dao', 'Yeah… looks like we\u2019re having pizza for dinner.'); await wait(2200);
+  } finally {
+    ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); stage.innerHTML = '';
+    showLevelEnd();
+  }
+}
 /* ---------- Chapter 2 mid-level twist: they think they've won, then the boss arrives ---------- */
 const HANDSHAKE = new Image(); HANDSHAKE.src = ART + 'story2/c09.webp';
 async function bossCutscene() {
@@ -1047,7 +1064,7 @@ function showLevelEnd() {
   $('lvlKicker').textContent = one ? 'Level 1 complete · The Living Room' : 'Level 2 complete · The Driveway';
   $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
   $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down. Janet and Dao dive into the Subaru. Frida\'s trail leads into town.';
-  $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The Subaru chase</b> (coming soon)';
+  $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The chase into town</b> (coming soon)';
   $('nextLvl').classList.toggle('hidden', !one);
   $('lvlEnd').querySelector('.againHint').textContent = one ? 'Drop a thumb for Chapter 2' : 'Drop a thumb to play again';
   {
@@ -1461,7 +1478,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'story3/d01.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1644,7 +1661,7 @@ function panel(n, from, to, dur, fade = 600) {
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
 const PANEL_FX = { p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
-  c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', 'title/cabin-pines': 'outdoor' };
+  c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
   dark:    { rate: 6,  kind: 'mote', cols: ['#9db8ff', '#c9d6ff'], glow: 'rgba(60,90,200,', glowA: .06, flick: .02 },
@@ -2122,7 +2139,7 @@ function loop(now) {
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
     else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
-    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
   updateKittens(dt);
