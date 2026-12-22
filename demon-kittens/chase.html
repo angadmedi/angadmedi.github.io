@@ -38,7 +38,7 @@ kbd{background:rgba(255,255,255,.15);border-radius:6px;padding:1px 8px;font:800 
   <p>Prototype for Chapter 3. Janet drives the M4, Dao shoots.</p>
   <p><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> change lanes &nbsp;·&nbsp; mouse to aim, click to fire</p>
   <p>Dodge or blast the kittens running at you. Flyers dive at the windshield. Yarn balls must be dodged.</p>
-  <p style="opacity:.7;font-size:15px">Press <kbd>T</kbd> to let the car steer itself.</p>
+  <p style="opacity:.7;font-size:15px">Press <kbd>T</kbd> to let the car steer itself. On a phone: tilt it like a steering wheel, tap to fire.</p>
   <button id="go">Drive</button>
 </div></div>
 <div class="ov hidden" id="end"><div class="card"><h1 id="endT">You made it!</h1><p id="endP"></p><button id="again">Drive again</button></div></div>
@@ -402,7 +402,25 @@ function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); las
 requestAnimationFrame(loop);
 function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
 function finish(won) { if (!S.on) return; navSay(won ? 'You have arrived. Pizza.' : 'Route cancelled.', won ? '🍕' : '📵', 99, true); S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
-$('go').onclick = start; $('again').onclick = start;
+/* ---------- tilt steering: hold the phone like a wheel, tip left/right to change lanes ---------- */
+const TILT = { on: false, zero: null, lane: 0 };
+function tiltAngle(e) {   // left/right tilt in degrees, whichever way the phone is held
+  const o = (screen.orientation?.angle ?? window.orientation ?? 0) % 360;
+  return o === 90 ? e.beta : (o === 270 || o === -90) ? -e.beta : e.gamma;
+}
+function onTilt(e) {
+  if (e.gamma == null) return;
+  const a = tiltAngle(e); if (TILT.zero === null) TILT.zero = a;
+  const t = a - TILT.zero, cur = TILT.lane, l = t < -14 ? -1 : t > 14 ? 1 : Math.abs(t) < 7 ? 0 : cur;   // hysteresis so it doesn't flicker
+  if (!TILT.on) { TILT.on = true; $('touch').style.display = 'none'; }
+  if (l !== cur && S.on && !S.auto) { TILT.lane = l; const was = S.lane; S.lane = l; if (was !== l && Math.random() < .2) navSay('Rerouting…', '↻', 1.8); }
+}
+async function enableTilt() {
+  if (!matchMedia('(pointer:coarse)').matches || !window.DeviceOrientationEvent) return;
+  try { if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') return; } catch (e) { return; }
+  TILT.zero = null; TILT.lane = 0; addEventListener('deviceorientation', onTilt);
+}
+$('go').onclick = () => { enableTilt(); start(); }; $('again').onclick = () => { TILT.zero = null; TILT.lane = 0; start(); };
 function wiper() { const s = S.splats[0]; if (!s) return; s.dead = 0; S.score += 50; hud(); tone(500, 900, .25, 'triangle', .06); }
 if (EMBED) {
   $('start').classList.add('hidden');
