@@ -224,7 +224,7 @@ function update(dt) {
   const seg = segAt(S.pos), spd = S.v / MAXV, inp = steerInput(seg);
   // bends push the car to the outside (+curve bends left, so it drifts right); the driver has to steer into them
   S.px += (inp * TURN + seg.curve * DRIFT) * spd * dt;
-  S.steer += (inp * 55 - S.steer) * Math.min(1, dt * 10);
+  S.steer += (inp * 40 - S.steer) * Math.min(1, dt * 10);
   if (!S.auto) { const nl = S.px < -1 / 3 ? -1 : S.px > 1 / 3 ? 1 : 0; if (nl !== S.lane && Math.random() < .15) navSay('Rerouting…', '↻', 1.8); S.lane = nl; }
   // off the asphalt: gravel slows you and shakes the car; too far and you hit the trees
   const off = Math.abs(S.px);
@@ -351,6 +351,19 @@ function navScreen() {
   g.font = '600 11px "Helvetica Neue",Arial,sans-serif'; g.fillStyle = '#8fb6e8'; g.fillText("Mr. Mike's · " + left.toFixed(1) + ' mi', X + 12, Y + NH - 14);
   g.restore();
 }
+function drawEnt(e, s, cy) {
+    // glide between this slice and the next so things follow the curve smoothly
+    const A = s.screen, B = segs[(s.i + 1) % segs.length].screen || A, q = (e.z % SEG) / SEG, rel = e.z - S.pos;
+    const sc = lerp(A.sc, B.sc, q), sx = lerp(A.x, B.x, q) + sc * e.x * ROAD * W / 2, w = e.w * sc * W / 2;
+    let sy = lerp(A.y, B.y, q);
+    if (e.type === 'flyer') sy -= e.hy * sc * W / 2 * (e.dive > 0 ? 1 : Math.max(.15, rel / (SEG * 25)));
+    e.sx = sx; e.sy = sy; e.sw = w;
+    if (e.type === 'car') { const im = IMG[e.img]; if (im.complete) { const h = w * im.height / im.width; g.drawImage(im, sx - w / 2, sy - h, w, h); } return; }
+    if (e.type === 'yarn') { g.fillStyle = e.col; g.beginPath(); g.arc(sx, sy - w * .5, w * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, w * .05); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx, sy - w * .5, w * (.15 + k * .1), k, k + 2.4); g.stroke(); } if (sy - w < cy) lastRects.push({ e, x0: sx - w / 2, x1: sx + w / 2, y0: sy - w, y1: Math.min(sy, cy) }); return; }
+    const clip = e.type === 'flyer' ? (e.dive > 0 ? 'hover' : 'airlunge') : 'run';
+    drawKit(clip, frame(clip, e.dive > 0 || e.type !== 'flyer' ? e.t : -e.dive, clip !== 'airlunge'), sx, sy, w);
+    if (sy - w * 1.45 < cy) lastRects.push({ e, x0: sx - w * .6, x1: sx + w * .6, y0: sy - w * 1.45, y1: Math.min(sy, cy) });
+}
 function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#120a18'; g.fillRect(0, 0, innerWidth, innerHeight);
   const sh = S.shake > 0 ? (Math.random() - .5) * 24 * S.shake : 0;
@@ -360,15 +373,15 @@ function render() {
   // road
   const base = segAt(S.pos), bp = (S.pos % SEG) / SEG, camY = lerp(base.y, segs[(base.i + 1) % segs.length].y, bp) + CAM_H;
   let x = 0, dx = -base.curve * bp, maxY = H;
-  const pts = [];
+  const pts = [], clipY = [];
   for (let n = 0; n < DRAW; n++) {
     const s = segs[(base.i + n) % segs.length], z0 = n * SEG - (S.pos % SEG), z1 = z0 + SEG;
     const camX = S.px * ROAD;
     const p = (wx, wy, wz) => { const sc = DEPTH / Math.max(1, wz); return [W / 2 + sc * (wx - camX) * W / 2, HZ - sc * (wy - camY) * W / 2, sc * ROAD * W / 2, sc]; };
     const a = p(-x, s.y, Math.max(1, z0)), b = p(-x - dx, segs[(base.i + n + 1) % segs.length].y, z1);
     x += dx; dx += s.curve;
-    s.screen = { x: a[0], y: a[1], w: a[2], sc: a[3] };
-    if (b[1] >= maxY || z0 <= 0) { pts.push(null); continue; }
+    s.screen = { x: a[0], y: a[1], w: a[2], sc: a[3] }; clipY[n] = maxY;   // anything standing here is cut off below the nearest hill crest
+    if (b[1] >= maxY || z0 <= 0) { pts.push(z0 > 0 ? s : null); s.hidden = true; continue; } s.hidden = false;
     const f = Math.min(1, n / DRAW) ** 1.4, town = stageAt(s.i) === 2, dash = Math.floor(s.i / 4) % 3 === 0;
     poly(a[0], a[1], W * 3, b[0], b[1], W * 3, fog(town ? '#5a4c4a' : '#4a5228', f));                 // ground
     if (town) { poly(a[0], a[1], a[2] * 1.48, b[0], b[1], b[2] * 1.48, fog('#968b84', f));           // sidewalk
@@ -380,29 +393,22 @@ function render() {
     else if (!dash) for (const l of [-1 / 3, 1 / 3]) poly(a[0] + a[2] * l * 2, a[1], a[2] * .012, b[0] + b[2] * l * 2, b[1], b[2] * .012, fog('#e9e2d2', f));
     maxY = b[1]; pts.push(s);
   }
-  // sprites far to near: props, entities
-  const draws = [];
-  for (let n = DRAW - 1; n > 0; n--) { const s = pts[n]; if (!s) continue; if (n < DRAW - 2) for (const wl of s.walls) draws.push({ s, wl, nx: segs[(s.i + 1) % segs.length] }); for (const pr of s.props) draws.push({ s, pr }); }
+  // sprites far to near, one road slice at a time: walls, roadside props, then whatever is on the road there,
+  // so trees and buildings in front cover cars and kittens behind them, and hill crests hide what's beyond
+  const onSeg = [];
+  for (const e of ents) { const rel = e.z - S.pos; if (rel <= 0 || rel > SEG * (DRAW - 1)) continue; const n = Math.floor(e.z / SEG) - base.i; if (n > 0 && n < DRAW) (onSeg[n] ||= []).push(e); }
   lastRects = [];
-  for (const d of draws) {
-    if (d.wl) { drawWall(d.s.screen, d.nx.screen, d.wl); continue; }
-    const { s, pr } = d, im = IMG[pr.img]; if (!im.complete) continue;
-    const w = pr.w * s.screen.sc * W / 2, h = w * im.height / im.width, sx = s.screen.x + s.screen.sc * pr.x * ROAD * W / 2;
-    g.drawImage(im, sx - w * (pr.ax ?? .5), s.screen.y - h, w, h);
+  for (let n = DRAW - 1; n > 0; n--) {
+    const s = pts[n]; if (!s) continue;
+    const cy = clipY[n], clip = cy < H - 1;
+    if (clip) { g.save(); g.beginPath(); g.rect(-W, -H, W * 3, cy + H); g.clip(); }
+    if (n < DRAW - 2 && !s.hidden) for (const wl of s.walls) drawWall(s.screen, segs[(s.i + 1) % segs.length].screen, wl);
+    for (const pr of s.props) { const im = IMG[pr.img]; if (!im.complete) continue;
+      const w = pr.w * s.screen.sc * W / 2, h = w * im.height / im.width, sx = s.screen.x + s.screen.sc * pr.x * ROAD * W / 2;
+      g.drawImage(im, sx - w * (pr.ax ?? .5), s.screen.y - h, w, h); }
+    if (onSeg[n]) for (const e of onSeg[n].sort((a, b) => b.z - a.z)) drawEnt(e, s, clip ? cy : H);
+    if (clip) g.restore();
   }
-  ents.slice().sort((a, b) => b.z - a.z).forEach(e => {
-    const rel = e.z - S.pos; if (rel <= 0 || rel > SEG * DRAW) return;
-    const s = segAt(e.z), sc = s.screen?.sc; if (!sc || !s.screen) return;
-    const sx = s.screen.x + sc * e.x * ROAD * W / 2, w = e.w * sc * W / 2;
-    let sy = s.screen.y;
-    if (e.type === 'flyer') sy -= e.hy * sc * W / 2 * (e.dive > 0 ? 1 : Math.max(.15, rel / (SEG * 25)));
-    e.sx = sx; e.sy = sy; e.sw = w;
-    if (e.type === 'car') { const im = IMG[e.img]; if (im.complete) { const h = w * im.height / im.width; g.drawImage(im, sx - w / 2, sy - h, w, h); } return; }
-    if (e.type === 'yarn') { g.fillStyle = e.col; g.beginPath(); g.arc(sx, sy - w * .5, w * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, w * .05); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx, sy - w * .5, w * (.15 + k * .1), k, k + 2.4); g.stroke(); } lastRects.push({ e, x0: sx - w / 2, x1: sx + w / 2, y0: sy - w, y1: sy }); return; }
-    const clip = e.type === 'flyer' ? (e.dive > 0 ? 'hover' : 'airlunge') : 'run';
-    drawKit(clip, frame(clip, e.dive > 0 || e.type !== 'flyer' ? e.t : -e.dive, clip !== 'airlunge'), sx, sy, w);
-    lastRects.push({ e, x0: sx - w * .6, x1: sx + w * .6, y0: sy - w * 1.45, y1: sy });
-  });
   // poofs
   S.poofs = (S.poofs || []).filter(p => (p.t += 1 / 60) < 1.6);
   for (const p of S.poofs) { const hd = 4 / 12; drawKit(p.t < hd ? 'hit' : 'defeat', p.t < hd ? frame('hit', p.t, false) : frame('defeat', p.t - hd, false), p.x, p.y, Math.max(40, p.w)); }
