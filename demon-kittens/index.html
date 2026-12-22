@@ -383,7 +383,7 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
@@ -755,11 +755,21 @@ function drawBossBar() {
   const lbl = 'MEGA MITTENS  ·  ' + (two ? (b.col === 'pink' ? 'PINK: JANET ONLY' : 'BLUE: DAO ONLY') : b.col === 'open' ? 'NORMAL: FIRE!' : 'GLOWING: IMMUNE');
   g2.strokeText(lbl, innerWidth / 2, y + 52); g2.fillText(lbl, innerWidth / 2, y + 52);
 }
+const FRIDA_CLIPS = {
+  idle:   { f: 'kit/frida-idle.webp',   ticks: [8, 2, 2, 3, 2, 2, 6, 8] },
+  scared: { f: 'kit/frida-scared.webp', ticks: [2, 2, 2, 2, 2, 2, 2, 2] },
+  sad:    { f: 'kit/frida-sad.webp',    ticks: [6, 3, 3, 5, 4, 3, 3, 6] }
+};
+function clipFrameOf(c, t) { const tot = c.ticks.reduce((a, b) => a + b, 0) / KIT.hz; let tt = ((t % tot) + tot) % tot; for (let i = 0; i < c.ticks.length; i++) { tt -= c.ticks[i] / KIT.hz; if (tt < 0) return i; } return 0; }
 function drawFrida() {
   if (frida.state === 'gone') return;
-  const im = IMG[frida.img]; if (!im?.complete) return;
-  const h = frida.h, w = h * im.width / im.height, breathe = 1 + Math.sin(S.t * 2.4) * .012;
-  g2.drawImage(im, frida.x - w / 2, frida.y - h * breathe, w, h * breathe);
+  // illustrated Frida: calm on the loveseat, scared when a kitten lunges (or when she's grabbed), sad when hearts run low
+  const danger = frida.state === 'grabbed' || kittens.some(k => k.state === 'warn' || k.state === 'charge');
+  const mood = danger ? 'scared' : S.lives <= 2 && S.phase === 'play' ? 'sad' : 'idle', c = FRIDA_CLIPS[mood], im = IMG[c.f];
+  if (!im?.complete) return;
+  if (frida.mood !== mood) { frida.mood = mood; frida.moodT = S.t; }
+  const sc = frida.h / 422, i = clipFrameOf(c, S.t - frida.moodT);
+  g2.drawImage(im, i * 512, 0, 512, 512, frida.x - 228 * sc, frida.y - 450 * sc, 512 * sc, 512 * sc);
 }
 
 /* ---------- flow ---------- */
