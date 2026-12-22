@@ -262,7 +262,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
       <h2 id="setT">Settings</h2>
       <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
       <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
-      <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button><button class="chip" data-lv="3">Chapter 3 · The Chase</button></div>
+      <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button><button class="chip" data-lv="4">Chapter 4 · Mr. Mike’s</button><button class="chip" data-lv="3">Chapter 3 · The Chase</button></div>
       <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button><button class="tsm" id="goStory">Watch the story</button></div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
     </div>
@@ -386,7 +386,8 @@ let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
-  'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp'];
+  'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
+  'd4/mikes.jpg', 'd4/mikes-dark.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -423,9 +424,25 @@ const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, S
     { id: 'west-rail', file: 'd3/west-rail.webp', x: 0, y: 832, mask: 1, pops: [{ x: 632, y: 1062, w: 198, top: 802, show: 0.995 }] },
     { id: 'birches', file: 'd3/birches.webp', x: 1872, y: 0, mask: 1, pops: [{ x: 1950, y: 696, w: 98, top: 567, show: 0.998, slide: 1 }] }
   ] };
+// Chapter 4: Mr. Mike's in the dark. Lit painting underneath, dark painting on top; Dao's flashlight cuts through.
+const L4 = { n: 4, name: "Mr. Mike's", bg: 'd4/mikes.jpg', dark: 'd4/mikes-dark.jpg', SW: 2172, SH: 724, k: 1, frida: false, nades: true, startRail: 1086, flyBox: [250, 1950, 190, 330],
+  waves: [{ n: 7, big: 0 }, { n: 10, big: 0 }, { n: 12, big: 1 }],
+  doors: [{ x: 1468, y: 470, w: 48, drift: -160, dy: 200, grow: 2.6 }, { x: 455, y: 368, w: 40, drift: 120, dy: 260, grow: 3 }],
+  fliers: [{ x: 250, y: 150 }, { x: 1080, y: 150 }, { x: 1920, y: 160 }],
+  layers: [
+    { id: 'counter', file: 'd4/counter.webp', x: 918, y: 380, mask: 1, pops: [{ x: 1010, y: 445, w: 96, show: .95 }, { x: 1160, y: 445, w: 96, show: .95 }, { x: 1310, y: 445, w: 96, show: .95 }] },
+    { id: 'booth1', file: 'd4/booth1.webp', x: 393, y: 368, mask: 1, pops: [{ x: 440, y: 430, w: 78, show: .95 }] },
+    { id: 'booth2', file: 'd4/booth2.webp', x: 484, y: 380, mask: 1, pops: [{ x: 542, y: 450, w: 88, show: .95 }] },
+    { id: 'booth3', file: 'd4/booth3.webp', x: 593, y: 388, mask: 1, pops: [{ x: 670, y: 468, w: 100, show: .95 }] },
+    { id: 'boothend', file: 'd4/boothend.webp', x: 743, y: 393, mask: 1, pops: [{ x: 835, y: 500, w: 118, show: .95 }] },
+    { id: 'tableb', file: 'd4/tableb.webp', x: 153, y: 428, mask: 1, pops: [{ x: 255, y: 498, w: 86, show: .95 }] },
+    { id: 'tablef', file: 'd4/tablef.webp', x: 0, y: 468, mask: 1, pops: [{ x: 140, y: 556, w: 110, show: .95 }] },
+    { id: 'rbooth1', file: 'd4/rbooth1.webp', x: 1670, y: 405, mask: 1, pops: [{ x: 1756, y: 520, w: 118, show: .95 }] },
+    { id: 'rbooth2', file: 'd4/rbooth2.webp', x: 1840, y: 426, mask: 1, pops: [{ x: 1975, y: 560, w: 148, show: .95 }] }
+  ] };
 // Chapter 2: driveway panorama matching the title-screen cabin, with cut-out hideouts (rocks, woodpile, fence, shed) made from its own pixels
 let LV = L1, LAYERS = L1.layers, DOORS = L1.doors, DECK = L1.fliers[0], WAVES = L1.waves;
-function setLevel(n) { LV = n === 2 ? L2 : L1; SW = LV.SW; SH = LV.SH; LAYERS = LV.layers; DOORS = LV.doors; DECK = LV.fliers[0]; WAVES = LV.waves; busySpots?.clear(); layoutView(); }
+function setLevel(n) { LV = n === 4 ? L4 : n === 2 ? L2 : L1; SW = LV.SW; SH = LV.SH; LAYERS = LV.layers; DOORS = LV.doors; DECK = LV.fliers[0]; WAVES = LV.waves; busySpots?.clear(); layoutView(); }
 const FRIDA_SPOT = { x: 640, y: 575, h: 150 };
 const VIEW = { s: 1, rail: 0, vw: SW, dpr: 1, ox: 0, oy: 0 };
 function layoutView() {
@@ -700,12 +717,61 @@ function drawKitten(k) {
   g2.restore();
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
+/* ---------- Mr. Mike's: the flashlight ---------- */
+function beamHolder() { const act = activePlayers(); return act.length > 1 ? players[1] : act[0] || players[0]; }   // two players: Dao holds the light
+function beamR() { return Math.min(innerWidth, innerHeight) * (activePlayers().length > 1 ? .21 : .17); }        // radius in screen px
+function litK(k) {
+  if (!LV.dark || S.flare > 0 || ['won', 'lvl'].includes(S.phase)) return true;
+  const [bx, by] = aimScene(beamHolder().aim), R = beamR() / VIEW.s * .9, [x0, y0, x1, y1] = kRect(k);
+  const cx = clamp(bx, x0, x1), cy = clamp(by, y0, y1); return (cx - bx) ** 2 + (cy - by) ** 2 < R * R;
+}
+function flare(p) {
+  if ((S.flareCd || 0) > 0) { SFX.thud(); return; }
+  S.flare = .7; S.flareCd = 7; sfx.pew(p.i); A().resume?.(); toast('FLASH!');
+}
+let dkCv = null;
+function drawDark() {
+  if (!LV.dark) return;
+  const dpr = VIEW.dpr, W = cv.width, H = cv.height;
+  if (!dkCv || dkCv.width !== W || dkCv.height !== H) { dkCv = document.createElement('canvas'); dkCv.width = W; dkCv.height = H; }
+  const d = dkCv.getContext('2d'), fl = ['won', 'lvl'].includes(S.phase) ? 1 : Math.max(0, S.flare || 0);   // lights come on when the room is clear
+  d.globalCompositeOperation = 'source-over'; d.setTransform(1, 0, 0, 1, 0, 0); d.fillStyle = '#05040a'; d.fillRect(0, 0, W, H);
+  d.setTransform(g2.getTransform()); const dim = IMG[LV.dark]; if (dim?.complete) d.drawImage(dim, 0, 0);
+  d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a = 1) => { const gr = d.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.62, `rgba(0,0,0,${a * .92})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (fl > 0) { d.fillStyle = `rgba(0,0,0,${Math.min(1, fl / .35)})`; d.fillRect(0, 0, W, H); }
+  if (['play', 'intro', 'won'].includes(S.phase)) {
+    const bp = beamHolder(), a = bp.aim, sx = (a.x + 1) / 2 * innerWidth * dpr, sy = (1 - a.y) / 2 * innerHeight * dpr, R = beamR() * dpr * (1 + Math.sin(S.t * 13) * .012);
+    // faint beam from the flashlight to the spot
+    const ox = (activePlayers().length > 1 ? .8 : .5) * W, oy = H + 20 * dpr, ang = Math.atan2(sy - oy, sx - ox), pr = R * .75;
+    d.fillStyle = 'rgba(0,0,0,.22)'; d.beginPath(); d.moveTo(ox - 30 * dpr, oy); d.lineTo(sx + Math.cos(ang + Math.PI / 2) * pr, sy + Math.sin(ang + Math.PI / 2) * pr); d.lineTo(sx + Math.cos(ang - Math.PI / 2) * pr, sy + Math.sin(ang - Math.PI / 2) * pr); d.lineTo(ox + 30 * dpr, oy); d.closePath(); d.fill();
+    hole(sx, sy, R);
+  }
+  for (const pk of pickups) { const [x, y] = toScreen(pk.x, pk.y); hole(x * dpr, y * dpr, pk.r * VIEW.s * dpr * 1.6, .9); }
+  for (const pt of poofs) { const [x, y] = toScreen(pt.x, pt.y - pt.w * .5); hole(x * dpr, y * dpr, pt.w * VIEW.s * dpr * .7, .8); }
+  g2.save(); g2.setTransform(1, 0, 0, 1, 0, 0); g2.drawImage(dkCv, 0, 0);
+  // warm tint inside the beam
+  if (S.phase === 'play' && fl <= 0) { const a = beamHolder().aim, sx = (a.x + 1) / 2 * innerWidth * dpr, sy = (1 - a.y) / 2 * innerHeight * dpr, R = beamR() * dpr, gr = g2.createRadialGradient(sx, sy, 0, sx, sy, R);
+    gr.addColorStop(0, 'rgba(255,214,150,.16)'); gr.addColorStop(1, 'rgba(255,214,150,0)'); g2.globalCompositeOperation = 'lighter'; g2.fillStyle = gr; g2.fillRect(sx - R, sy - R, R * 2, R * 2); }
+  // glowing red eyes of every kitten still in the dark
+  g2.globalCompositeOperation = 'lighter';
+  for (const k of kittens) {
+    if (litK(k) || k.boss) continue;
+    const [x0, y0, x1, y1] = kRect(k), hh = k.w * KH; if (k.type === 'pop' && y1 - y0 < hh * .3) continue;
+    if (Math.sin(S.t * (.8 + (k.seed % 1)) + k.seed * 13) > .965) continue;   // blink
+    const ey = y0 + hh * .29, ex = (x0 + x1) / 2, sp = k.w * .12, warn = k.state === 'warn' || k.state === 'charge';
+    for (const e of [-1, 1]) { const [px, py] = toScreen(ex + e * sp, ey), r = Math.max(3, k.w * VIEW.s * (warn ? .09 : .065)) * dpr, X = px * dpr, Y = py * dpr;
+      const gr = g2.createRadialGradient(X, Y, 0, X, Y, r * 2.6); gr.addColorStop(0, warn ? 'rgba(255,90,70,1)' : 'rgba(255,40,50,.95)'); gr.addColorStop(.3, 'rgba(255,20,40,.55)'); gr.addColorStop(1, 'rgba(255,0,30,0)');
+      g2.fillStyle = gr; g2.fillRect(X - r * 2.6, Y - r * 2.6, r * 5.2, r * 5.2); }
+  }
+  g2.restore();
+}
 function hitTest(x, y) {
   const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || !!b.guard - !!a.guard || b.w - a.w);   // bodyguards soak shots meant for the boss
-  for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .06, padY = (y1 - y0) * .06; if (x > x0 - padX && x < x1 + padX && y > y0 - padY && y < y1 + padY) return k; }
+  for (const k of order) { if (!litK(k)) continue; const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .06, padY = (y1 - y0) * .06; if (x > x0 - padX && x < x1 + padX && y > y0 - padY && y < y1 + padY) return k; }
   // phone aim trails the hand a little: forgive shots that land where a moving kitten just was
   if (S.mode === 'phone') for (const k of order) {
-    if (!k.tr || k.state === 'idle' && !k.hover && k.type === 'pop') continue;
+    if (!k.tr || k.state === 'idle' && !k.hover && k.type === 'pop' || !litK(k)) continue;
     for (const [t, x0, y0, x1, y1] of k.tr) { if (S.t - t > .3) continue; const px = (x1 - x0) * .08, py = (y1 - y0) * .1; if (x > x0 - px && x < x1 + px && y > y0 - py && y < y1 + py) return k; }
   }
   return null;
@@ -737,6 +803,7 @@ function drawScene() {
   drawPoofs(Math.min(.05, S.dtLast || 0));
   drawParts();
   for (const r of rings) { const f = 1 - r.life / r.max; g2.strokeStyle = `rgba(255,220,120,${r.life / r.max})`; g2.lineWidth = 18 * (1 - f) + 2; g2.beginPath(); g2.arc(r.x, r.y, r.r * (.3 + .7 * Math.sqrt(f)), 0, 7); g2.stroke(); }
+  drawDark();
   // off-screen markers
   g2.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const k of kittens) {
@@ -797,13 +864,13 @@ function startGame(n = LV.n) {
   if (S.ch3 && arguments.length === 0) return startChase();
   endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
-  Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
+  Object.assign(S, { flare: 0, flareCd: 0, phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
   ['menu', 'over', 'pause', 'calib', 'lvlEnd'].forEach(id => show(id, false));
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
   hudOn(true); hud(); music('waltz', MZ.cur !== 'waltz', 1.06); $('hint').classList.toggle('up', !!LV.nades);
   banner('Level ' + LV.n, LV.name, 2400);
-  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 2500);
+  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else if (LV.dark) banner('Find the eyes!', activePlayers().length > 1 ? 'Dao: light them up · Janet: shoot what’s lit' : 'Light them up, then shoot', 2600); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 2500);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
@@ -841,7 +908,7 @@ function pastAim(p) {
   return p.aim;
 }
 function fire(p) {
-  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.lvl3) startChase(); else if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else if (S.phase === 'lvl' && LV.n === 2) goChapter3(); else startGame(); } return; }
+  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.lvl3) (S.chaseWon ? goChapter4() : startChase()); else if (S.phase === 'lvl' && LV.n === 4) startGame(4); else if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else if (S.phase === 'lvl' && LV.n === 2) goChapter3(); else startGame(); } return; }
   if (S.phase === 'chase') { chaseFire(p); return; }
   if (S.phase === 'practice') { practiceShot(p); return; }
   if (S.phase !== 'play' || !p.active) return;
@@ -851,6 +918,7 @@ function fire(p) {
   p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.25)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 160 });
   p.cross.classList.add('shot'); clearTimeout(p.shotT); p.shotT = setTimeout(() => p.cross.classList.remove('shot'), 170);
   if (LV.nades && S.armed[p.i]) { throwNade(p, a.x, a.y); return; }
+  if (LV.dark && activePlayers().length > 1 && p === players[1]) { flare(p); return; }   // Dao holds the flashlight: his trigger is a camera-style flash
   const shots = S.pfx.spread > 0 ? [[0, 0], [-.13, .02], [.13, .02]] : [[0, 0]];
   for (const [ox, oy] of shots) shoot(p, a.x + ox, a.y + oy, ox !== 0);
 }
@@ -978,6 +1046,36 @@ async function playStory3() {
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
   }
 }
+/* ---------- Chapter 4: Mr. Mike's, dialogue only ---------- */
+async function playStory4() {
+  S.phase = 'story'; show('story', true); stage.innerHTML = ''; music('lurk', true, .9);
+  let flick = null;
+  try {
+    const p1 = panel('../story4/e01', 'scale(1.06) translate(1%,0)', 'scale(1.12) translate(-1%,-1%)', 12000, 900);
+    // the lamp over the garage door won't stop flickering
+    flick = setInterval(() => { const off = Math.random() < .28; p1.style.filter = off ? 'brightness(.62) saturate(.9)' : 'none'; if (off && Math.random() < .5) tone?.(110, 90, .08, 'sawtooth', .025); }, 140);
+    await wait(1600);
+    await say('Janet', 'Why is it so dark?'); await wait(1900);
+    await say('Dao', 'It\u2019s quiet…'); await wait(1700);
+    await say('Janet', 'A little too quiet.'); await wait(2200);
+    clearInterval(flick); flick = null;
+    stage.querySelectorAll('.bg').forEach(b => anim(b, [{ opacity: 1 }, { opacity: 0 }], 700, { fill: 'forwards' })); await wait(1300);
+    SFX.thud(); await wait(500);
+    panel('../story4/e02', 'scale(1.04)', 'scale(1.1) translate(2%,0)', 9000, 250); SFX.creak(); await wait(900);
+    SFX.cackle(); await wait(1200);
+    await say('Dao', 'I\u2019ll light \u2019em up.'); await wait(1700);
+    await say('Janet', 'And I\u2019ll knock \u2019em down.'); await wait(2000);
+    $('storyTitle').innerHTML = 'Chapter 4<small>Mr. Mike\u2019s</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2200);
+  } finally {
+    if (flick) clearInterval(flick);
+    ST.seen4 = true; ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
+async function goChapter4() {
+  show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story'; S.chaseWon = false; S.lvl3 = false;
+  setLevel(4); await playStory4(); startGame(4);
+}
 async function goChapter3() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
   await playStory3(); startChase();
@@ -1028,8 +1126,8 @@ addEventListener('message', e => {
     $('lvlKicker').textContent = m.won ? 'Level 3 complete · The Chase' : 'Level 3 · The Chase';
     $('lvlTitle').textContent = m.won ? 'Welcome to Lake Placid!' : 'Wrecked!';
     $('lvlText').textContent = m.won ? "You made it to Mr. Mike's. Time to find out why the kittens love this place…" : 'The kittens won this round. Back in the car!';
-    $('lvlNext').innerHTML = m.won ? '<b>Next: Level 4 · The city square</b> (coming soon)' : '';
-    $('nextLvl').classList.toggle('hidden', m.won); $('nextLvl').textContent = 'Drive again';
+    $('lvlNext').innerHTML = m.won ? "<b>Next: Level 4 · Mr. Mike's</b>" : '';
+    $('nextLvl').classList.remove('hidden'); $('nextLvl').textContent = m.won ? 'Chapter 4' : 'Drive again'; S.chaseWon = !!m.won;
     $('lvlScore').textContent = S.score.toLocaleString();
     $('lvlEnd').querySelector('.againHint').textContent = 'Drop a thumb to drive again';
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
@@ -1172,6 +1270,15 @@ function updateKidnap(dt) {
 function showLevelEnd() {
   S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
   const one = LV.n === 1;
+  if (LV.n === 4) {
+    $('lvlKicker').textContent = "Level 4 complete · Mr. Mike's"; $('lvlTitle').textContent = 'Lights on!';
+    $('lvlText').textContent = 'No Frida here… but there are tiny chocolate paw prints leading out the back door.';
+    $('lvlNext').innerHTML = '<b>Next: Level 5 · The chocolate store</b> (coming soon)';
+    $('nextLvl').classList.add('hidden'); S.lvl3 = false; $('lvlScore').textContent = S.score.toLocaleString();
+    $('lvlEnd').querySelector('.againHint').textContent = 'Drop a thumb to play again';
+    document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
+    show('lvlEnd', true); return;
+  }
   $('lvlKicker').textContent = one ? 'Level 1 complete · The Living Room' : 'Level 2 complete · The Driveway';
   $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
   $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down, and the kittens left a clue: a Mr. Mike\'s pizza box. Next stop, town.';
@@ -1771,7 +1878,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { e01: 'outdoor', e02: 'eyes', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
@@ -2082,15 +2189,15 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; try { localStorage.setItem('dk-gain', CFG.gain); } catch (er) {} syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-async function maybeStory() { if (S.ch3) { if (!ST.seen3) await playStory3(); return; } if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
+async function maybeStory() { if (S.ch3) { if (!ST.seen3) await playStory3(); return; } if (LV.n === 4) { if (!ST.seen4) await playStory4(); return; } if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
 document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); S.ch3 = b.dataset.lv === '3'; setLevel(S.ch3 ? 2 : +b.dataset.lv); });
 // ?ch=2 in the link starts at Chapter 2
-{ const ch = new URLSearchParams(location.search).get('ch'); if (ch === '2' || ch === '3') document.querySelector(`.chip[data-lv="${ch}"]`)?.click(); }
+{ const ch = new URLSearchParams(location.search).get('ch'); if (ch === '2' || ch === '3' || ch === '4') document.querySelector(`.chip[data-lv="${ch}"]`)?.click(); }
 async function goChapter2() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
   setLevel(2); await playStory2(); startGame(2);
 }
-$('nextLvl').onclick = () => S.lvl3 ? startChase() : LV.n === 1 ? goChapter2() : goChapter3();
+$('nextLvl').onclick = () => S.lvl3 ? (S.chaseWon ? goChapter4() : startChase()) : LV.n === 1 ? goChapter2() : goChapter3();
 
 /* ---------- title screen: cabin, paw-print trail, live controls ---------- */
 const TITLE = { on: true, next: 1.2, seq: null, flick: 0, sparks: [], leaves: [], stars: [], t: 0, last: 0 };
@@ -2221,7 +2328,7 @@ const storyEl = $('story');
 function loop(now) {
   requestAnimationFrame(loop);
   if (!storyEl.classList.contains('hidden')) { last = now; return; }
-  const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt; S.dtLast = dt;
+  const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt; S.dtLast = dt; if (S.flare > 0) S.flare -= dt; if (S.flareCd > 0) S.flareCd -= dt;
   trackHands(now);
   if (S.phase === 'calib') calibStep(dt);
   for (const p of players) {
@@ -2251,7 +2358,7 @@ function loop(now) {
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
     else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
-    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else if (LV.n === 4) { music('caper', true); sfx.fanfare(); S.flare = 1.2; banner('Mr. Mike’s is clear!', 'Wait… what’s that smell?', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
   updateKittens(dt);
@@ -2267,6 +2374,7 @@ function loop(now) {
     if (!p.active) continue;
     p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
+    if (S.phase !== 'chase') p.cross.style.opacity = LV.dark && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
     const [sx, sy] = aimScene(p.aim);
     p.cross.classList.toggle('hot', S.phase === 'play' && !!(hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
@@ -2274,7 +2382,7 @@ function loop(now) {
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup };
+if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK };
 }
 </script>
 </body>
