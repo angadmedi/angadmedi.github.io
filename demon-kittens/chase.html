@@ -56,10 +56,13 @@ const PLX = ['1-sky', '2-peaks', '3-ridges', '4-town-lake', '5-jump-hill', '6-tr
 const TREES = ['01-white-pine', '02-balsam-fir', '03-blue-spruce', '04-hemlock', '05-windswept-pine', '06-black-spruce', '07-red-maple', '08-sugar-maple', '09-russet-oak', '10-paper-birch', '11-aspen-grove', '12-copper-beech', '13-poplar', '14-golden-larch', '15-spreading-oak', '16-leaning-birch', '17-burgundy-maple', '18-golden-elm', '19-winter-oak', '20-last-leaves', '21-bare-birch', '22-pine-snag', '23-mountain-pine', '24-mountain-ash'];
 const CARS = ['01-outback-cargo', '02-forester', '03-crosstrek', '04-wrx', '05-ascent', '06-outback-skis', '07-full-size-pickup', '08-trail-pickup', '09-midsize-pickup', '10-heavy-duty', '11-work-truck', '12-compact-pickup', '13-muscle-coupe', '14-brz', '15-sport-coupe', '16-z-coupe', '17-gt-coupe', '18-retro-muscle', '19-nd-roadster', '20-na-ivory', '21-nb-turquoise', '22-nc-graphite', '23-na-yellow', '24-rf-green'];
 const PROPS = ['01-acorn-streetlight', '02-cedar-lantern', '03-flower-basket-lamps', '04-fire-hydrant', '05-rural-mailbox', '06-adirondack-bench', '07-mossy-granite', '08-glacial-boulders', '09-fern-outcrop', '10-cedar-rail-fence', '11-fieldstone-wall', '12-bridge-railing', '13-log-cabin', '14-porch-cottage', '15-ski-chalet', '16-lake-boathouse', '17-cedar-lodge', '18-victorian-house', '19-ski-shop', '20-brick-cafe', '21-pizzeria', '22-canoe-outfitter', '23-bakery', '24-mountain-inn'];
+const SHOP3 = ["ski-shop", "cafe", "bookshop", "bakery", "canoe-outfitter", "hockey-shop", "ice-cream", "boutique", "hotel", "gift-shop", "florist"], HOUSE3 = ["log-cabin", "craftsman", "farmhouse", "victorian", "bungalow", "lake-house", "a-frame", "garage-house", "duplex", "great-camp", "blue-cottage", "brick-colonial"];
+// near-corner anchor (x, normalised) for the left-side versions; the right side is mirrored
+const ANCH = {"shops/ski-shop":0.28,"shops/cafe":0.21,"shops/bookshop":0.2,"shops/bakery":0.23,"shops/canoe-outfitter":0.25,"shops/hockey-shop":0.23,"shops/ice-cream":0.25,"shops/boutique":0.22,"shops/hotel":0.23,"shops/gift-shop":0.24,"shops/florist":0.2,"shops/pizzeria":0.21,"houses/log-cabin":0.53,"houses/craftsman":0.57,"houses/farmhouse":0.46,"houses/victorian":0.45,"houses/bungalow":0.47,"houses/lake-house":0.38,"houses/a-frame":0.34,"houses/garage-house":0.64,"houses/duplex":0.24,"houses/great-camp":0.48,"houses/blue-cottage":0.34,"houses/brick-colonial":0.19};
 const SIGNS = ['01-lake-placid', '02-olympic-jumping', '03-john-brown-rd', '04-cascade-rd', '05-old-military-rd', '06-lake-placid', '07-sentinel-rd', '08-mill-pond-rd', '09-junction', '10-main-st', '11-mirror-lake-dr', '12-mr-mike-s-pizza'];
 ['m4/dash-0.webp', 'm4/dash-30.webp', 'm4/dash-60.webp', 'm4/dash-90.webp', 'm4/wheel.webp',
  ...PLX.map(n => 'lp/plx/' + n + '.webp'), ...TREES.map(n => 'lp/trees/' + n + '.webp'), ...CARS.map(n => 'lp/cars/' + n + '-rear.webp'),
- ...PROPS.map(n => 'lp/props/' + n + '.webp'), ...SIGNS.map(n => 'lp/signs/' + n + '.webp'),
+ ...PROPS.map(n => 'lp/props/' + n + '.webp'), ...['left', 'right'].flatMap(sd => [...SHOP3, 'pizzeria'].map(n => `lp/shops/${sd}/${n}.webp`).concat(HOUSE3.map(n => `lp/houses/${sd}/${n}.webp`))), ...SIGNS.map(n => 'lp/signs/' + n + '.webp'),
  'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'kit/hit.webp', 'kit/defeat.webp'].forEach(n => { const i = new Image(); i.src = ART + n; IMG[n] = i; });
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -97,10 +100,13 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
   const SIGNPOS = [[260, '04-cascade-rd', 1], [900, '05-old-military-rd', -1], [1500, '02-olympic-jumping', 1], [2150, '03-john-brown-rd', -1], [2700, '07-sentinel-rd', 1], [3300, '08-mill-pond-rd', -1], [3900, '09-junction', 1], [4350, '06-lake-placid', -1], [4620, '01-lake-placid', 1], [4800, '10-main-st', -1], [6000, '11-mirror-lake-dr', 1], [TRACK - DRAW - 60, '12-mr-mike-s-pizza', 1]];
   // building fronts run alongside the road like real walls (drawn in perspective strips, not facing the camera)
   segs.forEach(s => { s.props = []; s.walls = []; });
+  const bld = (kind, name, sd, setback, w) => { const a = ANCH[kind + '/' + name]; return { img: `lp/${kind}/${sd < 0 ? 'left' : 'right'}/${name}.webp`, x: sd * (1 + setback), w, ax: sd < 0 ? a : 1 - a }; };
   function wall(k, img, side, X, len) { const L = Math.max(4, Math.round(len / SEG)); for (let m = 0; m < L && k + m < segs.length; m++) segs[k + m].walls.push({ img, side, X, len, t0: m / L, t1: (m + 1) / L }); return L; }
-  for (const sd of [-1, 1]) { let k = TOWN + 30 + (sd > 0 ? 9 : 0), n = 0;
-    while (k < TRACK - DRAW - 70) { const L = wall(k, P(pick(SHOPS)), sd, 1.5, rand(3300, 3900)); k += L + (++n % 3 ? Math.floor(rand(1, 3)) : 12); } }
-  wall(TRACK - DRAW - 62, P('21-pizzeria'), 1, 1.5, 4600);
+  // Main Street: a continuous row of angled storefronts on each curb, never the same shop twice in a row
+  for (const sd of [-1, 1]) { let k = TOWN + 30 + (sd > 0 ? 8 : 0), last = '', n = 0;
+    while (k < TRACK - DRAW - 75) { let nm; do nm = pick(SHOP3); while (nm === last); last = nm;
+      segs[k].props.push(bld('shops', nm, sd, 1.15, 2300)); k += (++n % 5 ? 11 : 24); } }
+  segs[TRACK - DRAW - 48].props.push(bld('shops', 'pizzeria', 1, 1.15, 2900));
   segs.forEach((s, k) => {
     const st = stageAt(k);
     if (st === 0) {                               // forest road
@@ -110,7 +116,7 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
       if (k % 53 === 11) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall'])), x: 1.45 * side(), w: 1500 });
     } else if (st === 1) {                        // outskirts: cabins, lodges, mailboxes
       if (k % 5 === 0) s.props.push(tree(k, 1.6, 3.4, 1300, 2000));
-      if (k % 31 === 7) { const sd = side(); wall(k, P(pick(HOMES)), sd, rand(1.9, 2.3), rand(2800, 3400)); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.15, w: 330 }); }
+      if (k % 31 === 7) { const sd = side(); s.props.push(bld('houses', pick(HOUSE3), sd, rand(.7, 1.1), rand(3000, 3500))); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.15, w: 330 }); }
       if (k % 47 === 20) s.props.push({ img: P('02-cedar-lantern'), x: 1.2 * side(), w: 520 });
       if (k % 41 === 30) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall', ...ROCKS])), x: 1.5 * side(), w: 1300 });
     } else if (k < TRACK - DRAW - 5) {             // Main Street: shopfronts both sides, lamps, benches
@@ -297,7 +303,7 @@ function render() {
     if (d.wl) { drawWall(d.s.screen, d.nx.screen, d.wl); continue; }
     const { s, pr } = d, im = IMG[pr.img]; if (!im.complete) continue;
     const w = pr.w * s.screen.sc * W / 2, h = w * im.height / im.width, sx = s.screen.x + s.screen.sc * pr.x * ROAD * W / 2;
-    g.drawImage(im, sx - w / 2, s.screen.y - h, w, h);
+    g.drawImage(im, sx - w * (pr.ax ?? .5), s.screen.y - h, w, h);
   }
   ents.slice().sort((a, b) => b.z - a.z).forEach(e => {
     const rel = e.z - S.pos; if (rel <= 0 || rel > SEG * DRAW) return;
