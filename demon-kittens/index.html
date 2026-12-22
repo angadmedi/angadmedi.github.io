@@ -345,6 +345,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 <style>
 #story{position:fixed;inset:0;background:#000;overflow:hidden;cursor:pointer}
 #story.cine{background:transparent}
+#sfxc{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);pointer-events:none}
 #stage{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
 #stage>*{position:absolute}
 #stage .bg{inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
@@ -363,6 +364,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 </style>
 <div id="story" class="hidden">
   <div id="stage"></div>
+  <canvas id="sfxc" width="1920" height="1080"></canvas>
   <div id="storyTitle"></div>
   <div id="cap"></div>
   <div id="tapHint">Tap to continue</div>
@@ -1478,7 +1480,7 @@ async function playStory() {
   try {
     // 1. Lake Placid
     // same cabin as the title screen; picks up from the title's push toward the garage
-    let bg = bgImg('title/cabin-pines.jpg'); bg.style.transformOrigin = '69% 59%'; el('div', 'mist', { zIndex: 1 });
+    setStoryFx('title/cabin-pines'); let bg = bgImg('title/cabin-pines.jpg'); bg.style.transformOrigin = '69% 59%'; el('div', 'mist', { zIndex: 1 });
     for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
     anim(bg, [{ transform: 'scale(1.18)' }, { transform: 'scale(1.34)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
@@ -1620,6 +1622,7 @@ async function playStory2() {
 }
 /* storyboard helpers: each panel fades over the last with a slow camera move */
 function panel(n, from, to, dur, fade = 600) {
+  setStoryFx(n.replace('../story2/', ''));
   const old = [...stage.querySelectorAll('.bg')];
   const b = bgImg('story/' + n + '.webp'); b.style.zIndex = 0;
   anim(b, [{ opacity: 0 }, { opacity: 1 }], fade, { easing: 'ease-out' });
@@ -1627,6 +1630,61 @@ function panel(n, from, to, dur, fade = 600) {
   setTimeout(() => old.forEach(o => o.remove()), fade + 60);
   return b;
 }
+
+/* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
+const SFXC = $('sfxc').getContext('2d');
+const PANEL_FX = { p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+  c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', 'title/cabin-pines': 'outdoor' };
+const FXM = {
+  cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
+  dark:    { rate: 6,  kind: 'mote', cols: ['#9db8ff', '#c9d6ff'], glow: 'rgba(60,90,200,', glowA: .06, flick: .02 },
+  eyes:    { rate: 4,  kind: 'ember', cols: ['#ff3040'], glow: 'rgba(255,20,40,', glowA: .10, flick: .08, blink: true },
+  evil:    { rate: 22, kind: 'ember', cols: ['#ff4a3a', '#ff8a3a', '#c84bff'], glow: 'rgba(255,40,60,', glowA: .16, flick: .10 },
+  tense:   { rate: 8,  kind: 'ember', cols: ['#ff6070', '#ffb0a0'], glow: 'rgba(255,40,80,', glowA: .10, flick: .12 },
+  action:  { rate: 16, kind: 'spark', cols: ['#ff6fa8', '#25e3ed', '#ffd84a'], glow: 'rgba(255,111,168,', glowA: .07, flick: .04 },
+  outdoor: { rate: 5,  kind: 'leaf', cols: ['#ff8a1f', '#e8441f', '#ffc23a'], glow: 'rgba(255,190,120,', glowA: .06, flick: .02, motes: 8 },
+  dread:   { rate: 6,  kind: 'pebble', cols: ['#5a4a46', '#7a6a60'], glow: 'rgba(40,10,60,', glowA: .12, flick: .06, motes: 4 }
+};
+const SFX_P = []; let sfxMode = null, sfxLast = 0, sfxT = 0;
+function setStoryFx(name) { sfxMode = FXM[PANEL_FX[name]] || null; }
+function sfxSpawn(m, kind, init) {
+  const c = m.cols[Math.floor(Math.random() * m.cols.length)], x = rand(0, 1920);
+  if (kind === 'leaf') SFX_P.push({ kind, x: rand(-100, 1920), y: init ? rand(0, 1080) : -30, vx: rand(20, 70), vy: rand(60, 120), r: rand(0, 6), vr: rand(-2, 2), s: rand(12, 22), c, life: 30 });
+  else if (kind === 'pebble') SFX_P.push({ kind, x, y: rand(600, 1060), vx: rand(-20, 20), vy: rand(-260, -160), s: rand(3, 7), c, life: 1.2 });
+  else if (kind === 'ember') SFX_P.push({ kind, x, y: init ? rand(0, 1080) : 1100, vx: rand(-15, 15), vy: rand(-90, -40), s: rand(2, 4.5), c, life: rand(5, 11) });
+  else if (kind === 'spark') SFX_P.push({ kind, x, y: rand(0, 1080), vx: rand(-25, 25), vy: rand(-30, 10), s: rand(2, 4), c, life: rand(1.5, 3), max: 3 });
+  else SFX_P.push({ kind: 'mote', x, y: init ? rand(0, 1080) : rand(200, 1080), vx: rand(-10, 10), vy: rand(-14, -4), s: rand(1.5, 3.5), c, life: rand(5, 10), max: 10 });
+}
+function sfxTick(now) {
+  requestAnimationFrame(sfxTick);
+  const g = SFXC, on = !$('story').classList.contains('hidden') && sfxMode && !RM.matches;
+  const dt = Math.min(.05, (now - (sfxLast || now)) / 1000); sfxLast = now; sfxT += dt;
+  g.clearRect(0, 0, 1920, 1080); if (!on) { SFX_P.length = 0; return; }
+  const m = sfxMode;
+  if (SFX_P.length < 6) for (let i = 0; i < 6; i++) sfxSpawn(m, m.kind, true);
+  if (Math.random() < dt * m.rate) sfxSpawn(m, m.kind);
+  if (m.motes && Math.random() < dt * m.motes) sfxSpawn({ cols: ['#fff1d6', '#ffe0a8'] }, 'mote');
+  // breathing light
+  const fl = m.glowA + Math.sin(sfxT * 1.7) * m.flick * .5 + (Math.random() < .02 ? m.flick : 0);
+  const gr = g.createRadialGradient(960, 540, 200, 960, 540, 1150); gr.addColorStop(0, m.glow + '0)'); gr.addColorStop(1, m.glow + Math.max(0, fl) + ')');
+  g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = SFX_P.length - 1; i >= 0; i--) {
+    const p = SFX_P[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'pebble') p.vy += 900 * dt;
+    if (p.life <= 0 || p.y > 1140 || p.y < -60 || p.x > 2000) { SFX_P.splice(i, 1); continue; }
+    if (p.kind === 'leaf') {
+      g.save(); g.globalCompositeOperation = 'source-over'; p.r += p.vr * dt; g.translate(p.x + Math.sin(sfxT * 2 + i) * 20, p.y); g.rotate(p.r); g.scale(1, .55 + .45 * Math.sin(sfxT * 3 + i));
+      g.fillStyle = p.c; g.globalAlpha = .9; g.beginPath(); g.moveTo(0, -p.s); g.quadraticCurveTo(p.s * .9, 0, 0, p.s); g.quadraticCurveTo(-p.s * .9, 0, 0, -p.s); g.fill(); g.restore(); continue;
+    }
+    if (p.kind === 'pebble') { g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.s, 0, 7); g.fill(); g.restore(); continue; }
+    const a = p.kind === 'spark' ? Math.sin(Math.PI * Math.min(1, p.life / 3)) : Math.min(1, p.life / 2) * (.6 + .4 * Math.sin(sfxT * 4 + i));
+    g.globalAlpha = Math.max(0, a) * (p.kind === 'mote' ? .55 : .9); g.fillStyle = p.c; g.shadowColor = p.c; g.shadowBlur = p.kind === 'mote' ? 6 : 14;
+    g.beginPath(); g.arc(p.x + (p.kind === 'ember' ? Math.sin(sfxT * 2 + i) * 6 : 0), p.y, p.s, 0, 7); g.fill();
+  }
+  g.restore(); g.globalAlpha = 1; g.shadowBlur = 0;
+}
+requestAnimationFrame(sfxTick);
 const SPK = { 'Janet & Dao': '#e8436f', Janet: '#ff6fa8', Dao: '#25a9b3', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a' };
 async function say(who, text) {
   const c = $('cap'); c.classList.add('on');
