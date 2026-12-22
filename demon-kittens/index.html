@@ -386,7 +386,7 @@ const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', '
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
-  waves: [{ n: 6, big: 0 }, { n: 9, big: 0 }, { n: 12, big: 1 }],
+  waves: [{ n: 5, big: 0 }, { n: 8, big: 0 }, { n: 10, big: 1 }],
   doors: [{ x: 1635, y: 527, w: 100, drift: 160 }, { x: 1635, y: 527, w: 100, drift: 320 }],
   fliers: [{ x: 352, y: 330 }],
   layers: [
@@ -399,7 +399,7 @@ const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, 
 ] };
 // Chapter 2: the driveway panorama with cut-out hideouts (rocks, logs, shed, fence) that reuse the painting's own pixels
 const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, SH: 1080, k: 1.5, frida: false, nades: true, startRail: 1700, flyBox: [250, 3000, 360, 640],
-  waves: [{ n: 8, big: 0 }, { n: 11, big: 1 }, { n: 0, big: 0, boss: 1 }],
+  waves: [{ n: 7, big: 0 }, { n: 10, big: 1 }, { n: 0, big: 0, boss: 1 }],
   doors: [{ x: 1658, y: 566, w: 46, drift: -30, dy: 380, grow: 3.4 }, { x: 1748, y: 566, w: 46, drift: 40, dy: 380, grow: 3.4 }],
   fliers: [{ x: 560, y: 150 }, { x: 1900, y: 190 }, { x: 2950, y: 170 }],
   layers: [
@@ -581,15 +581,15 @@ function resetFrida() { Object.assign(frida, { state: LV.frida ? 'sofa' : 'gone'
 const KH = 1.32; // kitten image height / width
 const busySpots = new Set();
 function freeSpots() { const out = []; LAYERS.forEach((l, li) => l.pops.forEach((s, si) => { const key = li + ':' + si; if (!busySpots.has(key)) out.push({ li, s, key }); })); return out; }
-function waveSpeed() { return 1 + (S.wave - 1) * .22; }
+function waveSpeed() { return 1 + (S.wave - 1) * .15; }
 function spawn(big) {
   if (big === 'boss') return spawnBoss();
   const w = S.wave, r = Math.random(), spots = freeSpots();
   let k;
-  if (big || r < .22) { const d = big && LV.n === 1 ? DOORS[1] : DOORS[Math.floor(Math.random() * DOORS.length)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, dy: d.dy || 170, grow: d.grow || 1.5, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0, run: !big && Math.random() < .25 + S.wave * .1 }; }
+  if (big || r < .22) { const d = big && LV.n === 1 ? DOORS[1] : DOORS[Math.floor(Math.random() * DOORS.length)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, dy: d.dy || 170, grow: d.grow || 1.5, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0, run: !big && Math.random() < .15 + S.wave * .1 }; }
   else if (r < .42 || !spots.length) { const vc = VIEW.rail + VIEW.vw / 2, f = LV.fliers.slice().sort((a, b) => Math.abs(a.x - vc) - Math.abs(b.x - vc))[0], [bx0, bx1, by0, by1] = LV.flyBox, tx = clamp(rand(VIEW.rail + VIEW.vw * .2, VIEW.rail + VIEW.vw * .8), bx0, bx1), ty = rand(by0, by1); /* fly in from the nearest treetop and settle where the players are looking */ k = { type: 'fly', x: f.x, y: f.y, w: 60 * LV.k, sx: f.x, sy: f.y, tx, ty, fly: 0 }; }
   else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, show: sp.s.show || .64, slide: sp.s.slide || 0, ptop: sp.s.top, rise: 0 }; }
-  Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 2.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
+  Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 3.3 : 3.0) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
   if (big) k.w *= 1;
   kittens.push(k);
   if (k.type === 'door') SFX.creak(); else if (k.type === 'fly') SFX.flutter(); else if (Math.random() < .5) SFX.giggle();
@@ -621,9 +621,9 @@ function updateKittens(dt) {
     else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .36 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
     else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp * (k.run ? 1.75 : 1)); const e = k.walk; k.y = k.y0 + k.dy * e; k.w = k.w0 * (1 + k.grow * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
-    else if (k.state === 'warn') { if (k.t > .55) startCharge(k); }
+    else if (k.state === 'warn') { if (k.t > .75) startCharge(k); }
     else if (k.state === 'charge') {
-      const e = Math.min(1, k.t / (.8 / Math.min(1.4, sp))), q = e * e;
+      const e = Math.min(1, k.t / (1.0 / Math.min(1.3, sp))), q = e * e;
       k.x = k.cx0 + (k.cx1 - k.cx0) * q; k.y = k.cy0 + (k.cy1 - k.cy0) * q; k.w = k.cw0 + (k.cw1 - k.cw0) * q;
       if (e >= 1) { const [x0, y0, x1, y1] = kRect(k); burst((x0 + x1) / 2, (y0 + y1) / 2, 8, '#6b5580', 260, .6, true); kittens.splice(i, 1); hurt(); if (S.phase !== 'play') break; }
     }
@@ -697,7 +697,7 @@ function drawKitten(k) {
 }
 function hitTest(x, y) {
   const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || b.w - a.w);
-  for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .12; if (x > x0 + padX && x < x1 - padX && y > y0 && y < y1) return k; }
+  for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .06, padY = (y1 - y0) * .06; if (x > x0 - padX && x < x1 + padX && y > y0 - padY && y < y1 + padY) return k; }
   // phone aim trails the hand a little: forgive shots that land where a moving kitten just was
   if (S.mode === 'phone') for (const k of order) {
     if (!k.tr || k.state === 'idle' && !k.hover && k.type === 'pop') continue;
@@ -929,7 +929,7 @@ function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i
 
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
-  const two = activePlayers().length > 1, hp = two ? 40 : 28;
+  const two = activePlayers().length > 1, hp = two ? 34 : 24;
   const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0 };
   kittens.push(k); music('lurk', true, 1.1); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
   S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
@@ -1456,14 +1456,14 @@ async function playStory() {
     sfx.chime(); music('caper');
     t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
     await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
-    await caption('A quiet evening at the cabin in the woods.');
+    await wait(1400);
     await wait(2600); if (ST.skip) return;
     fadeTo(0, 600); await wait(650); if (ST.skip) return;
     stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = '';
     // 2. The couch
     panel('p01', 'scale(1.12) translate(2%,1%)', 'scale(1.02)', 8000, 900);
     setTimeout(() => !ST.skip && sfx.fridaMew(), 1500);
-    await wait(700); await caption('Janet and Dao were hanging out with their favorite cat, Frida.'); await wait(2400); if (ST.skip) return;
+    await wait(1200); if (ST.skip) return;
     panel('p02', 'scale(1.03)', 'scale(1.1) translate(3%,0)', 5000);
     await wait(400); await say('Janet', 'Frida… did the man feed you?'); await wait(1600); if (ST.skip) return;
     panel('p03', 'scale(1.0)', 'scale(1.08)', 4000);
@@ -1536,14 +1536,13 @@ async function playStory2() {
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1200);
     t.innerHTML = 'Chapter 2<small>The Driveway</small>'; anim(t, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 900, { delay: 300 });
     await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500); if (ST.skip) return;
-    await caption('Frida was gone. All that was left was her little blue collar.'); await wait(2200); if (ST.skip) return;
+    await wait(1400); if (ST.skip) return;
     await say('Dao', 'We have to get that cat back.'); await wait(1500); if (ST.skip) return;
     await say('Janet', "We'll do whatever it takes."); await wait(1500); if (ST.skip) return;
-    await say('Dao', "But there's one thing we can't do…"); await wait(1500); if (ST.skip) return;
+    await say('Dao', "There's just one thing we can't do…"); await wait(1500); if (ST.skip) return;
     // 2. True fear
     sfx.dread(); pn('c02', 'scale(1.02)', 'scale(1.12) translate(0,1%)', 6500, 500);
-    await caption('They looked at each other in true fear for the first time.'); await wait(2000); if (ST.skip) return;
-    await caption("Because Frida isn't their cat. She's their daughter Rachel's. And Rachel trusted them."); await wait(2700); if (ST.skip) return;
+    $('cap').classList.remove('on'); await wait(2400); if (ST.skip) return;
     // 3. DON'T TELL RACHEL!!
     $('cap').classList.remove('on');
     pn('c03', 'scale(1.18)', 'scale(1.0)', 700, 120); shake(14, 450); redPulse();
@@ -1567,17 +1566,18 @@ async function playStory2() {
     const c2 = gearCard('RAMBO DAO', null, '#25e3ed'); c2.style.left = '28%';
     await say('Dao', 'They drew first blood. Well… first fur.'); await wait(1500); anim(c2, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
     const gc = gearCard('+3 GRENADES EACH', null, '#ffd84a'); gc.style.left = '28%'; SFX.cock();
-    await caption('Shoot the grenade button at the bottom of your side of the screen to arm it, then fire to throw. Shoot a floating grenade token to refill.'); await wait(3400); anim(gc, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
+    await say('Dao', 'And these.'); await wait(1800); anim(gc, [{ opacity: 1 }, { opacity: 0 }], 250); if (ST.skip) return;
     // 6. Out the garage
     $('cap').classList.remove('on');
     pn('c06', 'scale(1.0)', 'scale(1.1) translate(0,1%)', 7000, 500);
     setTimeout(() => !ST.skip && SFX.cackle(), 500); setTimeout(() => !ST.skip && SFX.giggle(), 1300);
-    await caption('The garage door rolled up, and the driveway was crawling with creatures.'); await wait(2600); if (ST.skip) return;
+    await wait(1400); await say('Dao', 'Oh no. There are so many of them.'); await wait(1600); if (ST.skip) return;
     // 7. Mega Mittens
     $('cap').classList.remove('on'); music('lurk', true, 1.1);
     pn('c07', 'scale(1.2) translate(0,-3%)', 'scale(1.02)', 2600, 200); SFX.laugh(.75); shake(12, 700);
     await wait(1200); if (ST.skip) return;
-    await caption(two ? 'Including one ENORMOUS kitty. When it glows pink, only Janet can hurt it. Blue? Only Dao.' : "Including one ENORMOUS kitty. When it glows pink or blue it can't be hurt. Hit it when it's back to normal."); await wait(3200); if (ST.skip) return;
+    await say('Janet', '…Is that a kitten?'); await wait(1300); if (ST.skip) return;
+    await say('Dao', 'That is NOT a kitten.'); await wait(1600); if (ST.skip) return;
     // 8. Let's do this
     $('cap').classList.remove('on');
     pn('c08', 'scale(1.1) translate(3%,0)', 'scale(1.0)', 5200, 350); SFX.cock(); await wait(700); if (ST.skip) return;
@@ -2028,7 +2028,7 @@ function loop(now) {
   // waves
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
-    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 2 + S.wave) { spawn(queue.shift()); spawnT = Math.max(.5, 1.5 - S.wave * .25) * rand(.6, 1.3); } }
+    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
     else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } } else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
