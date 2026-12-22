@@ -767,7 +767,7 @@ function startWave(n) {
   for (let i = 0; i < w.n; i++) queue.push(false);
   for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
   if (w.boss) queue.unshift('boss');
-  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? (LV.n === 1 ? 'Protect Frida!' : 'Something BIG is in the garage…') : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
+  spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? (LV.n === 1 ? 'Protect Frida!' : 'Final wave') : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
 }
 function clearKittens() { kittens.length = 0; queue = []; busySpots.clear(); carriers.length = 0; nadeFly.length = 0; rings.length = 0; poofs.length = 0; }
 function hudOn(on) {
@@ -1420,7 +1420,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c07.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1572,12 +1572,6 @@ async function playStory2() {
     pn('c06', 'scale(1.0)', 'scale(1.1) translate(0,1%)', 7000, 500);
     setTimeout(() => !ST.skip && SFX.cackle(), 500); setTimeout(() => !ST.skip && SFX.giggle(), 1300);
     await wait(1400); await say('Dao', 'Oh no. There are so many of them.'); await wait(1600); if (ST.skip) return;
-    // 7. Mega Mittens
-    $('cap').classList.remove('on'); music('lurk', true, 1.1);
-    pn('c07', 'scale(1.2) translate(0,-3%)', 'scale(1.02)', 2600, 200); SFX.laugh(.75); shake(12, 700);
-    await wait(1200); if (ST.skip) return;
-    await say('Janet', '…Is that a kitten?'); await wait(1300); if (ST.skip) return;
-    await say('Dao', 'That is NOT a kitten.'); await wait(1600); if (ST.skip) return;
     // 8. Let's do this
     $('cap').classList.remove('on');
     pn('c08', 'scale(1.1) translate(3%,0)', 'scale(1.0)', 5200, 350); SFX.cock(); await wait(700); if (ST.skip) return;
