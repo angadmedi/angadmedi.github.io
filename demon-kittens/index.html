@@ -381,7 +381,7 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
@@ -639,7 +639,7 @@ function whiteOf(name) {
 }
 
 /* ---------- illustrated demon-kitten sprite strips: 512px cells, feet anchored at (256,450), 12 fps holds ---------- */
-const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: { "run": {"f": "kit/run.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit/walk.webp", "ticks": [2, 2, 2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit/idle.webp", "ticks": [9, 4, 1, 1, 1, 5], "loop": true}, "warning": {"f": "kit/warning.webp", "ticks": [1, 1, 1, 2, 3], "loop": false}, "attack": {"f": "kit/attack.webp", "ticks": [1, 1, 1, 1, 1, 1, 2], "loop": false}, "flight": {"f": "kit/flight.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit/hit.webp", "ticks": [1, 1, 2], "loop": false}, "defeat": {"f": "kit/defeat.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "peek": {"f": "kit/peek.webp", "ticks": [1, 1, 1, 3], "loop": false}, "swat": {"f": "kit/swat.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "blep": {"f": "kit/blep.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}} };
+const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: { "hover": {"f": "kit/hover.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1], "loop": true}, "airlunge": {"f": "kit/airlunge.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 2], "loop": false}, "run": {"f": "kit/run.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit/walk.webp", "ticks": [2, 2, 2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit/idle.webp", "ticks": [9, 4, 1, 1, 1, 5], "loop": true}, "warning": {"f": "kit/warning.webp", "ticks": [1, 1, 1, 2, 3], "loop": false}, "attack": {"f": "kit/attack.webp", "ticks": [1, 1, 1, 1, 1, 1, 2], "loop": false}, "flight": {"f": "kit/flight.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit/hit.webp", "ticks": [1, 1, 2], "loop": false}, "defeat": {"f": "kit/defeat.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "peek": {"f": "kit/peek.webp", "ticks": [1, 1, 1, 3], "loop": false}, "swat": {"f": "kit/swat.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "blep": {"f": "kit/blep.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}} };
 for (const c of Object.values(KIT.clips)) { c.dur = c.ticks.reduce((a, b) => a + b, 0) / KIT.hz; }
 function clipFrame(name, t) {
   const c = KIT.clips[name]; let tt = c.loop ? ((t % c.dur) + c.dur) % c.dur : Math.min(t, c.dur - 1e-4);
@@ -650,10 +650,10 @@ function clipFrame(name, t) {
 function drawCell(g, src, i, w) { const sc = w / KIT.body; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -KIT.ay * sc, KIT.cell * sc, KIT.cell * sc); }
 function kitClip(k) {
   const air = k.hover || k.state === 'fly';
-  const want = k.state === 'charge' ? 'attack' : air ? 'flight' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
+  const want = k.state === 'charge' ? (k.hover ? 'airlunge' : 'attack') : air ? 'hover' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
   if (k.clip_ !== want) { k.clip_ = want; k.clipT0 = S.t - (KIT.clips[want].loop ? k.seed : 0); }
   // a hovering kitten that is winding up flaps twice as fast; a lunge from the air skips the crouch
-  const t = (S.t - k.clipT0) * (air && k.state === 'warn' ? 2 : 1) + (want === 'attack' && k.hover ? 3 / KIT.hz : 0);
+  const t = (S.t - k.clipT0) * (air && k.state === 'warn' ? 2 : 1) ;
   return [want, clipFrame(want, t)];
 }
 // defeated kittens: hit, then one ending (defeat 80%, swat 10%, blep 10%), then removed after the poof
@@ -726,7 +726,7 @@ function drawScene() {
   });
   kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => a.y - b.y).forEach(drawKitten);
   if (frida.state !== 'sofa') drawFrida();
-  carriers.forEach((c, i) => { const im = IMG['kit/flight.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); drawCell(g2, im, clipFrame('flight', S.t + i * .17), c.w); g2.restore(); } });
+  carriers.forEach((c, i) => { const im = IMG['kit/hover.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); drawCell(g2, im, clipFrame('hover', S.t + i * .17), c.w); g2.restore(); } });
   drawPickups();
   kittens.filter(k => k.state === 'charge').sort((a, b) => a.w - b.w).forEach(drawKitten);
   drawPoofs(Math.min(.05, S.dtLast || 0));
