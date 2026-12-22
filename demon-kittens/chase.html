@@ -138,7 +138,7 @@ const segAt = z => segs[Math.floor(z / SEG) % segs.length];
 /* ---------- game state ---------- */
 const S = { on: false, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: false, hearts: 5, score: 0, t: 0, shake: 0, flash: 0, mtn: 0, splats: [], parts: [], aim: [W / 2, 360], over: false };
 const ents = [];
-const LANEX = [-2 / 3, 0, 2 / 3];
+const LANEX = [-2 / 3, 0, 2 / 3], TURN = 1.35, DRIFT = .13;   // steering authority vs. how hard bends push you out
 function hud() { $('score').textContent = S.score.toLocaleString(); $('hearts').textContent = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(Math.max(0, 5 - S.hearts)); }
 
 /* ---------- sprites: kitten strips are 512px cells, feet at (256,450) ---------- */
@@ -161,16 +161,25 @@ function spawn() {
 /* ---------- input ---------- */
 const keys = {};
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (!S.on) return;
-  if (['a', 'arrowleft'].includes(e.key.toLowerCase())) lane(-1);
-  if (['d', 'arrowright'].includes(e.key.toLowerCase())) lane(1);
   if (e.key.toLowerCase() === 't') { S.auto = !S.auto; toast(S.auto ? 'Auto-steer on' : 'Auto-steer off'); } });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
 function lane(d) { const was = S.lane; S.lane = clamp(S.lane + d, -1, 1); if (was !== S.lane && Math.random() < .2) navSay('Rerouting…', '↻', 1.8); }
 const cross = $('cross');
 addEventListener('pointermove', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); });
 cv.addEventListener('pointerdown', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); if (S.on) shoot(); });
-$('tl').onpointerdown = e => { e.stopPropagation(); lane(-1); };
-$('tr').onpointerdown = e => { e.stopPropagation(); lane(1); };
+// on-screen steering buttons: hold to turn
+const TB = { v: 0 };
+for (const [id, v] of [['tl', -1], ['tr', 1]]) { const b = $(id); b.onpointerdown = e => { e.stopPropagation(); TB.v = v; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (TB.v === v) TB.v = 0; }; }
+const EM = { x: 0, t: -9 };   // driver's phone aim when embedded in the main game
+// one steering number in -1..1, whatever is doing the steering
+function steerInput(seg) {
+  if (S.auto) { const tx = LANEX[S.lane + 1]; return clamp((tx - S.px) * 3 - seg.curve * DRIFT / TURN, -1, 1); }
+  if (PH.on) { const a = Math.abs(PH.a) < 3 ? 0 : PH.a; return clamp(a / 28, -1, 1); }
+  if (TILT.on) return clamp(TILT.x / 25, -1, 1);
+  if (S.t - EM.t < .5) { const x = Math.abs(EM.x) < .06 ? 0 : EM.x; return clamp(x * 1.8, -1, 1); }
+  const k = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+  return k || TB.v;
+}
 
 /* ---------- audio: engine hum + zaps ---------- */
 let AC, eng, engG;
@@ -209,12 +218,22 @@ function toast(t) { let el = $('toast'); if (!el) { el = document.createElement(
 function update(dt) {
   S.t += dt;
   const prog = S.pos / (TRACK * SEG);
-  S.v = Math.min(MAXV, S.v + MAXV * .35 * dt);
-  // auto-steer: pick the safest lane
+  if (Math.abs(S.px) <= 1.02) S.v = Math.min(MAXV, S.v + MAXV * .35 * dt);
+  // auto-steer: pick the safest lane, then drive toward it like a person would
   if (S.auto) { const lanes = [-1, 0, 1].map(l => ents.filter(e => !e.dead && e.type !== 'flyer' && e.z - S.pos < SEG * 60 && Math.abs(e.x - LANEX[l + 1]) < .3).length); const best = lanes.indexOf(Math.min(...lanes)); if (lanes[S.lane + 1] > lanes[best]) S.lane = best - 1; }
-  const tx = LANEX[S.lane + 1], seg = segAt(S.pos);
-  const prev = S.px; S.px += (tx - S.px) * Math.min(1, dt * 6) + seg.curve * .0042 * (S.v / MAXV);   // drift to the outside of a bend
-  S.steer += (((S.px - prev) / dt) * 60 - seg.curve * 9 - S.steer)   /* +curve bends the road left, so the wheel turns left (negative) */ * Math.min(1, dt * 8);
+  const seg = segAt(S.pos), spd = S.v / MAXV, inp = steerInput(seg);
+  // bends push the car to the outside (+curve bends left, so it drifts right); the driver has to steer into them
+  S.px += (inp * TURN + seg.curve * DRIFT) * spd * dt;
+  S.steer += (inp * 55 - S.steer) * Math.min(1, dt * 10);
+  if (!S.auto) { const nl = S.px < -1 / 3 ? -1 : S.px > 1 / 3 ? 1 : 0; if (nl !== S.lane && Math.random() < .15) navSay('Rerouting…', '↻', 1.8); S.lane = nl; }
+  // off the asphalt: gravel slows you and shakes the car; too far and you hit the trees
+  const off = Math.abs(S.px);
+  if (off > 1.02 && S.v > 0) {
+    S.v = Math.max(MAXV * .35, S.v - MAXV * .9 * dt); S.shake = Math.max(S.shake, .18);
+    if (Math.random() < dt * 14) tone(70, 45, .08, 'sawtooth', .05);
+    navSay('Lane departure!', '⚠', 1.6);
+    if (off > 1.5) { S.px = Math.sign(S.px) * .85; S.v *= .4; burst(W / 2 + Math.sign(S.px) * 500, 520, '#e07a2a', 18); hurt('Off the road!'); }
+  }
   S.pos += S.v * dt; S.mtn = clamp((S.mtn + seg.curve * S.v / MAXV * dt * 90) * (1 - dt * .35), -260, 260);
   if (S.pos >= (TRACK - DRAW - 5) * SEG) return finish(true);
   const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) { toast(st === 1 ? 'Almost to town…' : 'Main Street!'); navSay(st === 1 ? 'Entering Lake Placid' : 'Main St · destination ahead', '🏔', 3.5, true); } S.stage = st; }
@@ -283,9 +302,11 @@ function cluster() {
   g.textAlign = 'left'; g.font = '700 10px "Helvetica Neue",Arial,sans-serif'; g.fillText('mph', 503, 667);
   // revs climb through each gear, drop on the shift
   const rev = S.v <= 0 ? .08 : .25 + .75 * ((mphShown / 19) % 1);
-  const x0 = 509, y0 = 692, x1 = 575, y1 = 600, xr = lerp(x0, x1, rev), yr = lerp(y0, y1, rev);
-  g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,60,70,.85)'; g.lineWidth = 7; g.lineCap = 'round';
-  g.shadowColor = '#ff2a3a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xr, yr); g.stroke(); g.restore();
+  // the red slanted strip on the cluster: bottom edge 507..526 at y 693, top edge 558..577 at y 599
+  const yb = 693, yt = 599, L = f => lerp(507, 558, f), R = f => lerp(526, 577, f), yr = lerp(yb, yt, rev);
+  const grd = g.createLinearGradient(0, yb, 0, yt); grd.addColorStop(0, 'rgba(255,40,60,.75)'); grd.addColorStop(1, 'rgba(255,150,120,.9)');
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = grd; g.shadowColor = '#ff2a3a'; g.shadowBlur = 8;
+  g.beginPath(); g.moveTo(L(0) + 1, yb); g.lineTo(R(0) - 1, yb); g.lineTo(R(rev) - 1, yr); g.lineTo(L(rev) + 1, yr); g.closePath(); g.fill(); g.restore();
 }
 
 /* ---------- the nav screen: live route map + a sarcastic voice ---------- */
@@ -404,10 +425,10 @@ function render() {
 let last = 0;
 function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (S.on) update(dt); render(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
+function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); Object.assign(NAV, { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 6 }); EM.t = -9; ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
 function finish(won) { if (!S.on) return; navSay(won ? 'You have arrived. Pizza.' : 'Route cancelled.', won ? '🍕' : '📵', 99, true); S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
 /* ---------- tilt steering: hold the phone like a wheel, tip left/right to change lanes ---------- */
-const TILT = { on: false, zero: null, lane: 0 };
+const TILT = { on: false, zero: null, lane: 0, x: 0 };
 function tiltAngle(e) {   // left/right tilt in degrees, whichever way the phone is held
   const o = (screen.orientation?.angle ?? window.orientation ?? 0) % 360;
   return o === 90 ? e.beta : (o === 270 || o === -90) ? -e.beta : e.gamma;
@@ -415,9 +436,8 @@ function tiltAngle(e) {   // left/right tilt in degrees, whichever way the phone
 function onTilt(e) {
   if (e.gamma == null) return;
   const a = tiltAngle(e); if (TILT.zero === null) TILT.zero = a;
-  const t = a - TILT.zero, cur = TILT.lane, l = t < -14 ? -1 : t > 14 ? 1 : Math.abs(t) < 7 ? 0 : cur;   // hysteresis so it doesn't flicker
+  const t = a - TILT.zero; TILT.x = Math.abs(t) < 3 ? 0 : t;
   if (!TILT.on) { TILT.on = true; $('touch').style.display = 'none'; }
-  if (l !== cur && S.on && !S.auto) { TILT.lane = l; const was = S.lane; S.lane = l; if (was !== l && Math.random() < .2) navSay('Rerouting…', '↻', 1.8); }
 }
 async function enableTilt() {
   if (!matchMedia('(pointer:coarse)').matches || !window.DeviceOrientationEvent) return;
@@ -442,7 +462,7 @@ const PH = { on: false, a: 0 };
   peer.on('error', e => st('Phone connection problem (' + e.type + '). Reload to try again.'));
   peer.on('connection', conn => conn.on('data', d => {
     if (d.t === 'hi') { PH.on = true; S.auto = false; $('qrst').textContent = 'Phone connected ✓ Tap the phone to start'; $('qrst').style.opacity = 1; toast('Wheel connected'); }
-    else if (d.t === 'w') { PH.a = d.a; if (S.on && !S.auto && d.l !== S.lane) { S.lane = clamp(d.l, -1, 1); } }
+    else if (d.t === 'w') PH.a = d.a;
     else if (d.t === 'f') { if (!$('start').classList.contains('hidden')) start(); else if (!$('end').classList.contains('hidden')) start(); else if (S.on) wiper(); }
   }));
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
@@ -455,7 +475,7 @@ if (EMBED) {
     if (m.t === 'start') start();
     else if (m.t === 'aim') { S.aim = toArt(m.x, m.y); }
     else if (m.t === 'fire') { if (S.on) shoot(); }
-    else if (m.t === 'lane') { if (S.on && !S.auto) S.lane = clamp(m.l, -1, 1); }
+    else if (m.t === 'steer') { EM.x = m.x; EM.t = S.t; }
     else if (m.t === 'wiper') { if (S.on) wiper(); }
   });
   parent.postMessage({ t: 'chaseReady' }, '*');

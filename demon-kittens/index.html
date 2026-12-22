@@ -997,7 +997,7 @@ function startChase() {
   if (!mouse) activePlayers().forEach(p => p.cross.classList.remove('hidden'));
   if (driver) driver.cross.style.opacity = 0;
   chaseLane = 0;
-  if (two) toast('Janet drives: point left, middle or right to pick a lane. Tap to wipe the windshield. Dao shoots!');
+  if (two) toast('Janet drives: point left or right to steer through the bends, or you'll end up in the trees. Tap to wipe the windshield. Dao shoots!');
 }
 function stopChase() {
   if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; }
@@ -1007,7 +1007,7 @@ function chaseTick() {
   if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
   const { driver, shooter } = chaseRoles(), w = chaseFrame.contentWindow;
   w.postMessage({ t: 'aim', x: (shooter.aim.x + 1) / 2 * innerWidth, y: (1 - shooter.aim.y) / 2 * innerHeight }, '*');
-  if (driver) { const x = driver.aim.x, l = x < -.28 ? -1 : x > .28 ? 1 : (Math.abs(x) < .18 ? 0 : chaseLane); if (l !== chaseLane) { chaseLane = l; w.postMessage({ t: 'lane', l }, '*'); } }
+  if (driver) w.postMessage({ t: 'steer', x: driver.aim.x }, '*');   // Janet points left/right to steer; bends push the car out
 }
 function chaseFire(p) {
   if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
