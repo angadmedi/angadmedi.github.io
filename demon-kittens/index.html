@@ -941,7 +941,10 @@ async function bossCutscene() {
     await say('Dao', 'We did it!'); await wait(1300); if (ST.skip) return;
     await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on'); music(null);
-    for (let i = 0; i < 3; i++) { SFX.thud(); SFX.drum(); shake(8 + i * 4, 300); await wait(650); if (ST.skip) return; }
+    // first stomp lands on the victory pose, then the giant shadow falls over them
+    SFX.thud(); SFX.drum(); shake(8, 300); await wait(700); if (ST.skip) return;
+    pn('c10', 'scale(1.02)', 'scale(1.1)', 3800, 250); sfx.dread();
+    for (let i = 1; i < 3; i++) { SFX.thud(); SFX.drum(); shake(10 + i * 5, 340); await wait(800); if (ST.skip) return; }
     await say('Dao', '…Did you hear that?'); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on');
     pn('c07', 'scale(1.22) translate(0,-3%)', 'scale(1.03)', 2400, 160); SFX.laugh(.75); shake(14, 800); music('lurk', true, 1.1);
