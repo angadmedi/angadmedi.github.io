@@ -927,6 +927,32 @@ function nadeBoom(x, y, p) {
 }
 function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i].life -= dt; if (rings[i].life <= 0) rings.splice(i, 1); } }
 
+
+/* ---------- Chapter 2 mid-level twist: they think they've won, then the boss arrives ---------- */
+const HANDSHAKE = new Image(); HANDSHAKE.src = ART + 'story2/c09.webp';
+async function bossCutscene() {
+  S.phase = 'cut'; clearPickups(); hudOn(false); S.armed = [false, false];
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  const pn = (n, from, to, dur, fade) => panel('../story2/' + n, from, to, dur, fade);
+  try {
+    music('caper', true, 1.05); sfx.fanfare();
+    pn(HANDSHAKE.naturalWidth ? 'c09' : 'c06', 'scale(1.12)', 'scale(1.02)', 6000, 500);
+    await wait(900); if (ST.skip) return;
+    await say('Dao', 'We did it!'); await wait(1300); if (ST.skip) return;
+    await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
+    $('cap').classList.remove('on'); music(null);
+    for (let i = 0; i < 3; i++) { SFX.thud(); SFX.drum(); shake(8 + i * 4, 300); await wait(650); if (ST.skip) return; }
+    await say('Dao', '…Did you hear that?'); await wait(1200); if (ST.skip) return;
+    $('cap').classList.remove('on');
+    pn('c07', 'scale(1.22) translate(0,-3%)', 'scale(1.03)', 2400, 160); SFX.laugh(.75); shake(14, 800); music('lurk', true, 1.1);
+    await wait(1300); if (ST.skip) return;
+    await say('Janet & Dao', 'Uh oh.'); await wait(1500);
+  } finally {
+    ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); stage.innerHTML = '';
+    if (S.phase === 'cut') { hudOn(true); S.phase = 'play'; startWave(S.wave + 1); }
+  }
+}
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
   const two = activePlayers().length > 1, hp = two ? 34 : 24;
@@ -2023,7 +2049,7 @@ function loop(now) {
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
     else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
-    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } } else S.waveWait = 2.4; }
+    else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'To the Subaru!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') showLevelEnd(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);
   updateKittens(dt);
