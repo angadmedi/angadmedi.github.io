@@ -587,9 +587,9 @@ function spawn(big) {
   const w = S.wave, r = Math.random(), spots = freeSpots();
   let k;
   if (big || r < .22) { const d = big && LV.n === 1 ? DOORS[1] : DOORS[Math.floor(Math.random() * DOORS.length)]; k = { type: 'door', x: d.x, y: d.y, x0: d.x, y0: d.y, drift: d.drift, dy: d.dy || 170, grow: d.grow || 1.5, w0: d.w * (big ? 1.4 : 1), w: d.w * (big ? 1.4 : 1), walk: 0 }; }
-  else if (r < .42 || !spots.length) { const f = LV.fliers[Math.floor(Math.random() * LV.fliers.length)], [bx0, bx1, by0, by1] = LV.flyBox, tx = clamp(f.x + rand(-900, 900), bx0, bx1), ty = rand(by0, by1); k = { type: 'fly', x: f.x, y: f.y, w: 60 * LV.k, sx: f.x, sy: f.y, tx, ty, fly: 0 }; }
+  else if (r < .42 || !spots.length) { const vc = VIEW.rail + VIEW.vw / 2, f = LV.fliers.slice().sort((a, b) => Math.abs(a.x - vc) - Math.abs(b.x - vc))[0], [bx0, bx1, by0, by1] = LV.flyBox, tx = clamp(rand(VIEW.rail + VIEW.vw * .2, VIEW.rail + VIEW.vw * .8), bx0, bx1), ty = rand(by0, by1); /* fly in from the nearest treetop and settle where the players are looking */ k = { type: 'fly', x: f.x, y: f.y, w: 60 * LV.k, sx: f.x, sy: f.y, tx, ty, fly: 0 }; }
   else { const sp = spots[Math.floor(Math.random() * spots.length)]; busySpots.add(sp.key); k = { type: 'pop', li: sp.li, key: sp.key, x: sp.s.x, clip: sp.s.y, w: sp.s.w, show: sp.s.show || .64, slide: sp.s.slide || 0, ptop: sp.s.top, rise: 0 }; }
-  Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 1.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
+  Object.assign(k, { big: !!big, hp: big ? 4 : 1, state: k.type === 'pop' ? 'rise' : k.type === 'fly' ? 'fly' : 'walk', t: 0, idle: (k.type === 'fly' ? 2.8 : 2.5) / waveSpeed() + rand(-.3, .4), seed: rand(0, 9) });
   if (big) k.w *= 1;
   kittens.push(k);
   if (k.type === 'door') SFX.creak(); else if (k.type === 'fly') SFX.flutter(); else if (Math.random() < .5) SFX.giggle();
@@ -616,7 +616,7 @@ function updateKittens(dt) {
     if (!play) continue;
     if (k.boss) { updateBoss(k, dt); if (S.phase !== 'play') break; continue; }
     if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
-    else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .55 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
+    else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .36 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
     else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp); const e = k.walk; k.y = k.y0 + k.dy * e; k.w = k.w0 * (1 + k.grow * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'idle') { if (k.hover) k.y += Math.sin(k.seed * 5) * .6; if (k.t > k.idle) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
     else if (k.state === 'warn') { if (k.t > .55) startCharge(k); }
