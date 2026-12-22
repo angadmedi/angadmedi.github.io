@@ -381,7 +381,7 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp'];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
@@ -639,7 +639,7 @@ function whiteOf(name) {
 }
 
 /* ---------- illustrated demon-kitten sprite strips: 512px cells, feet anchored at (256,450), 12 fps holds ---------- */
-const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: {"idle": {"f": "kit/idle.webp", "ticks": [9, 4, 1, 1, 1, 5], "loop": true}, "warning": {"f": "kit/warning.webp", "ticks": [1, 1, 1, 2, 3], "loop": false}, "attack": {"f": "kit/attack.webp", "ticks": [1, 1, 1, 1, 1, 1, 2], "loop": false}, "flight": {"f": "kit/flight.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit/hit.webp", "ticks": [1, 1, 2], "loop": false}, "defeat": {"f": "kit/defeat.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "peek": {"f": "kit/peek.webp", "ticks": [1, 1, 1, 3], "loop": false}, "swat": {"f": "kit/swat.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "blep": {"f": "kit/blep.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}} };
+const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: { "walk": {"f": "kit/walk.webp", "ticks": [2, 2, 2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit/idle.webp", "ticks": [9, 4, 1, 1, 1, 5], "loop": true}, "warning": {"f": "kit/warning.webp", "ticks": [1, 1, 1, 2, 3], "loop": false}, "attack": {"f": "kit/attack.webp", "ticks": [1, 1, 1, 1, 1, 1, 2], "loop": false}, "flight": {"f": "kit/flight.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit/hit.webp", "ticks": [1, 1, 2], "loop": false}, "defeat": {"f": "kit/defeat.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "peek": {"f": "kit/peek.webp", "ticks": [1, 1, 1, 3], "loop": false}, "swat": {"f": "kit/swat.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "blep": {"f": "kit/blep.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}} };
 for (const c of Object.values(KIT.clips)) { c.dur = c.ticks.reduce((a, b) => a + b, 0) / KIT.hz; }
 function clipFrame(name, t) {
   const c = KIT.clips[name]; let tt = c.loop ? ((t % c.dur) + c.dur) % c.dur : Math.min(t, c.dur - 1e-4);
@@ -649,7 +649,7 @@ function clipFrame(name, t) {
 // draw a frame with the kitten's feet at the current origin; w = on-screen body width
 function drawCell(g, src, i, w) { const sc = w / KIT.body; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -KIT.ay * sc, KIT.cell * sc, KIT.cell * sc); }
 function kitClip(k) {
-  const want = k.state === 'charge' ? 'attack' : k.state === 'warn' ? 'warning' : k.state === 'fly' ? 'flight' : 'idle';
+  const want = k.state === 'charge' ? 'attack' : k.state === 'warn' ? 'warning' : k.state === 'fly' ? 'flight' : k.state === 'walk' || k.state === 'enter' ? 'walk' : 'idle';
   if (k.clip_ !== want) { k.clip_ = want; k.clipT0 = S.t - (KIT.clips[want].loop ? k.seed : 0); }
   return [want, clipFrame(want, S.t - k.clipT0)];
 }
@@ -1053,6 +1053,7 @@ function magnetize(ax, ay) {
 
 /* ---------- pickups you can shoot (bubbles drifting across the room) ---------- */
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+const PTAG = { heart: '+1 HEART', fake: '+1 HEART', bomb: 'BOMB · CLEARS ALL', freeze: 'FREEZE · SLOW-MO', spread: 'TRIPLE SHOT', treat: '2x POINTS', nade: 'REFILL GRENADES' };
 const PICK = [
   { id: 'heart', label: '+1 HEART', w: 50, ok: () => S.lives < 5 },
   { id: 'bomb', label: 'CATNIP BOMB', w: 14, ok: () => kittens.length >= 3 },
@@ -1155,6 +1156,8 @@ function drawPickups() {
   for (const pk of pickups) {
     const c = PTEX[pk.kind.id], s = pk.r * 2 * (1 + Math.sin(pk.t * 5) * .05);
     g2.save(); g2.translate(pk.x, pk.y); g2.rotate(Math.sin(pk.t * 1.8) * .18); g2.drawImage(c, -s / 2, -s / 2, s, s); g2.restore();
+    // always-on tag so players know what each bubble does (the fake heart lies, on purpose)
+    const tag = PTAG[pk.kind.id]; if (tag) { g2.font = `${Math.round(pk.r * .44)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.lineWidth = pk.r * .14; g2.strokeStyle = '#3b2a4a'; g2.fillStyle = '#fff'; g2.lineJoin = 'round'; g2.strokeText(tag, pk.x, pk.y + pk.r * 1.45); g2.fillText(tag, pk.x, pk.y + pk.r * 1.45); }
   }
 }
 const cineEnd = () => {};
