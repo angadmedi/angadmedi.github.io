@@ -649,9 +649,12 @@ function clipFrame(name, t) {
 // draw a frame with the kitten's feet at the current origin; w = on-screen body width
 function drawCell(g, src, i, w) { const sc = w / KIT.body; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -KIT.ay * sc, KIT.cell * sc, KIT.cell * sc); }
 function kitClip(k) {
-  const want = k.state === 'charge' ? 'attack' : k.state === 'warn' ? 'warning' : k.state === 'fly' ? 'flight' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
+  const air = k.hover || k.state === 'fly';
+  const want = k.state === 'charge' ? 'attack' : air ? 'flight' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
   if (k.clip_ !== want) { k.clip_ = want; k.clipT0 = S.t - (KIT.clips[want].loop ? k.seed : 0); }
-  return [want, clipFrame(want, S.t - k.clipT0)];
+  // a hovering kitten that is winding up flaps twice as fast; a lunge from the air skips the crouch
+  const t = (S.t - k.clipT0) * (air && k.state === 'warn' ? 2 : 1) + (want === 'attack' && k.hover ? 3 / KIT.hz : 0);
+  return [want, clipFrame(want, t)];
 }
 // defeated kittens: hit, then one ending (defeat 80%, swat 10%, blep 10%), then removed after the poof
 const poofs = [];
@@ -680,7 +683,7 @@ function drawKitten(k) {
   const h = w * KH, wob = 0;
   g2.save();
   if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
-  if (charging || k.type !== 'pop') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
+  if ((charging || k.type !== 'pop') && !k.hover && k.state !== 'fly') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
   const top = k.type === 'pop' && !charging ? y0 : y1 - h;
   g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
   const bc = k.boss ? BOSSCOL[k.col] : null;
