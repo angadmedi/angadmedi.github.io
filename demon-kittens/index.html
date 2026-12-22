@@ -1887,6 +1887,8 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
 async function maybeStory() { if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
 document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); setLevel(+b.dataset.lv); });
+// ?ch=2 in the link starts at Chapter 2
+if (new URLSearchParams(location.search).get('ch') === '2') document.querySelector('.chip[data-lv="2"]')?.click();
 async function goChapter2() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
   setLevel(2); await playStory2(); startGame(2);
