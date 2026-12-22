@@ -65,7 +65,7 @@ const SHOP3 = ["ski-shop", "cafe", "bookshop", "bakery", "canoe-outfitter", "hoc
 const ANCH = {"shops/ski-shop":0.28,"shops/cafe":0.21,"shops/bookshop":0.2,"shops/bakery":0.23,"shops/canoe-outfitter":0.25,"shops/hockey-shop":0.23,"shops/ice-cream":0.25,"shops/boutique":0.22,"shops/hotel":0.23,"shops/gift-shop":0.24,"shops/florist":0.2,"shops/pizzeria":0.21,"houses/log-cabin":0.53,"houses/craftsman":0.57,"houses/farmhouse":0.46,"houses/victorian":0.45,"houses/bungalow":0.47,"houses/lake-house":0.38,"houses/a-frame":0.34,"houses/garage-house":0.64,"houses/duplex":0.24,"houses/great-camp":0.48,"houses/blue-cottage":0.34,"houses/brick-colonial":0.19};
 const SIGNS = ['01-lake-placid', '02-olympic-jumping', '03-john-brown-rd', '04-cascade-rd', '05-old-military-rd', '06-lake-placid', '07-sentinel-rd', '08-mill-pond-rd', '09-junction', '10-main-st', '11-mirror-lake-dr', '12-mr-mike-s-pizza'];
 ['m4/dash-0.webp', 'm4/dash-30.webp', 'm4/dash-60.webp', 'm4/dash-90.webp', 'm4/wheel.webp',
- ...PLX.map(n => 'lp/plx/' + n + '.webp'), ...TREES.map(n => 'lp/trees/' + n + '.webp'), ...CARS.map(n => 'lp/cars/' + n + '-rear.webp'),
+ ...PLX.map(n => 'lp/plx/' + n + '.webp'), ...TREES.map(n => 'lp/trees/' + n + '.webp'), ...CARS.flatMap(n => ['lp/cars/' + n + '-rear.webp', 'lp/cars/' + n + '-front.webp']),
  ...PROPS.map(n => 'lp/props/' + n + '.webp'), ...['left', 'right'].flatMap(sd => [...SHOP3, 'pizzeria'].map(n => `lp/shops/${sd}/${n}.webp`).concat(HOUSE3.map(n => `lp/houses/${sd}/${n}.webp`))), ...SIGNS.map(n => 'lp/signs/' + n + '.webp'),
  'kit/run.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'kit/hit.webp', 'kit/defeat.webp'].forEach(n => { const i = new Image(); i.src = ART + n; IMG[n] = i; });
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -152,10 +152,13 @@ function spawn() {
   const prog = S.pos / (TRACK * SEG), r = Math.random(), z = S.pos + SEG * (DRAW - 10);
   if (r < .5) ents.push({ type: 'runner', z, x: LANEX[Math.floor(Math.random() * 3)], vz: -rand(2500, 4200), w: 520, hp: 1, t: rand(0, 2) });
   else if (r < .78) ents.push({ type: 'flyer', z: S.pos + SEG * rand(70, 110), x: rand(-.8, .8), hy: rand(1300, 2100), vz: MAXV * .78, w: 560, hp: 1, t: rand(0, 2), dive: rand(2.5, 4.5) });
-  else if (r < .9 || segAt(S.pos).i > OUT) ents.push({ type: 'car', z, x: LANEX[Math.floor(Math.random() * 3)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + CARS[Math.floor(Math.random() * CARS.length)] + '-rear.webp' });
-  else ents.push({ type: 'yarn', z, x: LANEX[Math.floor(Math.random() * 3)], vz: 0, w: 380, hp: 3, t: 0, col: ['#ff6fa8', '#25e3ed', '#ffd84a'][Math.floor(Math.random() * 3)] });
+  else {   // traffic: slow cars going our way to drive around, and oncoming cars in the left lane
+    const car = CARS[Math.floor(Math.random() * CARS.length)], on = Math.random() < .45;
+    if (on) ents.push({ type: 'car', on: 1, z, x: LANEX[0], vz: -MAXV * rand(.3, .45), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-front.webp' });
+    else ents.push({ type: 'car', z, x: LANEX[1 + Math.floor(Math.random() * 2)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-rear.webp' });
+  }
   spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3);
-  const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Hazard ahead: kitten in road', '⚠'], flyer: ['Airborne hazard detected', '⚠'], car: ['Slow traffic ahead', '🚗'], yarn: ['Object in road: yarn', '🧶'] })[e.type]);
+  const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Hazard ahead: kitten in road', '⚠'], flyer: ['Airborne hazard detected', '⚠'], car: e.on ? ['Oncoming traffic!', '⚠'] : ['Slow traffic ahead', '🚗'] })[e.type]);
 }
 
 /* ---------- input ---------- */
@@ -202,12 +205,18 @@ function shoot() {
   for (const s of S.splats) if (ax > s.x - s.w * .45 && ax < s.x + s.w * .45 && ay > s.y - s.w * 1.2 && ay < s.y) { s.hp--; if (s.hp <= 0) { s.dead = 0; S.score += 150; hud(); tone(900, 1800, .15, 'triangle', .08); } return; }
   if (!hits.length) return;
   const e = hits[0].e; e.hp--;
-  burst(ax, ay, e.type === 'yarn' ? e.col : '#ff6fa8', 10);
-  if (e.hp <= 0) { e.dead = 0; S.score += e.type === 'flyer' ? 200 : e.type === 'yarn' ? 120 : 100; hud(); tone(600, 1400, .18, 'triangle', .09); }
+  if (e.type === 'heart') { e.dead = 2; gainHeart(); burst(ax, ay, '#ff4f7a', 16); return; }
+  burst(ax, ay, '#ff6fa8', 10);
+  if (e.hp <= 0) { e.dead = 0; S.score += e.type === 'flyer' ? 200 : 100; hud(); tone(600, 1400, .18, 'triangle', .09); }
 }
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-420, 420), vy: rand(-520, 120), life: rand(.4, .8), col }); }
+function gainHeart() {
+  if (S.hearts < 5) { S.hearts++; toast('+1 ♥'); } else { S.score += 250; toast('+250'); }
+  hud(); tone(700, 1400, .2, 'triangle', .09); setTimeout(() => tone(1000, 1800, .2, 'triangle', .07), 90);
+}
+let heartT = 8;
 function hurt(why) {
-  navSay(/traffic/i.test(why) ? 'Collision detected. Rerouting…' : /yarn/i.test(why) ? 'Rerouting around yarn…' : 'Visibility reduced: kitten on windshield', '⚠', 3.5, true);
+  navSay(/traffic/i.test(why) ? 'Collision detected. Rerouting…' : /off the road/i.test(why) ? 'Lane departure. Rerouting…' : /head-on/i.test(why) ? 'Wrong-way driver detected.' : 'Visibility reduced: kitten on windshield', '⚠', 3.5, true);
   S.hearts--; hud(); S.shake = .7; S.flash = .5; thud(); toast(why);
   if (S.hearts <= 0) finish(false);
 }
@@ -220,7 +229,7 @@ function update(dt) {
   const prog = S.pos / (TRACK * SEG);
   if (Math.abs(S.px) <= 1.02) S.v = Math.min(MAXV, S.v + MAXV * .35 * dt);
   // auto-steer: pick the safest lane, then drive toward it like a person would
-  if (S.auto) { const lanes = [-1, 0, 1].map(l => ents.filter(e => !e.dead && e.type !== 'flyer' && e.z - S.pos < SEG * 60 && Math.abs(e.x - LANEX[l + 1]) < .3).length); const best = lanes.indexOf(Math.min(...lanes)); if (lanes[S.lane + 1] > lanes[best]) S.lane = best - 1; }
+  if (S.auto) { const lanes = [-1, 0, 1].map(l => ents.filter(e => !e.dead && e.type !== 'flyer' && e.type !== 'heart' && (e.z - S.pos) / Math.max(1, S.v - e.vz) < 2.2 && Math.abs(e.x - LANEX[l + 1]) < .3).length); const best = lanes.indexOf(Math.min(...lanes)); if (lanes[S.lane + 1] > lanes[best]) S.lane = best - 1; }
   const seg = segAt(S.pos), spd = S.v / MAXV, inp = steerInput(seg);
   // bends push the car to the outside (+curve bends left, so it drifts right); the driver has to steer into them
   S.px += (inp * TURN + seg.curve * DRIFT) * spd * dt;
@@ -236,9 +245,11 @@ function update(dt) {
   }
   S.pos += S.v * dt; S.mtn = clamp((S.mtn + seg.curve * S.v / MAXV * dt * 90) * (1 - dt * .35), -260, 260);
   if (S.pos >= (TRACK - DRAW - 5) * SEG) return finish(true);
-  const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) { toast(st === 1 ? 'Almost to town…' : 'Main Street!'); navSay(st === 1 ? 'Entering Lake Placid' : 'Main St · destination ahead', '🏔', 3.5, true); } S.stage = st; }
+  const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) { toast(st === 1 ? 'Almost to town…' : 'Main Street!'); navSay(st === 1 ? 'Entering Lake Placid' : 'Main St · destination ahead', '🏔', 3.5, true); gainHeart(); } S.stage = st; }
   navTick();
   spawnT -= dt; if (spawnT <= 0 && prog < .97) spawn();
+  // floating hearts along the way (more often when you're hurting): Dao shoots them or Janet drives through
+  heartT -= dt * (S.hearts <= 2 ? 1.8 : 1); if (heartT <= 0 && prog < .95) { ents.push({ type: 'heart', z: S.pos + SEG * (DRAW - 20), x: LANEX[Math.floor(Math.random() * 3)], vz: 0, w: 420, hp: 1, t: rand(0, 6) }); heartT = rand(9, 13); }
   for (const e of ents) {
     e.t += dt;
     if (e.type === 'flyer') { e.dive -= dt; e.z += (e.dive > 0 ? e.vz : MAXV * .45) * dt; }
@@ -246,8 +257,9 @@ function update(dt) {
     const rel = e.z - S.pos;
     if (e.dead === undefined && rel < SEG * 3) {
       if (e.type === 'flyer') { e.dead = 1; S.splats.push({ x: W / 2 + rand(-420, 420), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('SPLAT! Shoot it off the glass!'); }
-      else if (e.type === 'car') { if (Math.abs(e.x - S.px) < .42 && !e.hit) { e.hit = 1; hurt('Watch the traffic!'); S.v *= .55; } }
-      else if (Math.abs(e.x - S.px) < .34) { e.dead = 1; e.type === 'yarn' ? hurt('Yarn ball!') : (S.splats.push({ x: W / 2 + rand(-300, 300), y: rand(500, 560), w: 470, t: 0, hp: 2 }), hurt('Kitten on the windshield!')); }
+      else if (e.type === 'car') { if (Math.abs(e.x - S.px) < .42 && !e.hit) { e.hit = 1; hurt(e.on ? 'Head-on! Watch the traffic!' : 'Watch the traffic!'); S.v *= e.on ? .35 : .55; } }
+      else if (e.type === 'heart') { if (Math.abs(e.x - S.px) < .45) { e.dead = 2; gainHeart(); } }
+      else if (Math.abs(e.x - S.px) < .34) { e.dead = 1; S.splats.push({ x: W / 2 + rand(-300, 300), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('Kitten on the windshield!'); }
       else e.dead = 1;
     }
   }
@@ -358,7 +370,21 @@ function drawEnt(e, s, cy) {
     let sy = lerp(A.y, B.y, q);
     if (e.type === 'flyer') sy -= e.hy * sc * W / 2 * (e.dive > 0 ? 1 : Math.max(.15, rel / (SEG * 25)));
     e.sx = sx; e.sy = sy; e.sw = w;
-    if (e.type === 'car') { const im = IMG[e.img]; if (im.complete) { const h = w * im.height / im.width; g.drawImage(im, sx - w / 2, sy - h, w, h); } return; }
+    if (e.type === 'car') { const im = IMG[e.img]; if (!im.complete) return; const h = w * im.height / im.width; g.drawImage(im, sx - w / 2, sy - h, w, h);
+      // warning sign over every car so the driver can read traffic early; oncoming ones flash red
+      if (rel < SEG * 160 && !e.hit) { const z = clamp(w * .32, 16, 70), tx = sx, ty = sy - h - z * .9 + Math.sin(S.t * 6) * z * .06, hot = e.on && Math.floor(S.t * 5) % 2;
+        g.fillStyle = hot ? '#ff3b4e' : '#ffcf2e'; g.strokeStyle = '#2b1d36'; g.lineWidth = Math.max(2, z * .09); g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(tx, ty - z * .55); g.lineTo(tx + z * .6, ty + z * .45); g.lineTo(tx - z * .6, ty + z * .45); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#2b1d36'; g.fillRect(tx - z * .06, ty - z * .22, z * .12, z * .38); g.beginPath(); g.arc(tx, ty + z * .28, z * .07, 0, 7); g.fill(); }
+      return; }
+    if (e.type === 'heart') {   // floating heart: shoot it or drive through it
+      const bob = Math.sin(S.t * 3 + e.t) * w * .08, hy = sy - w * 1.6 + bob, r = w * .5;
+      g.save(); g.shadowColor = '#ff6f9c'; g.shadowBlur = Math.max(4, r * .6); g.fillStyle = '#ff4f7a';
+      g.beginPath(); g.moveTo(sx, hy + r * .62); g.bezierCurveTo(sx - r * .95, hy + r * .02, sx - r * .72, hy - r * .78, sx, hy - r * .32); g.bezierCurveTo(sx + r * .72, hy - r * .78, sx + r * .95, hy + r * .02, sx, hy + r * .62); g.fill();
+      g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(sx - r * .3, hy - r * .25, r * .15, r * .1, -.6, 0, 7); g.fill(); g.restore();
+      if (hy - r < cy) lastRects.push({ e, x0: sx - r, x1: sx + r, y0: hy - r, y1: Math.min(hy + r, cy) });
+      return;
+    }
     if (e.type === 'yarn') { g.fillStyle = e.col; g.beginPath(); g.arc(sx, sy - w * .5, w * .5, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, w * .05); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx, sy - w * .5, w * (.15 + k * .1), k, k + 2.4); g.stroke(); } if (sy - w < cy) lastRects.push({ e, x0: sx - w / 2, x1: sx + w / 2, y0: sy - w, y1: Math.min(sy, cy) }); return; }
     const clip = e.type === 'flyer' ? (e.dive > 0 ? 'hover' : 'airlunge') : 'run';
     drawKit(clip, frame(clip, e.dive > 0 || e.type !== 'flyer' ? e.t : -e.dive, clip !== 'airlunge'), sx, sy, w);
@@ -431,7 +457,7 @@ function render() {
 let last = 0;
 function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (S.on) update(dt); render(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); Object.assign(NAV, { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 6 }); EM.t = -9; ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
+function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); Object.assign(NAV, { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 6 }); EM.t = -9; ents.length = 0; spawnT = 2.5; heartT = 8; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
 function finish(won) { if (!S.on) return; navSay(won ? 'You have arrived. Pizza.' : 'Route cancelled.', won ? '🍕' : '📵', 99, true); S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
 /* ---------- tilt steering: hold the phone like a wheel, tip left/right to change lanes ---------- */
 const TILT = { on: false, zero: null, lane: 0, x: 0 };

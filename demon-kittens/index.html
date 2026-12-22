@@ -621,6 +621,7 @@ function updateKittens(dt) {
     if (k.flash > 0) k.flash -= dt;
     if (!play) continue;
     if (k.boss) { updateBoss(k, dt); if (S.phase !== 'play') break; continue; }
+    if (k.guard) continue;   // positioned by the boss
     if (k.state === 'rise') { k.rise = Math.min(1, k.rise + dt * 3.2); if (k.rise >= 1) { k.state = 'idle'; k.t = 0; } }
     else if (k.state === 'fly') { k.fly = Math.min(1, k.fly + dt * .36 * sp); const e = 1 - (1 - k.fly) ** 2; k.x = k.sx + (k.tx - k.sx) * e; k.y = k.sy + (k.ty - k.sy) * e + Math.sin(k.fly * 9) * 18; k.w = (60 + 60 * e) * LV.k; if (k.fly >= 1) { k.state = 'idle'; k.t = 0; k.type = 'free'; k.hover = true; } }
     else if (k.state === 'walk') { k.walk = Math.min(1, k.walk + dt * .26 * sp * (k.run ? 1.75 : 1)); const e = k.walk; k.y = k.y0 + k.dy * e; k.w = k.w0 * (1 + k.grow * e); k.x = k.x0 + k.drift * e + Math.sin(k.walk * 14) * 6; if (k.walk >= 1) { k.state = 'warn'; k.t = 0; SFX.growl(); } }
@@ -700,7 +701,7 @@ function drawKitten(k) {
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
 function hitTest(x, y) {
-  const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || b.w - a.w);
+  const order = kittens.slice().sort((a, b) => (b.state === 'charge') - (a.state === 'charge') || !!b.guard - !!a.guard || b.w - a.w);   // bodyguards soak shots meant for the boss
   for (const k of order) { const [x0, y0, x1, y1] = kRect(k), padX = (x1 - x0) * .06, padY = (y1 - y0) * .06; if (x > x0 - padX && x < x1 + padX && y > y0 - padY && y < y1 + padY) return k; }
   // phone aim trails the hand a little: forgive shots that land where a moving kitten just was
   if (S.mode === 'phone') for (const k of order) {
@@ -728,7 +729,7 @@ function drawScene() {
     g2.drawImage(im, l.x, l.y, iw, ih);
     if (l.frida && frida.state === 'sofa') drawFrida();
   });
-  kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => a.y - b.y).forEach(drawKitten);
+  kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => (a.y + (a.guard ? 1e4 : 0)) - (b.y + (b.guard ? 1e4 : 0))).forEach(drawKitten);
   if (frida.state !== 'sofa') drawFrida();
   carriers.forEach((c, i) => { const im = IMG['kit/hover.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); drawCell(g2, im, clipFrame('hover', S.t + i * .17), c.w); g2.restore(); } });
   drawPickups();
@@ -776,6 +777,7 @@ function drawFrida() {
 
 /* ---------- flow ---------- */
 function startWave(n) {
+  if (n > 1 && S.lives < 5) { S.lives++; hud(); toast('Wave cleared · +1 heart'); }   // a breather between waves
   S.wave = n; queue = [];
   const w = WAVES[n - 1];
   for (let i = 0; i < w.n; i++) queue.push(false);
@@ -997,7 +999,7 @@ function startChase() {
   if (!mouse) activePlayers().forEach(p => p.cross.classList.remove('hidden'));
   if (driver) driver.cross.style.opacity = 0;
   chaseLane = 0;
-  if (two) toast('Janet drives: point left or right to steer through the bends, or you'll end up in the trees. Tap to wipe the windshield. Dao shoots!');
+  if (two) toast('Janet drives: point left or right to steer through the bends, or you end up in the trees. Tap to wipe the windshield. Dao shoots!');
 }
 function stopChase() {
   if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; }
@@ -1080,7 +1082,7 @@ async function bossCutscene() {
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
   const two = activePlayers().length > 1, hp = two ? 34 : 24;
-  const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0 };
+  const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0, dashT: 1.5, tx: 1703, hop: 0, guardT: .5, ang: 0 };
   kittens.push(k); music('lurk', true, 1.1); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
   S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
   banner('MEGA MITTENS!', two ? 'Pink: only Janet can hurt it · Blue: only Dao' : 'Shoot it when it stops glowing', 3400);
@@ -1098,6 +1100,10 @@ function bossColor(k, dt) {
   const dur = two ? 3.4 : k.col === 'open' ? 3.2 : 2.2;
   if (k.colT > dur) { k.colT = 0; k.col = two ? (k.col === 'pink' ? 'blue' : 'pink') : (k.col === 'open' ? (k.last = k.last === 'pink' ? 'blue' : 'pink') : 'open'); SFX.poof(); burst(k.x, k.y - k.w * .7, 14, [BOSSCOL[k.col] || '#fff', '#fff'], 300, .5); }
 }
+function placeGuards(k, dt) {
+  const rage = 1 - k.hp / k.max; k.ang += dt * (1.3 + rage * 1.2);
+  for (const gd of kittens) if (gd.guard) { const a = k.ang + gd.slot; gd.w = Math.min(210, 40 + gd.t * 400); gd.x = k.x + Math.cos(a) * k.w * .32; gd.y = k.y - k.w * KH * (.28 + .12 * Math.sin(a * 1.7)); }
+}
 function updateBoss(k, dt) {
   if (k.state === 'enter') {
     const e = Math.min(1, k.t / 4.2), q = 1 - (1 - e) ** 2;
@@ -1106,12 +1112,21 @@ function updateBoss(k, dt) {
     if (e >= 1) { k.state = 'fight'; k.t = 0; k.x0 = k.x; SFX.laugh(.75); }
     return;
   }
-  bossColor(k, dt);
+  bossColor(k, dt); placeGuards(k, dt);
   if (k.state === 'fight') {
-    k.x = 1703 + Math.sin(k.t * .42) * 420; k.y = 928 + Math.sin(k.t * 1.6) * 8;
+    // it never holds still: dashes to a new spot, hops, and gets faster and meaner as it gets hurt
+    const rage = 1 - k.hp / k.max, two = activePlayers().length > 1;
+    k.dashT -= dt; if (k.dashT <= 0) { k.dashT = rand(1.1, 2.2) * (1 - rage * .45); let nx; do nx = 1703 + rand(-680, 680); while (Math.abs(nx - k.x) < 300); k.tx = nx; if (Math.random() < .35 + rage * .3) k.hop = .001; SFX.thud(); }
+    k.x += (k.tx - k.x) * Math.min(1, dt * (2.6 + rage * 2.2));
+    if (k.hop > 0) { k.hop += dt / .75; if (k.hop >= 1) { k.hop = 0; S.shake = Math.max(S.shake, .35); SFX.thud(); } }
+    k.y = 928 - (k.hop > 0 ? Math.sin(k.hop * Math.PI) * 230 : 0) + Math.sin(k.t * 1.6) * 8;
+    // bodyguards: kittens hovering in front of its belly, circling to block shots; it keeps calling more
+    const guards = kittens.filter(g => g.guard), want = (two ? 3 : 2) + (rage > .5 ? 1 : 0);
+    k.guardT -= dt; if (k.guardT <= 0 && guards.length < want) { k.guardT = rand(2.6, 4) * (1 - rage * .3);
+      kittens.push({ type: 'free', guard: true, hover: true, x: k.x, y: k.y - k.w * .5, w: 40, hp: 1, state: 'guard', t: 0, seed: rand(0, 9), big: false, slot: Math.random() * 6.28 }); SFX.flutter(); }
     k.sumT -= dt; k.atkT -= dt;
-    if (k.sumT <= 0) { k.sumT = rand(6, 8.5); if (kittens.length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
-    if (k.atkT <= 0) { k.state = 'warn'; k.wt = 0; k.stag = 0; SFX.growl(); setTimeout(() => SFX.growl(), 260); banner('IT\u2019S WINDING UP!', 'Hit it fast to stun it', 1400); }
+    if (k.sumT <= 0) { k.sumT = rand(6, 8.5) * (1 - rage * .3); if (kittens.filter(x => !x.guard).length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
+    if (k.atkT <= 0) { k.state = 'warn'; k.wt = 0; k.stag = 0; k.hop = 0; SFX.growl(); setTimeout(() => SFX.growl(), 260); banner('IT\u2019S WINDING UP!', 'Hit it fast to stun it', 1400); }
   } else if (k.state === 'warn') {
     k.wt += dt; k.y = 928 + Math.sin(k.wt * 40) * 4;
     if (k.stag >= 4) { k.state = 'fight'; k.atkT = rand(7, 9); pop('STUNNED!', k.x, k.y - k.w * 1.1, 'small'); SFX.ice(); }
@@ -1119,6 +1134,7 @@ function updateBoss(k, dt) {
   }
 }
 function bossDown(k) {
+  for (const g of kittens.filter(x => x.guard)) { burst(g.x, g.y - g.w * .5, 10, '#6b5580', 260, .5, true); kittens.splice(kittens.indexOf(g), 1); }
   S.shake = 1.2; SFX.boom(); setTimeout(() => SFX.meow(.7), 250); setTimeout(() => SFX.boom(), 400);
   for (let i = 0; i < 5; i++) setTimeout(() => burst(k.x + rand(-k.w * .4, k.w * .4), k.y - rand(0, k.w * 1.2), 26, ['#ff6fa8', '#25e3ed', '#ffd84a', '#fff'], 600, .9), i * 140);
   banner('MEGA MITTENS IS DOWN!', null, 2200); music('waltz', false, 1.06);
@@ -1208,12 +1224,12 @@ function magnetize(ax, ay) {
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 const PTAG = { heart: '+1 HEART', fake: '+1 HEART', bomb: 'BOMB · CLEARS ALL', freeze: 'FREEZE · SLOW-MO', spread: 'TRIPLE SHOT', treat: '2x POINTS', nade: 'REFILL GRENADES' };
 const PICK = [
-  { id: 'heart', label: '+1 HEART', w: 50, ok: () => S.lives < 5 },
+  { id: 'heart', label: '+1 HEART', w: 95, ok: () => S.lives < 5 },
   { id: 'bomb', label: 'CATNIP BOMB', w: 14, ok: () => kittens.length >= 3 },
   { id: 'freeze', label: 'FREEZE', w: 17, ok: () => kittens.filter(k => !k.boss).length >= 4 || kittens.some(k => k.boss) },
   { id: 'spread', label: 'SPREAD SHOT', w: 17 },
   { id: 'treat', label: '2x POINTS', w: 15 },
-  { id: 'fake', label: 'FAKE HEART', w: 13 },
+  { id: 'fake', label: 'FAKE HEART', w: 4 },
   { id: 'nade', label: 'GRENADES REFILLED', w: 22, ok: () => LV.nades && (S.nades[0] < 3 || S.nades[1] < 3) }
 ];
 function heartPath(g, cx, cy, s) {
@@ -1296,7 +1312,7 @@ function updatePickups(dt) {
   if (S.phase === 'play') {
     for (const k in S.pfx) if (S.pfx[k] > 0) S.pfx[k] = Math.max(0, S.pfx[k] - dt);
     pwHud();
-    if (!S.waveWait && (queue.length || kittens.length)) { pickT -= dt * (S.lives <= 2 ? 1.8 : 1); if (pickT <= 0) { spawnPickup(); pickT = rand(5, 9); } }
+    if (!S.waveWait && (queue.length || kittens.length)) { pickT -= dt * (S.lives <= 2 ? 1.8 : 1); if (pickT <= 0) { spawnPickup(); pickT = rand(3.5, 6.5); } }
   }
   for (let i = pickups.length - 1; i >= 0; i--) {
     const pk = pickups[i]; pk.t += dt;
