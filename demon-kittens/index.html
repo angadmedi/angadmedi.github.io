@@ -938,7 +938,7 @@ function nadeBoom(x, y, p) {
     if (!kittens.includes(k)) continue;
     const [x0, y0, x1, y1] = kRect(k), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     if (Math.hypot(cx - x, cy - y) > R + (x1 - x0) * .35) continue;
-    k.hp -= k.boss ? 4 : 3; k.flash = .2;
+    k.hp -= 3; k.flash = .2;
     if (k.hp <= 0) kill(k, p);
   }
   for (const pk of [...pickups]) if (Math.hypot(pk.x - x, pk.y - y) < R * .7) grabPickup(pk, p);
@@ -998,18 +998,19 @@ function startChase() {
   document.body.classList.add('chasing'); document.body.classList.toggle('solo', !two);   // one player = Dao shooting, Janet auto-drives
   if (!mouse) activePlayers().forEach(p => p.cross.classList.remove('hidden'));
   if (driver) driver.cross.style.opacity = 0;
+  players.forEach(p => NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'mode', m: p === driver ? 'drive' : 'shoot' }));   // Janet's phone turns into a steering wheel
   chaseLane = 0;
-  if (two) toast('Janet drives: point left or right to steer through the bends, or you end up in the trees. Tap to wipe the windshield. Dao shoots!');
+  if (two) toast('Janet drives: turn your phone like a steering wheel through the bends, or you end up in the trees. Tap to wipe the windshield. Dao shoots!');
 }
 function stopChase() {
-  if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; }
+  if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; players.forEach(p => NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'mode', m: 'shoot' })); }
   document.body.classList.remove('chasing', 'solo'); players.forEach(p => p.cross.style.opacity = '');
 }
 function chaseTick() {
   if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
   const { driver, shooter } = chaseRoles(), w = chaseFrame.contentWindow;
   w.postMessage({ t: 'aim', x: (shooter.aim.x + 1) / 2 * innerWidth, y: (1 - shooter.aim.y) / 2 * innerHeight }, '*');
-  if (driver) w.postMessage({ t: 'steer', x: driver.aim.x }, '*');   // Janet points left/right to steer; bends push the car out
+  if (driver) w.postMessage({ t: 'steer', x: performance.now() - (driver.wheelT || 0) < 400 ? driver.wheel / 50 : driver.aim.x }, '*');   // the phone's wheel angle; older blaster pages fall back to pointing   // Janet points left/right to steer; bends push the car out
 }
 function chaseFire(p) {
   if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
@@ -1081,7 +1082,7 @@ async function bossCutscene() {
 }
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
-  const two = activePlayers().length > 1, hp = two ? 34 : 24;
+  const two = activePlayers().length > 1, hp = two ? 56 : 40;
   const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0, dashT: 1.5, tx: 1703, hop: 0, guardT: .5, ang: 0 };
   kittens.push(k); music('lurk', true, 1.1); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
   S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
@@ -1097,7 +1098,7 @@ function bossDeflect(k, p, x, y) {
 function bossColor(k, dt) {
   const two = activePlayers().length > 1; k.colT += dt;
   if (k.state === 'warn' && !two) { if (k.col !== 'open') { k.col = 'open'; k.colT = 0; } return; }
-  const dur = two ? 3.4 : k.col === 'open' ? 3.2 : 2.2;
+  const dur = two ? 3 : k.col === 'open' ? 2.4 : 2.6;
   if (k.colT > dur) { k.colT = 0; k.col = two ? (k.col === 'pink' ? 'blue' : 'pink') : (k.col === 'open' ? (k.last = k.last === 'pink' ? 'blue' : 'pink') : 'open'); SFX.poof(); burst(k.x, k.y - k.w * .7, 14, [BOSSCOL[k.col] || '#fff', '#fff'], 300, .5); }
 }
 function placeGuards(k, dt) {
@@ -1121,16 +1122,18 @@ function updateBoss(k, dt) {
     if (k.hop > 0) { k.hop += dt / .75; if (k.hop >= 1) { k.hop = 0; S.shake = Math.max(S.shake, .35); SFX.thud(); } }
     k.y = 928 - (k.hop > 0 ? Math.sin(k.hop * Math.PI) * 230 : 0) + Math.sin(k.t * 1.6) * 8;
     // bodyguards: kittens hovering in front of its belly, circling to block shots; it keeps calling more
-    const guards = kittens.filter(g => g.guard), want = (two ? 3 : 2) + (rage > .5 ? 1 : 0);
-    k.guardT -= dt; if (k.guardT <= 0 && guards.length < want) { k.guardT = rand(2.6, 4) * (1 - rage * .3);
+    const guards = kittens.filter(g => g.guard), want = (two ? 4 : 3) + (rage > .5 ? 1 : 0);
+    k.guardT -= dt; if (k.guardT <= 0 && guards.length < want) { k.guardT = rand(1.4, 2.4) * (1 - rage * .3);
       kittens.push({ type: 'free', guard: true, hover: true, x: k.x, y: k.y - k.w * .5, w: 40, hp: 1, state: 'guard', t: 0, seed: rand(0, 9), big: false, slot: Math.random() * 6.28 }); SFX.flutter(); }
     k.sumT -= dt; k.atkT -= dt;
-    if (k.sumT <= 0) { k.sumT = rand(6, 8.5) * (1 - rage * .3); if (kittens.filter(x => !x.guard).length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
+    if (k.sumT <= 0) { k.sumT = rand(4, 6) * (1 - rage * .3); if (kittens.filter(x => !x.guard).length < 6) { SFX.cackle(); spawn(false); setTimeout(() => S.phase === 'play' && kittens.includes(k) && spawn(false), 600); } }
+    // bodyguards sometimes peel off and dive at you
+    for (const gd of guards) if (gd.t > 2 && Math.random() < dt * (.06 + rage * .1)) { gd.guard = false; gd.hover = true; startCharge(gd); }
     if (k.atkT <= 0) { k.state = 'warn'; k.wt = 0; k.stag = 0; k.hop = 0; SFX.growl(); setTimeout(() => SFX.growl(), 260); banner('IT\u2019S WINDING UP!', 'Hit it fast to stun it', 1400); }
   } else if (k.state === 'warn') {
     k.wt += dt; k.y = 928 + Math.sin(k.wt * 40) * 4;
-    if (k.stag >= 4) { k.state = 'fight'; k.atkT = rand(7, 9); pop('STUNNED!', k.x, k.y - k.w * 1.1, 'small'); SFX.ice(); }
-    else if (k.wt > 1.9) { k.state = 'fight'; k.atkT = rand(7, 9); S.shake = 1; hurt(); setTimeout(() => SFX.laugh(.8), 300); }
+    if (k.stag >= 6) { k.state = 'fight'; k.atkT = rand(4.5, 6); pop('STUNNED!', k.x, k.y - k.w * 1.1, 'small'); SFX.ice(); }
+    else if (k.wt > 1.7) { k.state = 'fight'; k.atkT = rand(4.5, 6); S.shake = 1; hurt(); setTimeout(() => SFX.laugh(.8), 300); }
   }
 }
 function bossDown(k) {
@@ -1297,7 +1300,7 @@ function grabPickup(pk, p) {
   pop(pk.kind.label, pk.x, pk.y, 'p' + p.i);
   if (id === 'heart') { S.lives = Math.min(5, S.lives + 1); hud(); }
   else if (id === 'nade') { const two = activePlayers().length > 1; if (S.nades[p.i] >= 3 && two) S.nades[1 - p.i] = 3; S.nades[p.i] = 3; SFX.cock(); }
-  else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => { if (k.boss) { k.hp -= 5; k.flash = .2; if (k.hp <= 0) kill(k, p); } else kill(k, p); }); }
+  else if (id === 'bomb') { S.shake = .9; noise(.6, .3, 400); [...kittens].forEach(k => { if (k.boss) { k.hp -= 3; k.flash = .2; if (k.hp <= 0) kill(k, p); } else kill(k, p); }); }
   else S.pfx[id] = id === 'freeze' ? 6 : 8;
   pwHud();
 }
@@ -1980,6 +1983,7 @@ function onPhone(conn, d) {
     const yp = p.phone.ax != null && d.a != null ? axisYP(d, p.phone.ax) : [d.y, d.p];
     p.phone.yaw = yp[0]; p.phone.pitch = yp[1];
     if (!p.phone.ok) { p.phone.ok = true; p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; }
+  } else if (d.t === 'w') { p.wheel = d.a; p.wheelT = performance.now();
   } else if (d.t === 'c') {
     if (p.phone.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; p.raw = { x: 0, y: 0 }; p.aim = { x: 0, y: 0 }; toast(p.name + ' recentered'); }
   } else if (d.t === 'f' && S.phase === 'pcal') {

@@ -36,6 +36,11 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 #hitfx.on{animation:hit .6s ease-out}
 @keyframes hit{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.4)}}
 .hint{font-size:15px;opacity:.85;text-align:center}
+#wheelv{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#wheelv .w{width:min(60vw,46vh);aspect-ratio:1;border-radius:50%;border:22px solid #1b1320;box-shadow:inset 0 0 0 4px #3a2a44,0 10px 30px rgba(0,0,0,.4);position:relative}
+#wheelv .w::before{content:"";position:absolute;left:50%;top:-22px;width:22px;height:22px;margin-left:-11px;background:#e8433a;border-radius:4px}
+#wheelv .w::after{content:"";position:absolute;inset:38% 8%;background:#1b1320;border-radius:30px}
+body.drive #wheelv{display:flex}body.drive #trigger,body.drive .hint.shoot{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -57,7 +62,8 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 
 <main id="pad" hidden>
   <header><span class="name" id="pname">Janet</span><span id="pstat"><span class="dot"></span>Connected</span></header>
-  <p class="hint">Hold it like a remote · tap anywhere to fire</p>
+  <p class="hint shoot">Hold it like a remote · tap anywhere to fire</p>
+  <div id="wheelv"><p style="font:400 26px 'Luckiest Guy',sans-serif;margin:0">Janet drives!</p><div class="w" id="wv"></div><p class="hint">Turn your phone like a steering wheel · tap for wipers</p></div>
   <button id="recenter">Recenter (point at the middle of the TV first)</button>
   <button id="trigger">FIRE<small>tap anywhere here</small><span id="hitfx"></span></button>
 </main>
@@ -80,9 +86,17 @@ async function askMotion() {
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && conn) keepAwake(); });
 
+let drive = false, wzero = null, wlast = 0;
 function onOrient(e) {
   if (e.alpha == null) return;
   motionOK = true;
+  if (drive) {   // steering wheel: how far the phone is turned, from gravity in the phone's own frame
+    const r = Math.PI / 180, cb = Math.cos(e.beta * r), sb = Math.sin(e.beta * r), sg = Math.sin((e.gamma || 0) * r), cg = Math.cos((e.gamma || 0) * r);
+    const a = Math.atan2(sg * cb, Math.hypot(sb, cb * cg)) / r; if (wzero === null) wzero = a;
+    const ang = Math.max(-90, Math.min(90, a - wzero)); $('wv').style.transform = `rotate(${ang}deg)`;
+    const now = performance.now(); if (conn?.open && now - wlast > 33) { wlast = now; conn.send({ t: 'w', a: ang }); }
+    return;
+  }
   const now = performance.now();
   if (now - last < 15 || !conn?.open) return;
   last = now;
@@ -117,6 +131,7 @@ function onData(d) {
     $('pname').textContent = d.name;
     $('join').hidden = true; $('pad').hidden = false;
   } else if (d.t === 'full') { status('Two blasters are already connected to this game.', true); }
+  else if (d.t === 'mode') { drive = d.m === 'drive'; wzero = null; document.body.classList.toggle('drive', drive); navigator.vibrate?.(drive ? [40, 60, 40] : 30); $('recenter').textContent = drive ? 'Straighten the wheel (hold it level, tap)' : 'Recenter (point at the middle of the TV first)'; }
   else if (d.t === 'hit') { const h = $('hitfx'); h.textContent = '+' + d.pts; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 }
 $('asJanet').onclick = () => join('Janet');
@@ -128,7 +143,7 @@ $('pad').addEventListener('pointerdown', e => {
   if (conn?.open) conn.send({ t: 'f' });
   trig.classList.add('shot'); setTimeout(() => trig.classList.remove('shot'), 90);
 });
-$('recenter').onclick = () => { if (conn?.open) conn.send({ t: 'c' }); };
+$('recenter').onclick = () => { if (drive) { wzero = null; return; } if (conn?.open) conn.send({ t: 'c' }); };
 }
 </script>
 </body>
