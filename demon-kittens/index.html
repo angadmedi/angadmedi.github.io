@@ -1063,7 +1063,7 @@ function showLevelEnd() {
   const one = LV.n === 1;
   $('lvlKicker').textContent = one ? 'Level 1 complete · The Living Room' : 'Level 2 complete · The Driveway';
   $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
-  $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down. Janet and Dao dive into the Subaru. Frida\'s trail leads into town.';
+  $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down, and the kittens left a clue: a Mr. Mike\'s pizza box. Next stop, town.';
   $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The chase into town</b> (coming soon)';
   $('nextLvl').classList.toggle('hidden', !one);
   $('lvlEnd').querySelector('.againHint').textContent = one ? 'Drop a thumb for Chapter 2' : 'Drop a thumb to play again';
