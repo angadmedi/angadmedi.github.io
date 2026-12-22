@@ -101,6 +101,8 @@ input[type=range]{width:100%;accent-color:#e8436f;height:28px}
 .ring.off{opacity:.35}
 .err{color:var(--red);font-weight:800}
 .center{text-align:center}
+body.chasing .cross{z-index:6}
+body.chasing #toast{z-index:7}
 .chaps{align-items:center}
 button.chip{min-height:38px;padding:8px 16px;font-size:15px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(59,42,74,.35)}
 button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
@@ -260,7 +262,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
       <h2 id="setT">Settings</h2>
       <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
       <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
-      <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button></div>
+      <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button><button class="chip" data-lv="3">Chapter 3 · The Chase</button></div>
       <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button><button class="tsm" id="goStory">Watch the story</button></div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
     </div>
@@ -790,6 +792,7 @@ function hudOn(on) {
   document.body.classList.toggle('aiming', on);
 }
 function startGame(n = LV.n) {
+  if (S.ch3 && arguments.length === 0) return startChase();
   endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
   Object.assign(S, { phase: 'intro', score: 0, lives: 5, combo: 0, waveWait: 0, wave: 0, railGoal: LV.n === 1 ? LV.startRail : LV.startRail - VIEW.vw / 2, nades: [3, 3], armed: [false, false] });
@@ -836,7 +839,8 @@ function pastAim(p) {
   return p.aim;
 }
 function fire(p) {
-  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else startGame(); } return; }
+  if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.lvl3) startChase(); else if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else if (S.phase === 'lvl' && LV.n === 2) goChapter3(); else startGame(); } return; }
+  if (S.phase === 'chase') { chaseFire(p); return; }
   if (S.phase === 'practice') { practiceShot(p); return; }
   if (S.phase !== 'play' || !p.active) return;
   const a = pastAim(p);
@@ -941,6 +945,94 @@ function updateRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { rings[i
 
 
 
+
+/* ---------- Chapter 3: the garage, the keys, then the chase (chase.html runs in a frame; the phones keep talking to this page) ---------- */
+const SCREECH = new Image(); SCREECH.src = ART + 'story3/d07.webp';
+async function playStory3() {
+  ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
+  const pn = (n, from, to, dur, fade) => panel('../story3/' + n, from, to, dur, fade), t = $('storyTitle');
+  try {
+    music('caper', true, .9);
+    pn('d03', 'scale(1.16) translate(3%,0)', 'scale(1.02)', 5200, 700); tone(300, 1800, .6, 'sine', .05);
+    await wait(2600); if (ST.skip) return;
+    pn('d04', 'scale(1.03) translate(-2%,0)', 'scale(1.12) translate(1%,0)', 5600, 500);
+    await wait(900); await say('Dao', 'Hello, beautiful.'); await wait(1800); if (ST.skip) return;
+    $('cap').classList.remove('on');
+    pn('d02', 'scale(1.18)', 'scale(1.02)', 5000, 400); sfx.fanfare();
+    await wait(1400); await say('Dao', "We're taking the M4."); await wait(1700); if (ST.skip) return;
+    pn('d05', 'scale(1.06)', 'scale(1.0)', 6000, 300);
+    await say('Janet', "I'll drive."); tone(2400, 3200, .08, 'triangle', .05); setTimeout(() => tone(2800, 3600, .08, 'triangle', .05), 120); await wait(1400); if (ST.skip) return;
+    await say('Dao', 'But—'); await wait(700); if (ST.skip) return;
+    await say('Janet', 'Since I have the keys.'); await wait(1700); if (ST.skip) return;
+    pn('d06', 'scale(1.04)', 'scale(1.1) translate(-2%,0)', 5200, 400);
+    await say('Dao', '…Fine.'); await wait(1300); if (ST.skip) return;
+    noise(.6, .3, 140); tone(60, 160, .9, 'sawtooth', .12); shake(6, 500);
+    if (SCREECH.naturalWidth) { $('cap').classList.remove('on'); await wait(700); pn('d07', 'scale(1.0)', 'scale(1.12)', 3600, 300); noise(1.2, .25, 2600); shake(10, 700); await wait(1500); }
+    $('cap').classList.remove('on');
+    t.innerHTML = 'Chapter 3<small>The Chase</small>'; anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 600);
+    await wait(2000);
+  } finally {
+    ST.seen3 = true; ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
+    show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
+  }
+}
+async function goChapter3() {
+  show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
+  await playStory3(); startChase();
+}
+let chaseFrame = null, chaseLane = 0;
+function chaseRoles() {
+  const act = activePlayers(), two = act.length > 1;
+  return { two, driver: two ? players[0] : null, shooter: two ? players[1] : act[0] || players[0] };
+}
+function startChase() {
+  stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); S.lvl3 = false;
+  S.phase = 'chase'; music('waltz', true, 1.12);
+  const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
+  chaseFrame = document.createElement('iframe');
+  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1);
+  Object.assign(chaseFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#120a18' });
+  document.body.append(chaseFrame);
+  document.body.classList.add('chasing');
+  if (!mouse) activePlayers().forEach(p => p.cross.classList.remove('hidden'));
+  if (driver) driver.cross.style.opacity = 0;
+  chaseLane = 0;
+  if (two) toast('Janet drives: point left, middle or right to pick a lane. Tap to wipe the windshield. Dao shoots!');
+}
+function stopChase() {
+  if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; }
+  document.body.classList.remove('chasing'); players.forEach(p => p.cross.style.opacity = '');
+}
+function chaseTick() {
+  if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
+  const { driver, shooter } = chaseRoles(), w = chaseFrame.contentWindow;
+  w.postMessage({ t: 'aim', x: (shooter.aim.x + 1) / 2 * innerWidth, y: (1 - shooter.aim.y) / 2 * innerHeight }, '*');
+  if (driver) { const x = driver.aim.x, l = x < -.28 ? -1 : x > .28 ? 1 : (Math.abs(x) < .18 ? 0 : chaseLane); if (l !== chaseLane) { chaseLane = l; w.postMessage({ t: 'lane', l }, '*'); } }
+}
+function chaseFire(p) {
+  if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
+  const { driver } = chaseRoles();
+  if (driver && p === driver) { chaseFrame.contentWindow.postMessage({ t: 'wiper' }, '*'); return; }
+  sfx.pew(p.i); p.cross.classList.add('shot'); clearTimeout(p.shotT); p.shotT = setTimeout(() => p.cross.classList.remove('shot'), 170);
+  chaseFrame.contentWindow.postMessage({ t: 'fire' }, '*');
+}
+addEventListener('message', e => {
+  const m = e.data || {};
+  if (m.t === 'chaseReady' && chaseFrame && e.source === chaseFrame.contentWindow) { chaseFrame.contentWindow.postMessage({ t: 'start' }, '*'); chaseFrame.focus(); }
+  if (m.t === 'chaseDone' && chaseFrame && e.source === chaseFrame.contentWindow) {
+    S.score = m.score; stopChase(); S.phase = 'lvl'; S.lvl3 = true; S.overAt = performance.now();
+    if (m.won) { sfx.fanfare(); music('caper', true); } else { sfx.over(); music('caper', true, .85); }
+    $('lvlKicker').textContent = m.won ? 'Level 3 complete · The Chase' : 'Level 3 · The Chase';
+    $('lvlTitle').textContent = m.won ? 'Welcome to Lake Placid!' : 'Wrecked!';
+    $('lvlText').textContent = m.won ? "You made it to town. Mr. Mike's is just ahead…" : 'The kittens won this round. Back in the car!';
+    $('lvlNext').innerHTML = m.won ? '<b>Next: Level 4 · The city square</b> (coming soon)' : '';
+    $('nextLvl').classList.toggle('hidden', m.won); $('nextLvl').textContent = 'Drive again';
+    $('lvlScore').textContent = S.score.toLocaleString();
+    $('lvlEnd').querySelector('.againHint').textContent = 'Drop a thumb to drive again';
+    document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
+    show('lvlEnd', true);
+  }
+});
 /* ---------- after Mega Mittens: the pizza-box clue that leads into town ---------- */
 async function driveOutro() {
   S.phase = 'cut'; hudOn(false); clearPickups();
@@ -1065,7 +1157,7 @@ function showLevelEnd() {
   $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
   $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down, and the kittens left a clue: a Mr. Mike\'s pizza box. Next stop, town.';
   $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The chase into town</b> (coming soon)';
-  $('nextLvl').classList.toggle('hidden', !one);
+  $('nextLvl').classList.remove('hidden'); $('nextLvl').textContent = one ? 'Chapter 2' : 'Chapter 3'; S.lvl3 = false;
   $('lvlEnd').querySelector('.againHint').textContent = one ? 'Drop a thumb for Chapter 2' : 'Drop a thumb to play again';
   {
     $('lvlScore').textContent = S.score.toLocaleString();
@@ -1478,7 +1570,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'story3/d01.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'story3/d01.webp', 'story3/d02.webp', 'story3/d03.webp', 'story3/d04.webp', 'story3/d05.webp', 'story3/d06.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -1649,7 +1741,7 @@ async function playStory2() {
 }
 /* storyboard helpers: each panel fades over the last with a slow camera move */
 function panel(n, from, to, dur, fade = 600) {
-  setStoryFx(n.replace('../story2/', ''));
+  setStoryFx(n.replace(/^\.\.\/story\d\//, ''));
   const old = [...stage.querySelectorAll('.bg')];
   const b = bgImg('story/' + n + '.webp'); b.style.zIndex = 0;
   anim(b, [{ opacity: 0 }, { opacity: 1 }], fade, { easing: 'ease-out' });
@@ -1660,7 +1752,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
@@ -1970,15 +2062,15 @@ const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.f
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; try { localStorage.setItem('dk-gain', CFG.gain); } catch (er) {} syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
 ['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
-async function maybeStory() { if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
-document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); setLevel(+b.dataset.lv); });
+async function maybeStory() { if (S.ch3) { if (!ST.seen3) await playStory3(); return; } if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); S.ch3 = b.dataset.lv === '3'; setLevel(S.ch3 ? 2 : +b.dataset.lv); });
 // ?ch=2 in the link starts at Chapter 2
-if (new URLSearchParams(location.search).get('ch') === '2') document.querySelector('.chip[data-lv="2"]')?.click();
+{ const ch = new URLSearchParams(location.search).get('ch'); if (ch === '2' || ch === '3') document.querySelector(`.chip[data-lv="${ch}"]`)?.click(); }
 async function goChapter2() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
   setLevel(2); await playStory2(); startGame(2);
 }
-$('nextLvl').onclick = () => goChapter2();
+$('nextLvl').onclick = () => S.lvl3 ? startChase() : LV.n === 1 ? goChapter2() : goChapter3();
 
 /* ---------- title screen: cabin, paw-print trail, live controls ---------- */
 const TITLE = { on: true, next: 1.2, seq: null, flick: 0, sparks: [], leaves: [], stars: [], t: 0, last: 0 };
@@ -2086,8 +2178,8 @@ document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' 
 
 $('recal').onclick = () => { if (S.mode === 'phone') { show('pause', false); S.recal = true; phoneCalibrate(); return; } if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
-$('again2').onclick = () => startGame();
-document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); showTitle(); });
+$('again2').onclick = () => S.lvl3 ? startChase() : startGame();
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); stopChase(); showTitle(); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
@@ -2149,6 +2241,7 @@ function loop(now) {
   updateParts(dt); updateRings(dt);
   drawScene(); drawBossBar();
 
+  if (S.phase === 'chase') chaseTick();
   // crosshairs
   for (const p of players) {
     if (!p.active) continue;
@@ -2161,7 +2254,7 @@ function loop(now) {
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { S, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup };
+if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup };
 }
 </script>
 </body>

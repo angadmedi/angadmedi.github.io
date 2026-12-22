@@ -45,6 +45,8 @@ kbd{background:rgba(255,255,255,.15);border-radius:6px;padding:1px 8px;font:800 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// embedded in the main game: the parent page sends aim, fire, lane and wiper messages from the phones
+const Q = new URLSearchParams(location.search), EMBED = Q.has('embed'), OWNUI = !EMBED || Q.get('ui') === '1';
 const cv = $('c'), g = cv.getContext('2d');
 const W = 1920, H = 1080, HZ = 318;            // art space; horizon sits behind the windshield, above the dash
 const ART = 'art/';
@@ -260,9 +262,22 @@ function render() {
 let last = 0;
 function loop(now) { const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (S.on) update(dt); render(); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-function start() { Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
-function finish(won) { if (!S.on) return; S.on = false; S.v = 0; $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
+function start() { if (!OWNUI) { $('cross').style.display = 'none'; $('touch').style.display = 'none'; cv.style.cursor = 'default'; } if (Q.get('auto') === '1') S.auto = true; Object.assign(S, { on: true, pos: 0, v: 0, lane: 0, px: 0, steer: 0, auto: S.auto, hearts: 5, score: 0, t: 0, splats: [], parts: [], poofs: [] }); ents.length = 0; spawnT = 2.5; hud(); $('start').classList.add('hidden'); $('end').classList.add('hidden'); audio(); AC?.resume?.(); }
+function finish(won) { if (!S.on) return; S.on = false; S.v = 0; if (EMBED) { parent.postMessage({ t: 'chaseDone', won, score: S.score }, '*'); return; } $('endT').textContent = won ? 'Welcome to Lake Placid!' : 'Wrecked!'; $('endP').textContent = (won ? 'You made it to town. Mr. Mike\'s is just ahead… ' : 'The kittens won this round. ') + 'Score: ' + S.score.toLocaleString(); $('end').classList.remove('hidden'); }
 $('go').onclick = start; $('again').onclick = start;
+function wiper() { const s = S.splats[0]; if (!s) return; s.dead = 0; S.score += 50; hud(); tone(500, 900, .25, 'triangle', .06); }
+if (EMBED) {
+  $('start').classList.add('hidden');
+  addEventListener('message', e => {
+    const m = e.data || {};
+    if (m.t === 'start') start();
+    else if (m.t === 'aim') { S.aim = toArt(m.x, m.y); }
+    else if (m.t === 'fire') { if (S.on) shoot(); }
+    else if (m.t === 'lane') { if (S.on && !S.auto) S.lane = clamp(m.l, -1, 1); }
+    else if (m.t === 'wiper') { if (S.on) wiper(); }
+  });
+  parent.postMessage({ t: 'chaseReady' }, '*');
+}
 hud();
 </script>
 </body>
