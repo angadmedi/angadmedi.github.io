@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .cross b{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);font:800 13px Nunito;color:#fff;text-shadow:0 2px 0 rgba(30,18,40,.8);white-space:nowrap}
 .cross.lost{opacity:.25}
 #cross0{--idle:url(art/scopes/janet-idle.png);--lock:url(art/scopes/janet-locked.png);--hit:url(art/scopes/janet-hit.png)}
-#cross1{--idle:url(art/scopes/dao-idle.png);--lock:url(art/scopes/dao-locked.png);--hit:url(art/scopes/dao-hit.png)}
+#cross1,body.chasing.solo #cross0{--idle:url(art/scopes/dao-idle.png);--lock:url(art/scopes/dao-locked.png);--hit:url(art/scopes/dao-hit.png)}
 @media (max-width:700px),(max-height:500px){.cross{--sz:82px}}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;pointer-events:none;color:#fff;text-shadow:0 3px 0 var(--ink)}
 #score{font-size:48px}
@@ -990,10 +990,10 @@ function startChase() {
   S.phase = 'chase'; music('waltz', true, 1.12);
   const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
   chaseFrame = document.createElement('iframe');
-  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1);
+  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1) + '&v=' + Date.now();
   Object.assign(chaseFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#120a18' });
   document.body.append(chaseFrame);
-  document.body.classList.add('chasing');
+  document.body.classList.add('chasing'); document.body.classList.toggle('solo', !two);   // one player = Dao shooting, Janet auto-drives
   if (!mouse) activePlayers().forEach(p => p.cross.classList.remove('hidden'));
   if (driver) driver.cross.style.opacity = 0;
   chaseLane = 0;
@@ -1001,7 +1001,7 @@ function startChase() {
 }
 function stopChase() {
   if (chaseFrame) { chaseFrame.remove(); chaseFrame = null; }
-  document.body.classList.remove('chasing'); players.forEach(p => p.cross.style.opacity = '');
+  document.body.classList.remove('chasing', 'solo'); players.forEach(p => p.cross.style.opacity = '');
 }
 function chaseTick() {
   if (!chaseFrame?.contentWindow || S.mode === 'mouse') return;
