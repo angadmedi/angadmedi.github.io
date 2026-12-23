@@ -387,7 +387,7 @@ const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'kit2/chef.webp', 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
-  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/pizza.webp', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
+  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/pizza.webp', 'd4/splat1.webp', 'd4/splat2.webp', 'd4/splat3.webp', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -745,7 +745,7 @@ function pizzaTick(dt) {
   }
   for (let i = pizzas.length - 1; i >= 0; i--) {
     const z = pizzas[i]; z.t += dt / z.dur; z.rot += z.spin * dt;
-    if (z.t >= 1) { pizzas.splice(i, 1); splats.push({ x: z.ex, y: z.ey, t: 0 }); toast('PIZZA TO THE FACE!'); hurt(); if (S.phase !== 'play') return; }
+    if (z.t >= 1) { pizzas.splice(i, 1); splats.push({ x: z.ex, y: z.ey, t: 0, v: 1 + Math.floor(Math.random() * 3), rot: rand(-.25, .25) }); toast('PIZZA TO THE FACE!'); hurt(); if (S.phase !== 'play') return; }
   }
 }
 const splats = [];
@@ -767,9 +767,9 @@ function drawPizzas() {
     if (pim?.complete) g2.drawImage(pim, -r, -r, r * 2, r * 2); else { g2.fillStyle = '#d98b3a'; g2.beginPath(); g2.arc(0, 0, r, 0, 7); g2.fill(); }
     g2.restore(); }
   for (let i = splats.length - 1; i >= 0; i--) { const sp = splats[i]; sp.t += S.dtLast || .016; const a = Math.max(0, 1 - Math.max(0, sp.t - 1.2) / .6); if (a <= 0) { splats.splice(i, 1); continue; }
-    g2.globalAlpha = a; const R = Math.min(innerWidth, innerHeight) * .3; g2.fillStyle = '#ffd86a';
-    for (let j = 0; j < 9; j++) { const an = j * .7, d = R * (j ? .55 : 0); g2.beginPath(); g2.arc(sp.x + Math.cos(an) * d, sp.y + Math.sin(an) * d + sp.t * 30, R * (j ? .28 : .62), 0, 7); g2.fill(); }
-    g2.fillStyle = '#c8341f'; for (let j = 0; j < 5; j++) { g2.beginPath(); g2.arc(sp.x + Math.cos(j * 1.3) * R * .35, sp.y + Math.sin(j * 1.3) * R * .3 + sp.t * 30, R * .1, 0, 7); g2.fill(); }
+    // the splat sticks to the glass, slides down slowly, then fades
+    const im = IMG['d4/splat' + sp.v + '.webp'], R = Math.min(innerWidth, innerHeight) * .62, pop = 1 + Math.max(0, .15 - sp.t) * 1.6;
+    if (im?.complete) { const w = R * pop, h = w * im.height / im.width; g2.globalAlpha = a; g2.save(); g2.translate(sp.x, sp.y + sp.t * 26 + sp.t * sp.t * 10); g2.rotate(sp.rot); g2.drawImage(im, -w / 2, -h * .42, w, h); g2.restore(); }
     g2.globalAlpha = 1; }
 }
 function pizzaWin() {
