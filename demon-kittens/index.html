@@ -385,7 +385,7 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = ['cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
   'd4/mikes.jpg', 'd4/mikes-dark.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
@@ -662,15 +662,17 @@ function whiteOf(name) {
 }
 
 /* ---------- illustrated demon-kitten sprite strips: 512px cells, feet anchored at (256,450), 12 fps holds ---------- */
-const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: { "hover": {"f": "kit/hover.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1], "loop": true}, "airlunge": {"f": "kit/airlunge.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 2], "loop": false}, "run": {"f": "kit/run.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit/walk.webp", "ticks": [2, 2, 2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit/idle.webp", "ticks": [9, 4, 1, 1, 1, 5], "loop": true}, "warning": {"f": "kit/warning.webp", "ticks": [1, 1, 1, 2, 3], "loop": false}, "attack": {"f": "kit/attack.webp", "ticks": [1, 1, 1, 1, 1, 1, 2], "loop": false}, "flight": {"f": "kit/flight.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit/hit.webp", "ticks": [1, 1, 2], "loop": false}, "defeat": {"f": "kit/defeat.webp", "ticks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "peek": {"f": "kit/peek.webp", "ticks": [1, 1, 1, 3], "loop": false}, "swat": {"f": "kit/swat.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}, "blep": {"f": "kit/blep.webp", "ticks": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2], "loop": false}} };
+const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: {"hover": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "airlunge": {"f": "kit2/airlunge.webp", "ticks": [2, 1, 1, 1, 1, 1, 1, 3], "loop": false}, "run": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "warning": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "attack": {"f": "kit2/attack.webp", "fr": [2, 3, 4, 5, 6], "ticks": [1, 1, 1, 1, 3], "loop": false}, "flight": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit2/poof.webp", "fr": [0], "ticks": [2], "loop": false}, "defeat": {"f": "kit2/poof.webp", "fr": [1, 2, 3, 4, 5, 6, 7], "ticks": [2, 2, 2, 2, 2, 2, 2], "loop": false}, "peek": {"f": "kit2/attack.webp", "fr": [0, 1], "ticks": [2, 4], "loop": false}, "swat": {"f": "kit2/attack.webp", "fr": [1, 2, 3, 3], "ticks": [1, 1, 2, 2], "loop": false}, "blep": {"f": "kit2/attack.webp", "fr": [0, 1, 0, 1], "ticks": [4, 4, 4, 4], "loop": false}} };   // the new fluffy kittens (kit2); 'fr' picks cells from a shared sheet
 for (const c of Object.values(KIT.clips)) { c.dur = c.ticks.reduce((a, b) => a + b, 0) / KIT.hz; }
 function clipFrame(name, t) {
   const c = KIT.clips[name]; let tt = c.loop ? ((t % c.dur) + c.dur) % c.dur : Math.min(t, c.dur - 1e-4);
-  for (let i = 0; i < c.ticks.length; i++) { tt -= c.ticks[i] / KIT.hz; if (tt < 0) return i; }
-  return c.ticks.length - 1;
+  for (let i = 0; i < c.ticks.length; i++) { tt -= c.ticks[i] / KIT.hz; if (tt < 0) return c.fr ? c.fr[i] : i; }
+  return c.fr ? c.fr[c.ticks.length - 1] : c.ticks.length - 1;
 }
+const cellOf = (name, i) => KIT.clips[name].fr ? KIT.clips[name].fr[i] : i;
 // draw a frame with the kitten's feet at the current origin; w = on-screen body width
-function drawCell(g, src, i, w) { const sc = w / KIT.body; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -KIT.ay * sc, KIT.cell * sc, KIT.cell * sc); }
+const KMETA = { 'kit2/airlunge.webp': { s: 1.83, ay: 346 } };
+function drawCell(g, src, i, w, meta) { const m = meta || src._km || {}, sc = w / KIT.body * (m.s || 1), ay = m.ay || KIT.ay; g.drawImage(src, i * KIT.cell, 0, KIT.cell, KIT.cell, -KIT.ax * sc, -ay * sc, KIT.cell * sc, KIT.cell * sc); }
 function kitClip(k) {
   if (k.forceClip && S.t < k.forceUntil) return [k.forceClip, clipFrame(k.forceClip, S.t - k.forceT0)];
   const air = k.hover || k.state === 'fly';
@@ -682,12 +684,12 @@ function kitClip(k) {
 }
 // defeated kittens: hit, then one ending (defeat 80%, swat 10%, blep 10%), then removed after the poof
 const poofs = [];
-function addPoof(x, y, w) { const r = Math.random(), end = r < .8 ? 'defeat' : r < .9 ? 'swat' : 'blep'; poofs.push({ x, y, w: Math.min(w, 420 * LV.k), t: 0, end }); }
+function addPoof(x, y, w) { const r = Math.random(), end = 'defeat'; poofs.push({ x, y, w: Math.min(w, 420 * LV.k), t: 0, end }); }
 function drawPoofs(dt) {
   for (let i = poofs.length - 1; i >= 0; i--) {
     const p = poofs[i]; p.t += dt; const hd = KIT.clips.hit.dur, ed = KIT.clips[p.end].dur;
     if (p.t > hd + ed) { poofs.splice(i, 1); continue; }
-    const name = p.t < hd ? 'hit' : p.end, f = clipFrame(name, p.t < hd ? p.t : p.t - hd), im = IMG[KIT.clips[name].f];
+    const name = p.t < hd ? 'hit' : p.end, f = clipFrame(name, p.t < hd ? p.t : p.t - hd), im = IMG[(p.dark ? KIT.clips[name].f.replace('.webp', '-dark.webp') : KIT.clips[name].f)];
     if (!im?.complete) continue; g2.save(); g2.translate(p.x, p.y); drawCell(g2, im, f, p.w); g2.restore();
   }
 }
@@ -700,22 +702,22 @@ function tintOf(name, col) {
   return TINT[key] = c;
 }
 const BOSSCOL = { pink: '#ff6fa8', blue: '#25e3ed' };
-function drawKitten(k) {
+function drawKitten(k, dark) {
   const [x0, y0, x1, y1] = kRect(k), w = x1 - x0;
   const charging = k.state === 'charge', warn = k.state === 'warn';
-  const [clip, fi] = kitClip(k), imgName = KIT.clips[clip].f, img = IMG[imgName];
+  const [clip, fi] = kitClip(k), imgName = dark ? KIT.clips[clip].f.replace('.webp', '-dark.webp') : KIT.clips[clip].f, img = IMG[imgName];
   const h = w * KH, wob = 0;
     g2.save();
-  if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
+  if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, dark && LAYERS[k.li] ? Math.min(k.clip, LAYERS[k.li].y + 4) : k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
   if ((charging || k.type !== 'pop') && !k.hover && k.state !== 'fly') { g2.fillStyle = 'rgba(22,7,32,.35)'; g2.beginPath(); g2.ellipse((x0 + x1) / 2, y1 - 4, w * .38, w * .07, 0, 0, 7); g2.fill(); }
   const top = k.type === 'pop' && !charging ? y0 : y1 - h;
   g2.translate((x0 + x1) / 2, top + h); g2.rotate(wob);
   const bc = k.boss ? BOSSCOL[k.col] : null;
   if (k.boss) { g2.shadowColor = bc || 'rgba(255,214,90,.75)'; g2.shadowBlur = 40 + Math.sin(S.t * 6) * 12; }
   else if (k.big) { g2.shadowColor = 'rgba(255,40,60,.8)'; g2.shadowBlur = 24; }
-  if (img?.complete) drawCell(g2, img, fi, w);
-  if (bc) { const ti = tintOf(imgName, bc); if (ti) { g2.shadowBlur = 0; const a0 = g2.globalAlpha; g2.globalAlpha = a0 * (.5 + Math.sin(S.t * 5) * .08); drawCell(g2, ti, fi, w); g2.globalAlpha = a0; } }
-  if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; drawCell(g2, wi, fi, w); g2.globalAlpha = 1; } }
+  const km = KMETA[imgName.replace('-dark', '')]; if (img?.complete) drawCell(g2, img, fi, w, km);
+  if (bc) { const ti = tintOf(imgName, bc); if (ti) { g2.shadowBlur = 0; const a0 = g2.globalAlpha; g2.globalAlpha = a0 * (.5 + Math.sin(S.t * 5) * .08); drawCell(g2, ti, fi, w, km); g2.globalAlpha = a0; } }
+  if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; drawCell(g2, wi, fi, w, km); g2.globalAlpha = 1; } }
   g2.restore();
   if (k.chef) {   // a little chef's toque
     const cx = (x0 + x1) / 2, hy = top + h * .2, hw = w * .44;
@@ -820,21 +822,13 @@ function drawDark() {
   }
   for (const pk of pickups) { const [x, y] = toScreen(pk.x, pk.y); hole(x * dpr, y * dpr, pk.r * VIEW.s * dpr * 1.6, .9); }
   for (const pt of poofs) { const [x, y] = toScreen(pt.x, pt.y - pt.w * .5); hole(x * dpr, y * dpr, pt.w * VIEW.s * dpr * .7, .8); }
-  g2.save(); g2.setTransform(1, 0, 0, 1, 0, 0); g2.drawImage(dkCv, 0, 0);
+  const T = g2.getTransform(); g2.save(); g2.setTransform(1, 0, 0, 1, 0, 0); g2.drawImage(dkCv, 0, 0);
   // warm tint inside the beam
   if (S.phase === 'play' && fl <= 0) { const a = beamHolder().aim, sx = (a.x + 1) / 2 * innerWidth * dpr, sy = (1 - a.y) / 2 * innerHeight * dpr, R = beamR() * dpr, gr = g2.createRadialGradient(sx, sy, 0, sx, sy, R);
     gr.addColorStop(0, 'rgba(255,214,150,.16)'); gr.addColorStop(1, 'rgba(255,214,150,0)'); g2.globalCompositeOperation = 'lighter'; g2.fillStyle = gr; g2.fillRect(sx - R, sy - R, R * 2, R * 2); }
-  // glowing red eyes of every kitten still in the dark
-  g2.globalCompositeOperation = 'lighter';
-  for (const k of kittens) {
-    if (litK(k) || k.boss) continue;
-    const [x0, y0, x1, y1] = kRect(k), hh = k.w * KH; if (k.type === 'pop' && y1 - y0 < hh * .3) continue;
-    if (Math.sin(S.t * (.8 + (k.seed % 1)) + k.seed * 13) > .965) continue;   // blink
-    const ey = y0 + hh * .29, ex = (x0 + x1) / 2, sp = k.w * .12, warn = k.state === 'warn' || k.state === 'charge';
-    for (const e of [-1, 1]) { const [px, py] = toScreen(ex + e * sp, ey), r = Math.max(3, k.w * VIEW.s * (warn ? .09 : .065)) * dpr, X = px * dpr, Y = py * dpr;
-      const gr = g2.createRadialGradient(X, Y, 0, X, Y, r * 2.6); gr.addColorStop(0, warn ? 'rgba(255,90,70,1)' : 'rgba(255,40,50,.95)'); gr.addColorStop(.3, 'rgba(255,20,40,.55)'); gr.addColorStop(1, 'rgba(255,0,30,0)');
-      g2.fillStyle = gr; g2.fillRect(X - r * 2.6, Y - r * 2.6, r * 5.2, r * 5.2); }
-  }
+  // every kitten still in the dark: a black silhouette with glowing red eyes
+  g2.globalCompositeOperation = 'source-over'; g2.setTransform(T);
+  for (const k of kittens) if (!litK(k) && !k.boss && !k.chef) { if (k.type === 'pop' && kRect(k)[3] - kRect(k)[1] < k.w * KH * .25) continue; drawKitten(k, true); }
   g2.restore();
 }
 function hitTest(x, y) {
@@ -866,11 +860,11 @@ function drawScene() {
     g2.drawImage(im, l.x, l.y, iw, ih);
     if (l.frida && frida.state === 'sofa') drawFrida();
   });
-  kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => (a.y + (a.guard ? 1e4 : 0)) - (b.y + (b.guard ? 1e4 : 0))).forEach(drawKitten);
+  kittens.filter(k => k.type !== 'pop' && k.state !== 'charge').sort((a, b) => (a.y + (a.guard ? 1e4 : 0)) - (b.y + (b.guard ? 1e4 : 0))).forEach(k => drawKitten(k));
   if (frida.state !== 'sofa') drawFrida();
-  carriers.forEach((c, i) => { const im = IMG['kit/hover.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); drawCell(g2, im, clipFrame('hover', S.t + i * .17), c.w); g2.restore(); } });
+  carriers.forEach((c, i) => { const im = IMG['kit2/hover.webp']; if (im.complete) { g2.save(); g2.translate(c.x, c.y); g2.rotate(Math.sin(c.ph) * .08); drawCell(g2, im, clipFrame('hover', S.t + i * .17), c.w); g2.restore(); } });
   drawPickups();
-  kittens.filter(k => k.state === 'charge').sort((a, b) => a.w - b.w).forEach(drawKitten);
+  kittens.filter(k => k.state === 'charge').sort((a, b) => a.w - b.w).forEach(k => drawKitten(k));
   drawPoofs(Math.min(.05, S.dtLast || 0));
   drawParts();
   for (const r of rings) { const f = 1 - r.life / r.max; g2.strokeStyle = `rgba(255,220,120,${r.life / r.max})`; g2.lineWidth = 18 * (1 - f) + 2; g2.beginPath(); g2.arc(r.x, r.y, r.r * (.3 + .7 * Math.sqrt(f)), 0, 7); g2.stroke(); }
