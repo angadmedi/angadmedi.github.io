@@ -387,7 +387,7 @@ const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'kit2/chef.webp', 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
-  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/pizza.webp', 'd4/splat1.webp', 'd4/splat2.webp', 'd4/splat3.webp', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
+  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/mikes-on.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '-on.webp'), 'd4/pizza.webp', 'd4/splat1.webp', 'd4/splat2.webp', 'd4/splat3.webp', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -425,7 +425,7 @@ const L2 = { n: 2, name: 'The Driveway', bg: 'd3/driveway-wide.jpg', SW: 3240, S
     { id: 'birches', file: 'd3/birches.webp', x: 1872, y: 0, mask: 1, pops: [{ x: 1950, y: 696, w: 98, top: 567, show: 0.998, slide: 1 }] }
   ] };
 // Chapter 4: Mr. Mike's in the dark. Lit painting underneath, dark painting on top; Dao's flashlight cuts through.
-const L4 = { n: 4, name: "Mr. Mike's", bg: 'd4/mikes.jpg', dark: 'd4/mikes-dark.jpg', SW: 2172, SH: 724, k: 1, frida: false, nades: true, startRail: 1086, flyBox: [250, 1950, 190, 330],
+const L4 = { n: 4, name: "Mr. Mike's", bg: 'd4/mikes.jpg', bgOn: 'd4/mikes-on.jpg', dark: 'd4/mikes-dark.jpg', SW: 2172, SH: 724, k: 1, frida: false, nades: true, startRail: 1086, flyBox: [250, 1950, 190, 330],
   waves: [{ n: 7, big: 0 }, { n: 10, big: 0 }, { n: 12, big: 1 }, { n: 0, big: 0, pizza: 1 }],
   doors: [{ x: 1468, y: 470, w: 48, drift: -160, dy: 200, grow: 2.6 }, { x: 455, y: 368, w: 40, drift: 120, dy: 260, grow: 3 }],
   fliers: [{ x: 250, y: 150 }, { x: 1080, y: 150 }, { x: 1920, y: 160 }],
@@ -837,9 +837,9 @@ function drawScene() {
   const dpr = VIEW.dpr, sh = S.shake * S.shake * 14;
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#120e16'; g2.fillRect(0, 0, cv.width, cv.height);
   g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + rand(-sh, sh)) * dpr);
-  if (IMG[LV.bg].complete) g2.drawImage(IMG[LV.bg], 0, 0);
+  const bgIm = IMG[S.lightsOn && LV.bgOn ? LV.bgOn : LV.bg]; if (bgIm?.complete) g2.drawImage(bgIm, 0, 0);   // Mr. Mike's switches to the lamps-on painting
   LAYERS.forEach((l, li) => {
-    const im = IMG[l.file];
+    const im = IMG[S.lightsOn && LV.bgOn ? l.file.replace('.webp', '-on.webp') : l.file];
     for (const k of kittens) if (k.type === 'pop' && k.li === li && k.state !== 'charge') drawKitten(k);
     if (!im?.complete) return;
     if (l.mask) { g2.drawImage(im, l.x, l.y); return; }
