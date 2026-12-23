@@ -2599,6 +2599,11 @@ $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('tri
 async function maybeStory() { if (S.ch3) { if (!ST.seen3) await playStory3(); return; } if (LV.n === 4) { if (!ST.seen4) await playStory4(); return; } if (LV.n === 5) { if (!ST.seen5) await playStory5(); return; } if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
 document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); S.ch3 = b.dataset.lv === '3'; setLevel(S.ch3 ? 2 : +b.dataset.lv); });
 // ?ch=2 in the link starts at Chapter 2
+// ?scene=4b jumps straight to the story after the flashlight level (Mike, the freezer elevator), then on to Chapter 5
+if (new URLSearchParams(location.search).get('scene') === '4b') {
+  const go = async () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); A().resume?.(); show('menu', false); closePanels?.(); setLevel(4); await playStory4b(); S.phase = 'lvl'; S.overAt = performance.now(); showLevelEnd(); };
+  addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
+}
 { const ch = new URLSearchParams(location.search).get('ch'); if (ch === '2' || ch === '3' || ch === '4' || ch === '5' || ch === '6') document.querySelector(`.chip[data-lv="${ch}"]`)?.click(); }
 async function goChapter2() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
