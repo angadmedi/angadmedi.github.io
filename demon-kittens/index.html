@@ -1154,6 +1154,13 @@ async function playStory4b() {
     await say('Dao', 'The freezer?'); await wait(1400);
     await say('Mike', 'It\u2019s an elevator.'); await wait(1600);
     await say('Janet', 'Of course it is.'); await wait(2000);
+    if (await hasArt('e05b')) {   // the button panel: Freezer / Basement / Evil Lair
+      await pn('e05b', 'scale(1.03)', 'scale(1.12) translate(0,-1%)', 9000, 500); await wait(700);
+      await say('Dao', 'Is it too late to pick Basement?'); await wait(1900);
+      await say('Janet', 'Press it.'); await wait(1300);
+      tone(1320, 1320, .25, 'sine', .08); setTimeout(() => tone(990, 990, .35, 'sine', .07), 220); await wait(800);
+      shake(8, 1800); SFX.thud(); await wait(1600);
+    }
     SFX.thud(); await wait(400);
     await pn('e06', 'scale(1.2)', 'scale(1.03)', 5000, 400); SFX.laugh(.8); shake(10, 700); music('lurk', true, 1.1); await wait(1200);
     await say('Meow Tse Tung', 'I\u2019ve been waiting for you.'); await wait(2600);
@@ -1969,7 +1976,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e05b: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
