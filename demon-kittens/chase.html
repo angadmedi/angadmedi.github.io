@@ -162,7 +162,7 @@ function spawn() {
     else ents.push({ type: 'car', z, x: LANEX[1 + Math.floor(Math.random() * 2)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-rear.webp' });
   }
   spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3);
-  const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Hazard ahead: kitten in road', '⚠'], flyer: ['Airborne hazard detected', '⚠'], car: e.on ? ['Oncoming traffic!', '⚠'] : ['Slow traffic ahead', '🚗'] })[e.type]);
+  const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Kitten in road.', '⚠'], flyer: ['Kitten above road.', '⚠'], car: e.on ? ['Oncoming traffic. They look upset.', '⚠'] : ['Slow traffic ahead. You will not like this.', '🚗'] })[e.type]);
 }
 
 /* ---------- input ---------- */
@@ -170,7 +170,7 @@ const keys = {};
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; if (!S.on) return;
   if (e.key.toLowerCase() === 't') { S.auto = !S.auto; toast(S.auto ? 'Auto-steer on' : 'Auto-steer off'); } });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-function lane(d) { const was = S.lane; S.lane = clamp(S.lane + d, -1, 1); if (was !== S.lane && Math.random() < .2) navSay('Rerouting…', '↻', 1.8); }
+function lane(d) { const was = S.lane; S.lane = clamp(S.lane + d, -1, 1); if (was !== S.lane && Math.random() < .2) navSay(reroute(), '↻', 1.8); }
 const cross = $('cross');
 addEventListener('pointermove', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); });
 cv.addEventListener('pointerdown', e => { cross.style.left = e.clientX + 'px'; cross.style.top = e.clientY + 'px'; S.aim = toArt(e.clientX, e.clientY); if (S.on) shoot(); });
@@ -220,7 +220,7 @@ function gainHeart() {
 }
 let heartT = 8;
 function hurt(why) {
-  navSay(/traffic/i.test(why) ? 'Collision detected. Rerouting…' : /off the road/i.test(why) ? 'Lane departure. Rerouting…' : /head-on/i.test(why) ? 'Wrong-way driver detected.' : 'Visibility reduced: kitten on windshield', '⚠', 3.5, true);
+  navSay(/traffic/i.test(why) ? reroute() : /off the road/i.test(why) ? 'That was a lane.' : /head-on/i.test(why) ? 'You are the wrong-way driver.' : 'Kitten on windshield. Wipers?', '⚠', 3.5, true);
   S.hearts--; hud(); S.shake = .7; S.flash = .5; thud(); toast(why);
   if (S.hearts <= 0) finish(false);
 }
@@ -238,18 +238,18 @@ function update(dt) {
   // bends push the car to the outside (+curve bends left, so it drifts right); the driver has to steer into them
   S.px += (inp * TURN + seg.curve * DRIFT) * spd * dt;
   S.steer += (inp * 40 - S.steer) * Math.min(1, dt * 10);
-  if (!S.auto) { const nl = S.px < -1 / 3 ? -1 : S.px > 1 / 3 ? 1 : 0; if (nl !== S.lane && Math.random() < .15) navSay('Rerouting…', '↻', 1.8); S.lane = nl; }
+  if (!S.auto) { const nl = S.px < -1 / 3 ? -1 : S.px > 1 / 3 ? 1 : 0; if (nl !== S.lane && Math.random() < .15) navSay(reroute(), '↻', 1.8); S.lane = nl; }
   // off the asphalt: gravel slows you and shakes the car; too far and you hit the trees
   const off = Math.abs(S.px);
   if (off > 1.02 && S.v > 0) {
     S.v = Math.max(MAXV * .35, S.v - MAXV * .9 * dt); S.shake = Math.max(S.shake, .18);
     if (Math.random() < dt * 14) tone(70, 45, .08, 'sawtooth', .05);
-    navSay('Lane departure!', '⚠', 1.6);
+    navSay('That was a lane.', '⚠', 1.6);
     if (off > 1.5) { S.px = Math.sign(S.px) * .85; S.v *= .4; burst(W / 2 + Math.sign(S.px) * 500, 520, '#e07a2a', 18); hurt('Off the road!'); }
   }
   S.pos += S.v * dt; S.mtn = clamp((S.mtn + seg.curve * S.v / MAXV * dt * 90) * (1 - dt * .35), -260, 260);
   if (S.pos >= (TRACK - DRAW - 5) * SEG) return finish(true);
-  const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) { toast(st === 1 ? 'Almost to town…' : 'Main Street!'); navSay(st === 1 ? 'Entering Lake Placid' : 'Main St · destination ahead', '🏔', 3.5, true); gainHeart(); } S.stage = st; }
+  const st = stageAt(seg.i); if (st !== S.stage) { if (S.stage !== undefined) { toast(st === 1 ? 'Almost to town…' : 'Main Street!'); navSay(st === 1 ? 'Entering Lake Placid. Please behave.' : 'Main St · destination ahead', '🏔', 3.5, true); gainHeart(); } S.stage = st; }
   navTick();
   spawnT -= dt; if (spawnT <= 0 && prog < .97) spawn();
   // floating hearts along the way (more often when you're hurting): Dao shoots them or Janet drives through
@@ -330,6 +330,7 @@ const NAV = { msg: 'Route to Mr. Mike\'s Pizza', icon: '➜', until: 0, idleAt: 
 const NAV_IDLE = [['Continue on NY-73 for 2 mi', '⬆'], ['Driver: Janet. Passenger: sulking.', '☺'], ['Eco mode unavailable', '🍃'], ['Speed camera ahead. Smile, Dao.', '📷'],
   ['Incoming call: Rachel', '📞'], ['Turn left in 300 ft. Or don\'t.', '↰'], ['Fur detected on sensors', '⚠'], ['Lane assist: please stop shooting from the passenger seat', '⚠'],
   ['Traffic: 9 demon kittens ahead', '🐾'], ['Recalculating…', '↻'], ['Do not tell Rachel.', '🤫'], ['Your M4 is not a tank.', '⚠'], ['Destination: suspicious pizzeria', '🔎'], ['Evidence on board: 1 pizza box', '🍕']];
+let rerouted = 0; function reroute() { return rerouted++ ? 'Rerouting. Again.' : 'Rerouting…'; }
 function navSay(msg, icon = '⚠', hold = 3.2, force = false) { if (!force && S.t < NAV.until - 1.5) return; Object.assign(NAV, { msg, icon, until: S.t + hold, idleAt: S.t + hold + rand(4, 7) }); }
 function navTick() {
   if (!S.on) return;
