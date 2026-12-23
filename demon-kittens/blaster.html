@@ -10,11 +10,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Blaster">
 <link rel="apple-touch-icon" href="art/title/paw.png">
 <meta name="claude:search" content="Phone controller for the Demon Kittens TV game. Point the phone at the TV to aim and press the big trigger to shoot, with recenter and player color.">
-<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+*{font-synthesis-weight:none}
 :root{--ink:#2b1d36;--cream:#fff6e6;--c:#ff6fa8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--ink);color:var(--cream);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--cream);font:500 17px/1.4 DM Mono,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 main{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 18px)}
 main[hidden]{display:none}
 h1{font-family:"Luckiest Guy",sans-serif;font-weight:400;font-size:44px;line-height:1;margin:6px 0 4px}
@@ -24,7 +25,7 @@ p{margin:8px 0}
 label{font-weight:800;margin-top:18px;display:block}
 input{width:100%;font:400 40px "Luckiest Guy",sans-serif;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:10px;border-radius:16px;border:3px solid var(--cream);background:transparent;color:var(--cream);margin-top:6px}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min-height:64px;cursor:pointer;color:var(--ink)}
+button{font:500 19px DM Mono,system-ui,sans-serif;border:0;border-radius:20px;min-height:64px;cursor:pointer;color:var(--ink)}
 .who button{background:var(--bc);box-shadow:0 5px 0 rgba(0,0,0,.35)}
 .who button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 #status{margin-top:16px;min-height:1.4em;font-weight:800}
@@ -35,7 +36,7 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 #recenter{background:var(--cream);margin:14px 0 4px;width:100%}
 #trigger{flex:1;margin-top:14px;border-radius:32px;background:radial-gradient(circle at 50% 45%,var(--c),color-mix(in srgb,var(--c) 55%,#000));color:#fff;font:400 52px "Luckiest Guy",sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.3);box-shadow:inset 0 -10px 0 rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.35);display:grid;place-items:center;min-height:240px;position:relative;overflow:hidden}
 #trigger.shot{filter:brightness(1.35)}
-#trigger small{display:block;font:800 15px Nunito;opacity:.85;text-shadow:none}
+#trigger small{display:block;font:500 15px DM Mono;opacity:.85;text-shadow:none}
 #hitfx{position:absolute;inset:0;display:grid;place-items:center;font:400 64px "Luckiest Guy";color:#ffd84a;opacity:0;pointer-events:none}
 #hitfx.on{animation:hit .6s ease-out}
 @keyframes hit{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(1.4)}}
@@ -45,7 +46,7 @@ button{font:800 19px Nunito,system-ui,sans-serif;border:0;border-radius:20px;min
 #wheelv .w::before{content:"";position:absolute;left:50%;top:-22px;width:22px;height:22px;margin-left:-11px;background:#e8433a;border-radius:4px}
 #wheelv .w::after{content:"";position:absolute;inset:38% 8%;background:#1b1320;border-radius:30px}
 body.drive #wheelv{display:flex}body.drive #trigger,body.drive .hint.shoot{display:none}
-#lock{position:relative;margin:12px auto 0;display:flex;align-items:center;gap:8px;background:rgba(255,246,230,.12);border:0;color:#fff6e6;font:800 14px Nunito;padding:8px 14px;border-radius:30px;min-height:0;overflow:hidden;touch-action:none}
+#lock{position:relative;margin:12px auto 0;display:flex;align-items:center;gap:8px;background:rgba(255,246,230,.12);border:0;color:#fff6e6;font:500 14px DM Mono;padding:8px 14px;border-radius:30px;min-height:0;overflow:hidden;touch-action:none}
 #lock i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,246,230,.25)}
 #lock span{position:relative}
 body.locked #recenter{display:none}
