@@ -385,7 +385,7 @@ const ART = 'art/';
 let SW = 2172, SH = 724;
 const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
-const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
+const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'kit2/chef.webp', 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
   'd4/mikes.jpg', 'd4/mikes-dark.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
@@ -662,7 +662,7 @@ function whiteOf(name) {
 }
 
 /* ---------- illustrated demon-kitten sprite strips: 512px cells, feet anchored at (256,450), 12 fps holds ---------- */
-const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: {"hover": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "airlunge": {"f": "kit2/airlunge.webp", "ticks": [2, 1, 1, 1, 1, 1, 1, 3], "loop": false}, "run": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "warning": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "attack": {"f": "kit2/attack.webp", "fr": [2, 3, 4, 5, 6], "ticks": [1, 1, 1, 1, 3], "loop": false}, "flight": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit2/poof.webp", "fr": [0], "ticks": [2], "loop": false}, "defeat": {"f": "kit2/poof.webp", "fr": [1, 2, 3, 4, 5, 6, 7], "ticks": [2, 2, 2, 2, 2, 2, 2], "loop": false}, "peek": {"f": "kit2/attack.webp", "fr": [0, 1], "ticks": [2, 4], "loop": false}, "swat": {"f": "kit2/attack.webp", "fr": [1, 2, 3, 3], "ticks": [1, 1, 2, 2], "loop": false}, "blep": {"f": "kit2/attack.webp", "fr": [0, 1, 0, 1], "ticks": [4, 4, 4, 4], "loop": false}} };   // the new fluffy kittens (kit2); 'fr' picks cells from a shared sheet
+const KIT = { cell: 512, ax: 256, ay: 450, body: 245, hz: 12, clips: {"hover": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "airlunge": {"f": "kit2/airlunge.webp", "ticks": [2, 1, 1, 1, 1, 1, 1, 3], "loop": false}, "run": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "walk": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "idle": {"f": "kit2/hover.webp", "ticks": [2, 2, 2, 2, 2, 2], "loop": true}, "warning": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "attack": {"f": "kit2/attack.webp", "fr": [2, 3, 4, 5, 6], "ticks": [1, 1, 1, 1, 3], "loop": false}, "flight": {"f": "kit2/hover.webp", "ticks": [1, 1, 1, 1, 1, 1], "loop": true}, "hit": {"f": "kit2/poof.webp", "fr": [0], "ticks": [2], "loop": false}, "defeat": {"f": "kit2/poof.webp", "fr": [1, 2, 3, 4, 5, 6, 7], "ticks": [2, 2, 2, 2, 2, 2, 2], "loop": false}, "peek": {"f": "kit2/attack.webp", "fr": [0, 1], "ticks": [2, 4], "loop": false}, "swat": {"f": "kit2/attack.webp", "fr": [1, 2, 3, 3], "ticks": [1, 1, 2, 2], "loop": false}, "chefidle": {"f": "kit2/chef.webp", "fr": [0, 7], "ticks": [10, 8], "loop": true}, "chefthrow": {"f": "kit2/chef.webp", "fr": [1, 2, 3, 4, 5, 6, 7], "ticks": [3, 2, 1, 2, 3, 2, 2], "loop": false}, "blep": {"f": "kit2/attack.webp", "fr": [0, 1, 0, 1], "ticks": [4, 4, 4, 4], "loop": false}} };   // the new fluffy kittens (kit2); 'fr' picks cells from a shared sheet
 for (const c of Object.values(KIT.clips)) { c.dur = c.ticks.reduce((a, b) => a + b, 0) / KIT.hz; }
 function clipFrame(name, t) {
   const c = KIT.clips[name]; let tt = c.loop ? ((t % c.dur) + c.dur) % c.dur : Math.min(t, c.dur - 1e-4);
@@ -676,7 +676,7 @@ function drawCell(g, src, i, w, meta) { const m = meta || src._km || {}, sc = w 
 function kitClip(k) {
   if (k.forceClip && S.t < k.forceUntil) return [k.forceClip, clipFrame(k.forceClip, S.t - k.forceT0)];
   const air = k.hover || k.state === 'fly';
-  const want = k.state === 'charge' ? (k.hover ? 'airlunge' : 'attack') : air ? 'hover' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
+  const want = k.chef ? 'chefidle' : k.state === 'charge' ? (k.hover ? 'airlunge' : 'attack') : air ? 'hover' : k.state === 'warn' ? 'warning' : k.state === 'walk' || k.state === 'enter' ? (k.run ? 'run' : 'walk') : 'idle';
   if (k.clip_ !== want) { k.clip_ = want; k.clipT0 = S.t - (KIT.clips[want].loop ? k.seed : 0); }
   // a hovering kitten that is winding up flaps twice as fast; a lunge from the air skips the crouch
   const t = (S.t - k.clipT0) * (air && k.state === 'warn' ? 2 : 1) ;
@@ -719,13 +719,6 @@ function drawKitten(k, dark) {
   if (bc) { const ti = tintOf(imgName, bc); if (ti) { g2.shadowBlur = 0; const a0 = g2.globalAlpha; g2.globalAlpha = a0 * (.5 + Math.sin(S.t * 5) * .08); drawCell(g2, ti, fi, w, km); g2.globalAlpha = a0; } }
   if (k.flash > 0) { const wi = whiteOf(imgName); if (wi) { g2.shadowBlur = 0; g2.globalAlpha = .75; drawCell(g2, wi, fi, w, km); g2.globalAlpha = 1; } }
   g2.restore();
-  if (k.chef) {   // a little chef's toque
-    const cx = (x0 + x1) / 2, hy = top + h * .2, hw = w * .44;
-    g2.fillStyle = '#fffaf0'; g2.strokeStyle = 'rgba(60,40,60,.35)'; g2.lineWidth = 2;
-    g2.beginPath(); g2.roundRect(cx - hw / 2, hy - w * .1, hw, w * .13, 4); g2.fill(); g2.stroke();
-    for (const [dx, dy, r] of [[-.13, -.2, .13], [0, -.27, .15], [.13, -.2, .13]]) { g2.beginPath(); g2.arc(cx + dx * w, hy + dy * w, r * w, 0, 7); g2.fill(); g2.stroke(); }
-    g2.fillRect(cx - hw / 2 + 2, hy - w * .12, hw - 4, w * .06);
-  }
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
 /* ---------- Mr. Mike's finale: lights on, a chef kitty behind the counter hurls pizzas. Shoot them down until it gives up. ---------- */
@@ -733,7 +726,7 @@ const pizzas = [], PIZZA_TIME = 40;
 function startPizza() {
   S.lightsOn = true; S.flare = .5; SFX.thud(); setTimeout(() => SFX.thud(), 120);
   const li = LAYERS.findIndex(l => l.id === 'counter');
-  const k = { type: 'pop', li, key: 'chef', x: 1160, clip: 445, w: 118, show: 1, slide: 0, ptop: 0, rise: 0, chef: true, big: false, hp: 1e9, state: 'rise', t: 0, idle: 1e9, seed: rand(0, 9) };
+  const k = { type: 'pop', li, key: 'chef', x: 1160, clip: 400, w: 150, show: 1, slide: 0, ptop: 0, rise: 0, chef: true, big: false, hp: 1e9, state: 'rise', t: 0, idle: 1e9, seed: rand(0, 9) };
   kittens.push(k); S.pizza = { k, t: 0, next: 2.4, hits: 0 }; S.railGoal = k.x - VIEW.vw / 2; setTimeout(() => { S.railGoal = null; }, 1800);
   music('lurk', true, 1.15); banner('LIGHTS ON!', 'Shoot the pizzas before they hit you!', 2600); setTimeout(() => SFX.cackle(), 400);
 }
@@ -742,12 +735,12 @@ function pizzaTick(dt) {
   P.t += dt; const el = P.t, k = P.k;
   if (el >= PIZZA_TIME) return pizzaWin();
   P.next -= dt;
-  if (P.next <= .35 && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'warning', forceT0: S.t, forceUntil: S.t + .35 }); }
+  const REL = (3 + 2) / KIT.hz;   // wind-up frames before the paw lets go
+  if (P.next <= REL && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'chefthrow', forceT0: S.t, forceUntil: S.t + KIT.clips.chefthrow.dur }); }
   if (P.next <= 0) {
-    P.wind = false; P.next = Math.max(.55, 1.5 - el * .024) * rand(.85, 1.15);
-    Object.assign(k, { forceClip: 'swat', forceT0: S.t, forceUntil: S.t + .45 });
+    P.wind = false; P.next = Math.max(.75, 1.5 - el * .02) * rand(.85, 1.15);
     const n = el > 15 && Math.random() < .3 ? 2 : 1;
-    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + rand(-20, 20), y0: k.clip - k.w * KH * .55, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.3, 2.2 - el * .022), rot: rand(0, 6), spin: rand(-7, 7) });
+    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.3, 2.2 - el * .022), rot: rand(0, 6), spin: rand(-7, 7) });
     SFX.flutter?.();
   }
   for (let i = pizzas.length - 1; i >= 0; i--) {
