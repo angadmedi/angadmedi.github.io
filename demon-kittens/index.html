@@ -337,7 +337,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
   <div class="card center">
     <p class="kicker" id="lvlKicker">Level 1 complete · The Living Room</p>
     <h2 id="lvlTitle">They took Frida!</h2>
-    <p id="lvlText">Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway.</p>
+    <p id="lvlText">Meow Tse Tung's minions vanished with her in a puff of purple smoke. Janet and Dao gear up.</p>
     <p class="big" style="font-size:56px" id="lvlScore">0</p>
     <p id="lvlNext"><b>Next: Level 2 · The Driveway</b></p>
     <p class="againHint">Drop a thumb to play again</p>
@@ -408,7 +408,7 @@ const IMG = {};
 ['janet', 'dao'].forEach(n => ['idle', 'locked', 'hit'].forEach(st => { const i = new Image(); i.src = 'art/scopes/' + n + '-' + st + '.png'; }));
 const ASSETS = [...['attack', 'poof', 'hover', 'airlunge'].flatMap(n => ['kit2/' + n + '.webp', 'kit2/' + n + '-dark.webp']), 'kit2/chef.webp', 'cabin.jpg', 'island.webp', 'lamptable.webp', 'loveseat.webp', 'sofa.webp', 'chair.webp', 'table.webp', 'kit/idle.webp', 'kit/warning.webp', 'kit/attack.webp', 'kit/flight.webp', 'kit/hit.webp', 'kit/defeat.webp', 'kit/swat.webp', 'kit/blep.webp', 'kit/walk.webp', 'kit/run.webp', 'kit/frida-idle.webp', 'kit/frida-scared.webp', 'kit/frida-sad.webp', 'kit/hover.webp', 'kit/airlunge.webp', 'frida0.webp', 'frida3.webp', 'd3/driveway-wide.jpg',
   'd3/west-cliff.webp', 'd3/east-cliff.webp', 'd3/east-ledge.webp', 'd3/east-boulder.webp', 'd3/log-stack.webp', 'd3/west-stone.webp', 'd3/spruce.webp', 'd3/lantern-stone.webp', 'd3/lamp-post.webp', 'd3/near-stone.webp', 'd3/drive-rail.webp', 'd3/east-rail.webp', 'd3/bin-shed.webp', 'd3/west-rail.webp', 'd3/birches.webp',
-  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/mikes-on.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '-on.webp'), 'd4/pizza.webp', 'd4/splat1.webp', 'd4/splat2.webp', 'd4/splat3.webp', 'd5/lair.jpg', 'd5/keys.webp', 'd5/meow-attack.webp', 'd5/fireball.webp', 'd6/sky.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
+  'd4/mikes.jpg', 'd4/mikes-dark.jpg', 'd4/mikes-on.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '-on.webp'), 'd4/pizza.webp', 'd4/splat1.webp', 'd4/splat2.webp', 'd4/splat3.webp', 'd5/lair.jpg', 'd5/keys.webp', 'kit2/boss-hover.webp', 'kit2/boss-attack.webp', 'd5/meow-attack.webp', 'd5/fireball.webp', 'd6/sky.jpg', ...['counter', 'booth1', 'booth2', 'booth3', 'boothend', 'tableb', 'tablef', 'rbooth1', 'rbooth2'].map(n => 'd4/' + n + '.webp')];
 const ready = Promise.all(ASSETS.map(f => new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = ART + f; IMG[f] = i; })));
 // furniture layers, back to front; pops = spots where kittens rise from behind that piece
 const L1 = { n: 1, name: 'The Living Room', bg: 'cabin.jpg', SW: 2172, SH: 724, k: 1, frida: true, startRail: 300, flyBox: [450, 1950, 250, 380],
@@ -755,7 +755,8 @@ const BOSSCOL = { pink: '#ff6fa8', blue: '#25e3ed' };
 function drawKitten(k, dark) {
   const [x0, y0, x1, y1] = kRect(k), w = x1 - x0;
   const charging = k.state === 'charge', warn = k.state === 'warn';
-  const [clip, fi] = kitClip(k), imgName = dark ? KIT.clips[clip].f.replace('.webp', '-dark.webp') : KIT.clips[clip].f, img = IMG[imgName];
+  const [clip, fi] = kitClip(k), base = KIT.clips[clip].f, bossF = k.boss && /kit2\/(hover|attack)\.webp/.test(base) ? base.replace('kit2/', 'kit2/boss-') : null;   // Mega Mittens has its own illustrated sheets (spiked enforcer collar)
+  const imgName = bossF && IMG[bossF]?.naturalWidth ? bossF : dark ? base.replace('.webp', '-dark.webp') : base, img = IMG[imgName];
   const h = w * KH, wob = 0;
     g2.save();
   if (k.type === 'pop' && !charging) { g2.beginPath(); g2.rect(x0 - 40, 0, w + 80, dark && LAYERS[k.li] ? Math.min(k.clip, LAYERS[k.li].y + 4) : k.clip); g2.clip(); if (k.slide) g2.globalAlpha = Math.min(1, k.rise * 1.4); }
@@ -1624,29 +1625,19 @@ function bossDown(k) {
 /* ---------- kidnap cutscene ---------- */
 const carriers = [];
 function startKidnap() {
-  S.phase = 'kidnap'; S.kT = 0; SFX.cackle(); setTimeout(() => SFX.laugh(), 1400); music('lurk', true); pickups.length = 0;
-  banner('Oh no!', "Meow Tse Tung's minions are taking Frida", 2600);
-  for (let i = 0; i < 3; i++) carriers.push({ x: DECK.x + i * 30, y: DECK.y + i * 20, w: 70, ph: i * 2, ox: (i - 1) * 70, oy: -60 - (i % 2) * 30 });
-  frida.state = 'grabbed'; frida.img = 'frida3.webp';
+  // Frida's capture plays as a story cutscene, not in the game engine
+  S.phase = 'kidnap'; pickups.length = 0; hudOn(false); clearKittens();
+  setTimeout(async () => { await kidnapCutscene(); frida.state = 'gone'; showLevelEnd(); }, 400);
 }
-function updateKidnap(dt) {
-  S.kT += dt;
-  const t = S.kT;
-  if (t > 2.2 && t < 3.2) frida.y -= dt * 90;
-  if (t >= 3.2) { const dx = DECK.x - frida.x, dy = DECK.y + 20 - frida.y, d = Math.hypot(dx, dy); if (d > 4) { const v = Math.min(d, dt * (t < 4.4 ? 260 : 420)); frida.x += dx / d * v; frida.y += dy / d * v; } frida.h = Math.max(40, frida.h - dt * 28); }
-  carriers.forEach(c => {
-    c.ph += dt * 8;
-    const gx = frida.x + c.ox * (frida.h / 150), gy = frida.y - frida.h + c.oy * (frida.h / 150);
-    if (t < 2.2) { c.x += (gx - c.x) * Math.min(1, dt * 1.8); c.y += (gy - c.y) * Math.min(1, dt * 1.8); c.w += (110 - c.w) * dt; }
-    else { c.x = gx; c.y = gy + Math.sin(c.ph) * 6; c.w = 110 * (frida.h / 150); }
-  });
-  if (t > 2.2 && Math.random() < dt * 1.5) sfx.fridaMew();
-  S.railGoal = frida.x - VIEW.vw / 2;
-  if (t > 6.6) {
-    carriers.length = 0; frida.state = 'gone';
-    showLevelEnd();
-  }
+async function kidnapCutscene() {
+  storyIn('lurk', 1.05); S.phase = 'kidnap';
+  try {
+    SFX.cackle(); panel('k01', 'scale(1.03)', 'scale(1.12) translate(0,-2%)', 4000, 300); SFX.flutter?.();
+    await wait(800); sfx.fridaMew(); await wait(1900); if (ST.skip) return;
+    sfx.poof?.() ?? SFX.whoosh?.(); noise(.5, .25, 1200); panel('k02', 'scale(1.06)', 'scale(1.02)', 4000, 160); shake(10, 400); await wait(900); SFX.laugh?.(); await wait(3200);
+  } finally { storyOut(); }
 }
+function updateKidnap(dt) {}
 function showLevelEnd() {
   S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
   const one = LV.n === 1;
@@ -1679,7 +1670,7 @@ function showLevelEnd() {
   }
   $('lvlKicker').textContent = one ? 'Level 1 complete · The Living Room' : 'Level 2 complete · The Driveway';
   $('lvlTitle').textContent = one ? 'They took Frida!' : 'Driveway cleared!';
-  $('lvlText').textContent = one ? "Meow Tse Tung's minions carried her out through the deck door. Janet and Dao head for the driveway." : 'Mega Mittens is down, and the kittens left a clue: a Mr. Mike\'s pizza box. Next stop, town.';
+  $('lvlText').textContent = one ? "Meow Tse Tung's minions vanished with her in a puff of purple smoke. Janet and Dao gear up." : 'Mega Mittens is down, and the kittens left a clue: a Mr. Mike\'s pizza box. Next stop, town.';
   $('lvlNext').innerHTML = one ? '<b>Next: Level 2 · The Driveway</b>' : '<b>Next: Level 3 · The chase into town</b> (coming soon)';
   $('nextLvl').classList.remove('hidden'); $('nextLvl').textContent = one ? 'Chapter 2' : 'Chapter 3'; S.lvl3 = false;
   $('lvlEnd').querySelector('.againHint').textContent = one ? 'Drop a thumb for Chapter 2' : 'Drop a thumb to play again';
@@ -2285,7 +2276,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { h01: 'cozy', h02: 'cozy', h03: 'cozy', pb: 'cozy', c01b: 'dark', c05b: 'action', d01b: 'action', f01: 'evil', f02: 'evil', f03: 'evil', f04: 'evil', f05: 'action', f06: 'action', g01: 'evil', g02: 'action', g03: 'cozy', g04: 'cozy', g05: 'action', g06: 'evil', g07: 'action', e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e05b: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { k01: 'evil', k02: 'evil', h01: 'cozy', h02: 'cozy', h03: 'cozy', pb: 'cozy', c01b: 'dark', c05b: 'action', d01b: 'action', f01: 'evil', f02: 'evil', f03: 'evil', f04: 'evil', f05: 'action', f06: 'action', g01: 'evil', g02: 'action', g03: 'cozy', g04: 'cozy', g05: 'action', g06: 'evil', g07: 'action', e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e05b: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
@@ -2795,7 +2786,7 @@ function loop(now) {
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
+if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
 }
 </script>
 </body>
