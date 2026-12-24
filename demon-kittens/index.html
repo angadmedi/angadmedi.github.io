@@ -823,11 +823,14 @@ function meowTick(dt) {
   M.t += dt; M.flash = Math.max(0, M.flash - dt);
   const rage = 1 - M.hp / M.max, sp = .55 + rage * .5;
   // swoop around the middle of the view on a lazy figure-eight
-  const cx = VIEW.rail + VIEW.vw / 2, tx = cx + Math.sin(M.t * sp) * VIEW.vw * .3, ty = SH * (.42 + Math.sin(M.t * sp * 2) * .13);
+  const cx = VIEW.rail + VIEW.vw / 2, tx = cx + Math.sin(M.t * sp) * VIEW.vw * .32 + Math.sin(M.t * 1.7) * 60, ty = SH * (.40 + Math.sin(M.t * sp * 2) * .12);
   M.x += (tx - M.x) * Math.min(1, dt * 2); M.y += (ty - M.y) * Math.min(1, dt * 2);
+  // he's fleeing: usually far ahead, then he wheels round and swoops in close to throw
+  const near = M.act === 'throw' ? 1 : Math.max(0, Math.sin(M.t * .45 + 1)) * .35, dz = .55 + near * .65;
+  M.z = (M.z ?? dz) + (dz - (M.z ?? dz)) * Math.min(1, dt * 2.5); M.w = 390 * M.z; M.bank = Math.max(-.35, Math.min(.35, (tx - M.x) / 300));
   if (queue.length < 1 && kittens.length < 2 + Math.round(rage * 2)) queue.push(false);   // his flock keeps coming
   M.next -= dt;
-  if (!M.act && M.next <= .9) { M.act = 'throw'; M.actT = 0; }
+  if (!M.act && M.next <= 1.4) { M.act = 'throw'; M.actT = -.5; }
   if (M.act) { M.actT += dt; if (M.act === 'throw' && M.actT > .9) { M.act = null;
       const n = rage > .5 && Math.random() < .4 ? 2 : 1, h = M.w * MEOW_FR.h / MEOW_FR.w;
       for (let i = 0; i < n; i++) fires.push({ x0: M.x - M.w * .3, y0: M.y - h * .1, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .3, dur: Math.max(1.4, 2.4 - rage * .9), rot: 0, spin: rand(-3, 3) });
@@ -839,10 +842,11 @@ function drawMeow() {
   const M = S.meow; if (!M && !fires.length) return;
   const dpr = VIEW.dpr; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (M) { const im = IMG['d5/meow-attack.webp'];
-    const fr = M.act === 'throw' ? (M.actT < .3 ? 1 : M.actT < .6 ? 2 : 3) : (Math.floor(M.t * 1.5) % 2 ? 5 : 0);
+    const fr = M.act === 'throw' ? (M.actT < 0 ? 0 : M.actT < .3 ? 1 : M.actT < .6 ? 2 : 3) : (Math.floor(M.t * 1.5) % 2 ? 5 : 0);
     const h = M.w * MEOW_FR.h / MEOW_FR.w, [sx, sy] = toScreen(M.x, M.y + Math.sin(M.t * 4) * 8), w = M.w * VIEW.s, hh = h * VIEW.s;
     g2.save(); if (M.flash > 0) g2.filter = 'brightness(2.2)';
-    if (im?.complete && im.naturalWidth) g2.drawImage(im, fr * MEOW_FR.w, 0, MEOW_FR.w, MEOW_FR.h, sx - w / 2, sy - hh / 2, w, hh);
+    g2.translate(sx, sy); g2.rotate(M.bank || 0);
+    if (im?.complete && im.naturalWidth) g2.drawImage(im, fr * MEOW_FR.w, 0, MEOW_FR.w, MEOW_FR.h, -w / 2, -hh / 2, w, hh);
     g2.restore(); }
   const fim = IMG['d5/fireball.webp'];
   for (const z of fires) { if (z.t < 0) continue; const q = pizzaPos(z); g2.save(); g2.translate(q.x, q.y); g2.rotate(z.rot);
@@ -851,14 +855,32 @@ function drawMeow() {
     if (fim?.complete && fim.naturalWidth) g2.drawImage(fim, -r, -r, r * 2, r * 2); g2.restore(); }
 }
 const winds = [];
-function drawWind() {   // jet-pack speed: streaks rushing past in the sky level
+function drawWind() {   // jet-pack chase: streaks and clouds rushing out of the vanishing point toward the camera
   if (LV.n !== 6 || S.phase === 'menu') return;
-  const dpr = VIEW.dpr, dt = S.dtLast || .016; g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-  while (winds.length < 26) winds.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, v: rand(900, 1800), l: rand(40, 140) });
-  g2.strokeStyle = 'rgba(220,235,255,.22)'; g2.lineWidth = 2; g2.beginPath();
-  for (const w of winds) { w.y += w.v * dt; if (w.y > innerHeight + w.l) { w.y = -w.l; w.x = Math.random() * innerWidth; } g2.moveTo(w.x, w.y); g2.lineTo(w.x, w.y - w.l); }
-  g2.stroke();
+  const dpr = VIEW.dpr, dt = Math.min(.05, S.dtLast || .016), W = innerWidth, H = innerHeight, cx = W * .5 + Math.sin(S.t * .5) * W * .03, cy = H * .42, R = Math.hypot(W, H) * .6;
+  g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  while (winds.length < 46) winds.push({ a: Math.random() * 6.283, d: rand(.02, 1), v: rand(.7, 1.3) });
+  g2.lineCap = 'round';
+  for (const w of winds) { w.d *= 1 + dt * 2.2 * w.v; if (w.d > 1.2) { w.d = rand(.02, .08); w.a = Math.random() * 6.283; }
+    const c = Math.cos(w.a), sn = Math.sin(w.a) * .62, r0 = w.d * R, r1 = r0 * (1 + .18 + w.d * .2);
+    g2.strokeStyle = `rgba(225,238,255,${Math.min(.55, w.d * .7)})`; g2.lineWidth = 1 + w.d * 4;
+    g2.beginPath(); g2.moveTo(cx + c * r0, cy + sn * r0); g2.lineTo(cx + c * r1, cy + sn * r1); g2.stroke(); }
+  while (clouds.length < 5) clouds.push({ a: Math.random() * 6.283, d: rand(.05, .6), v: rand(.6, 1), s: rand(.7, 1.3) });
+  for (const k of clouds) { k.d *= 1 + dt * .9 * k.v; if (k.d > 1.5) { k.d = rand(.04, .1); k.a = Math.random() * 6.283; }
+    const r = k.d * R, x = cx + Math.cos(k.a) * r, y = cy + Math.sin(k.a) * r * .55, rad = (40 + k.d * 420) * k.s, al = Math.min(.42, k.d * .7) * (k.d > 1.1 ? (1.5 - k.d) / .4 : 1);
+    const gr = g2.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(200,210,235,${al})`); gr.addColorStop(1, 'rgba(200,210,235,0)');
+    g2.fillStyle = gr; g2.beginPath(); g2.ellipse(x, y, rad * 1.5, rad, 0, 0, 7); g2.fill(); }
+  // the lake surface rushing underneath: glints that race down and spread out
+  while (glints.length < 40) glints.push({ x: rand(-.6, .6), d: rand(0, 1) });
+  for (const q of glints) { q.d += dt * (.35 + q.d * 1.4); if (q.d > 1) { q.d = 0; q.x = rand(-.6, .6); }
+    const y = H * (.74 + q.d * q.d * .3), x = W * .5 + q.x * W * (.4 + q.d * 1.6), l = 8 + q.d * 90;
+    g2.strokeStyle = `rgba(190,220,255,${.12 + q.d * .35})`; g2.lineWidth = 1 + q.d * 2.5; g2.beginPath(); g2.moveTo(x - l, y); g2.lineTo(x + l, y); g2.stroke(); }
+  // their jet-pack flames at the bottom corners
+  for (const [fx, col] of [[W * .1, '255,111,168'], [W * .9, '37,227,237']]) { const fl = 60 + Math.sin(S.t * 30 + fx) * 12;
+    const gr = g2.createRadialGradient(fx, H + 10, 0, fx, H + 10, fl * 2.2); gr.addColorStop(0, 'rgba(255,240,200,.75)'); gr.addColorStop(.35, `rgba(${col},.45)`); gr.addColorStop(1, `rgba(${col},0)`);
+    g2.fillStyle = gr; g2.beginPath(); g2.arc(fx, H + 10, fl * 2.2, 0, 7); g2.fill(); }
 }
+const clouds = [], glints = [];
 function meowWin() {
   const M = S.meow; S.meow = null; fires.length = 0; S.phase = 'won';
   burst(M.x, M.y, 40, ['#c84bff', '#ff6fa8', '#ffd84a', '#fff'], 700, 1); S.shake = 1.2; SFX.boom?.(); sfx.fanfare(); music('caper', true); S.score += 5000; hud();
@@ -1009,7 +1031,8 @@ function drawScene() {
   const dpr = VIEW.dpr, sh = S.shake * S.shake * 14;
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#120e16'; g2.fillRect(0, 0, cv.width, cv.height);
   g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + rand(-sh, sh)) * dpr);
-  const bgIm = IMG[S.lightsOn && LV.bgOn ? LV.bgOn : LV.bg]; if (bgIm?.complete) g2.drawImage(bgIm, 0, 0);   // Mr. Mike's switches to the lamps-on painting
+  const bgIm = IMG[S.lightsOn && LV.bgOn ? LV.bgOn : LV.bg];
+  if (bgIm?.complete) { if (LV.n === 6) { const t = S.t, z = 1.06 + Math.sin(t * .23) * .03, bx = Math.sin(t * .5) * 28, by = Math.sin(t * .9) * 10 + Math.sin(t * 2.3) * 3, w = LV.SW * z, h = LV.SH * z; g2.drawImage(bgIm, (LV.SW - w) / 2 + bx, (LV.SH - h) * .55 + by, w, h); } else g2.drawImage(bgIm, 0, 0); }   // Mr. Mike's switches to the lamps-on painting
   LAYERS.forEach((l, li) => {
     const im = IMG[S.lightsOn && LV.bgOn ? l.file.replace('.webp', '-on.webp') : l.file];
     for (const k of kittens) if (k.type === 'pop' && k.li === li && k.state !== 'charge') drawKitten(k);
@@ -1282,7 +1305,8 @@ async function playStory3() {
     pn('d05', 'scale(1.06)', 'scale(1.0)', 6000, 300);
     await say('Janet', "I'll drive."); tone(2400, 3200, .08, 'triangle', .05); setTimeout(() => tone(2800, 3600, .08, 'triangle', .05), 120); await wait(1400); if (ST.skip) return;
     await say('Dao', 'But—'); await wait(700); if (ST.skip) return;
-    await say('Janet', 'Since I have the keys.'); await wait(1700); if (ST.skip) return;
+    if (await hasArt('../story3/d05b')) pn('d05b', 'scale(1.08)', 'scale(1.0)', 3500, 200);
+  await say('Janet', 'Since I have the keys.'); await wait(1700); if (ST.skip) return;
     $('cap').classList.remove('on'); pn('d06', 'scale(1.04)', 'scale(1.1) translate(-2%,0)', 5200, 400); sfx.sad?.();
     await wait(1800); if (ST.skip) return;
     noise(.6, .3, 140); tone(60, 160, .9, 'sawtooth', .12); shake(6, 500);
@@ -1300,15 +1324,22 @@ async function playStory4() {
   S.phase = 'story'; show('story', true); stage.innerHTML = ''; music('tiptoe', true);
   let flick = null;
   try {
-    const p1 = panel('../story4/e01', 'scale(1.06) translate(1%,0)', 'scale(1.12) translate(-1%,-1%)', 12000, 900);
-    // the lamp over the garage door won't stop flickering
-    flick = setInterval(() => { const off = Math.random() < .28; p1.style.filter = off ? 'brightness(.62) saturate(.9)' : 'none'; if (off && Math.random() < .5) tone?.(110, 90, .08, 'sawtooth', .025); }, 140);
-    await wait(1600);
-    await say('Dao', 'It\u2019s quiet.'); await wait(1700);
-    await say('Janet', 'Too quiet.'); await wait(2200);
-    clearInterval(flick); flick = null;
-    stage.querySelectorAll('.bg').forEach(b => anim(b, [{ opacity: 1 }, { opacity: 0 }], 700, { fill: 'forwards' })); await wait(1300);
-    SFX.thud(); await wait(500);
+    const P4 = async (n, from, to, dur, fade) => (await hasArt(n)) ? panel('../story4/' + n, from, to, dur, fade) : null;
+    // they made it: the neon of Mr. Mike's, then the smell of the pizza
+    const p1 = panel('../story4/e01', 'scale(1.06) translate(1%,0)', 'scale(1.12) translate(-1%,-1%)', 6000, 900);
+    flick = setInterval(() => { const off = Math.random() < .12; p1.style.filter = off ? 'brightness(.75) saturate(.9)' : 'none'; }, 160);
+    await wait(2600); clearInterval(flick); flick = null; if (ST.skip) return;
+    if (await P4('e00b', 'scale(1.1)', 'scale(1.02)', 6000, 600)) { music('tarantella', true); await wait(700); await say('Dao', 'Mmm. Still the best in the Adirondacks.'); await wait(1400); if (ST.skip) return; }
+    if (await P4('e00c', 'scale(1.02)', 'scale(1.12)', 4000, 250)) { await say('Janet', 'Oh, that\u2019s good.'); await wait(1300); if (ST.skip) return; }
+    // and then every light in the place dies
+    $('cap').classList.remove('on'); music(null); SFX.thud(); stage.querySelectorAll('.bg').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }); await wait(1200); if (ST.skip) return;
+    music('tiptoe', true);
+    if (await P4('e01b', 'scale(1.12)', 'scale(1.03)', 4000, 300)) { await wait(500); } else { panel('../story4/e01', 'scale(1.1)', 'scale(1.14)', 4000, 300); }
+    await say('Dao', 'It\u2019s quiet.'); await wait(1300); if (ST.skip) return;
+    await P4('e01c', 'scale(1.03)', 'scale(1.12)', 4000, 200);
+    await say('Janet', 'Too quiet.'); await wait(1500); if (ST.skip) return;
+    $('cap').classList.remove('on');
+    if (await P4('e01d', 'scale(1.0)', 'scale(1.1)', 4500, 300)) { await wait(2400); if (ST.skip) return; }
     panel('../story4/e02', 'scale(1.04)', 'scale(1.1) translate(2%,0)', 9000, 250); SFX.creak(); await wait(900);
     SFX.cackle(); await wait(2600);
     $('storyTitle').innerHTML = 'Chapter 4<small>Mr. Mike\u2019s</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2200);
@@ -1328,6 +1359,7 @@ async function playStory4b() {
     await say('Mike', 'GET OUTTA MY KITCHEN!'); await wait(2000);
     await pn('e04', 'scale(1.05)', 'scale(1.12) translate(-1%,0)', 12000, 600); await wait(600);
     await say('Dao', '\u2026Mr. Mike! Have you seen Frida?!'); await wait(1600);
+    if (await hasArt('e04b')) panel('../story4/e04b', 'scale(1.1)', 'scale(1.02)', 5000, 250);
     await say('Mike', 'I was gonna call you. Then he ordered eleven large pepperonis. She\u2019s down there with Meow.'); await wait(2600);
     await say('Janet', 'Down where?'); await wait(1500);
     await pn('e05', 'scale(1.04)', 'scale(1.1)', 10000, 600); await wait(600);
@@ -1337,7 +1369,8 @@ async function playStory4b() {
     if (await hasArt('e05b')) {   // the button panel: Freezer / Basement / Evil Lair
       await pn('e05b', 'scale(1.03)', 'scale(1.12) translate(0,-1%)', 9000, 500); music('bossa', true); await wait(700);
       await say('Dao', 'Is it too late to pick Basement?'); await wait(1900);
-      await say('Janet', 'Press it.'); await wait(1300);
+      if (await hasArt('e05c')) { panel('../story4/e05c', 'scale(1.14)', 'scale(1.04)', 3000, 150); sfx.click?.(); }
+    await say('Janet', 'Press it.'); await wait(1300);
       sfx.ding(); await wait(800);
       shake(8, 1800); SFX.thud(); await wait(1600);
     }
@@ -1355,16 +1388,16 @@ async function playStory5() {
   storyIn('organ', 1);
   try {
     p5('f01', 'scale(1.12) translate(2%,0)', 'scale(1.02)', 14000, 800); await wait(1400); if (ST.skip) return;
-    await say('Wizard kitten 1', 'It isn\u2019t the whiskers, sire.'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/f01b')) p5('f01b', 'scale(1.04)', 'scale(1.12)', 9000, 300); await say('Wizard kitten 1', 'It isn\u2019t the whiskers, sire.'); await wait(1300); if (ST.skip) return;
     await say('Wizard kitten 2', 'It isn\u2019t the moonlight.'); await wait(1300); if (ST.skip) return;
     await say('Wizard kitten 3', '\u2026Could it be the brushing?'); await wait(1500); if (ST.skip) return;
-    await say('Meow Tse Tung', 'Brushing. Don\u2019t be ridiculous. Try harder! Why is she so PERRRRRfect?'); await wait(2200); if (ST.skip) return;
-    sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1200); if (ST.skip) return;
+    if (await hasArt('../story5/f01c')) p5('f01c', 'scale(1.14)', 'scale(1.03)', 3500, 250); shake(6, 300); await say('Meow Tse Tung', 'Brushing. Don\u2019t be ridiculous. Try harder! Why is she so PERRRRRfect?'); await wait(2200); if (ST.skip) return;
+    if (await hasArt('../story5/f01d')) p5('f01d', 'scale(1.0)', 'scale(1.1)', 3500, 250); sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on'); music('bossa', true); await wait(300);
     sfx.ding?.();
     p5('f02', 'scale(1.03)', 'scale(1.12) translate(0,-2%)', 8000, 300); await wait(1400); if (ST.skip) return;
     await say('Dao', 'Hi.'); await wait(900); if (ST.skip) return;
-    await say('Janet', 'We\u2019re here about the cat.'); await wait(1600); if (ST.skip) return;
+    if (await hasArt('../story5/f02b')) p5('f02b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Janet', 'We\u2019re here about the cat.'); await wait(1600); if (ST.skip) return;
     music('organ', true);
     p5('f03', 'scale(1.16)', 'scale(1.04)', 8000, 400); SFX.laugh?.(.8); await wait(600);
     await say('Meow Tse Tung', 'You lived! Good. Now I get to watch you suffer. Minions!'); SFX.cackle(); await wait(1800); if (ST.skip) return;
@@ -1382,7 +1415,7 @@ async function keysCutscene() {
   try {
     p5('f05', 'scale(1.1)', 'scale(1.02)', 8000, 500); jingle(); await wait(900);
     sfx.ooh?.(); await say('Kittens', 'Ooooooh.'); await wait(1200); if (ST.skip) return;
-    await say('Janet', 'Who wants the shiny?'); jingle(); await wait(1500); if (ST.skip) return;
+    if (await hasArt('../story5/f05b')) p5('f05b', 'scale(1.12)', 'scale(1.03)', 3000, 250); await say('Janet', 'Who wants the shiny?'); jingle(); await wait(1500); if (ST.skip) return;
     p5('f06', 'scale(1.0) translate(0,3%)', 'scale(1.12) translate(0,-2%)', 5000, 250); SFX.whoosh?.(); await wait(600);
     await say('Dao', 'NOooooo, my new car!!'); await wait(1800);
   } finally {
@@ -1396,34 +1429,34 @@ async function playStory5b() {
   try {
     p5('g01', 'scale(1.18)', 'scale(1.03)', 7000, 200); shake(14, 600); SFX.thud();
     await say('Meow Tse Tung', 'ENOUGH!'); await wait(1300); if (ST.skip) return;
-    await say('Meow Tse Tung', 'You want her so badly? Catch.'); sfx.snap?.(); await wait(1300); if (ST.skip) return;
-    await say('Dao', 'FRIDA!'); await wait(900); if (ST.skip) return;
+    if (await hasArt('../story5/g01b')) p5('g01b', 'scale(1.06)', 'scale(1.0)', 3000, 200); await say('Meow Tse Tung', 'You want her so badly? Catch.'); sfx.snap?.(); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/g01c')) p5('g01c', 'scale(1.0)', 'scale(1.12)', 2500, 150); await say('Dao', 'FRIDA!'); await wait(900); if (ST.skip) return;
     $('cap').classList.remove('on'); music(null);
     p5('g02', 'scale(1.12) translate(-2%,0)', 'scale(1.02)', 6000, 300); SFX.whoosh?.(); await wait(2400); if (ST.skip) return;
-    await say('Meow Tse Tung', 'Who is THAT?'); await wait(1400); if (ST.skip) return;
+    if (await hasArt('../story5/g02b')) p5('g02b', 'scale(1.12)', 'scale(1.03)', 3000, 200); await say('Meow Tse Tung', 'Who is THAT?'); await wait(1400); if (ST.skip) return;
     music('spy', true);
     p5('g03', 'scale(1.04)', 'scale(1.12)', 20000, 500); await wait(500);
     await say('Janet & Dao', 'RACHEL?!'); await wait(1100); if (ST.skip) return;
-    await say('Rachel', 'Hi, Mom. Hi, Dad.'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/g03b')) p5('g03b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Rachel', 'Hi, Mom. Hi, Dad.'); await wait(1300); if (ST.skip) return;
     await say('Janet', 'How did you find us?'); await wait(1200); if (ST.skip) return;
-    await say('Rachel', 'I didn\u2019t. I found her.'); await wait(1300); if (ST.skip) return;
-    sfx.ping?.(); await say('Rachel', 'AirTag.'); await wait(1400); if (ST.skip) return;
+    if (await hasArt('../story5/g03c')) p5('g03c', 'scale(1.02)', 'scale(1.1)', 3500, 250); await say('Rachel', 'I didn\u2019t. I found her.'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/g03d')) p5('g03d', 'scale(1.0)', 'scale(1.16)', 2500, 150); sfx.ping?.(); await say('Rachel', 'AirTag.'); await wait(1400); if (ST.skip) return;
     sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1000); if (ST.skip) return;
-    await say('Rachel', 'I know. They tried.'); await wait(1600); if (ST.skip) return;
+    if (await hasArt('../story5/g03e')) p5('g03e', 'scale(1.1)', 'scale(1.02)', 3500, 250); await say('Rachel', 'I know. They tried.'); await wait(1600); if (ST.skip) return;
     p5('g04', 'scale(1.06)', 'scale(1.14) translate(0,-1%)', 12000, 500); jingle(); await wait(500);
     await say('Rachel', 'Thanks for taking care of the cat. I gotta get back to work. Taking the car, byeeeeee!'); await wait(1800); if (ST.skip) return;
     await say('Dao', 'But\u2014'); await wait(700); if (ST.skip) return;
-    await say('Rachel', 'Since I have the keys.'); await wait(1200); if (ST.skip) return;
-    $('cap').classList.remove('on'); panel('../story3/d06', 'scale(1.04)', 'scale(1.1)', 2500, 200); sfx.sad?.(); await wait(1600); if (ST.skip) return;
+    if (await hasArt('../story5/g04b')) p5('g04b', 'scale(1.04)', 'scale(1.12)', 3500, 200); await say('Rachel', 'Since I have the keys.'); await wait(1200); if (ST.skip) return;
+    $('cap').classList.remove('on'); if (await hasArt('../story5/g04c')) { p5('g04c', 'scale(1.02)', 'scale(1.1)', 3500, 300); SFX.whoosh?.(); await wait(2200); if (ST.skip) return; } if (await hasArt('../story5/g04d')) { p5('g04d', 'scale(1.08)', 'scale(1.0)', 3500, 250); sfx.sad?.(); await wait(2200); } else { panel('../story3/d06', 'scale(1.04)', 'scale(1.1)', 2500, 200); sfx.sad?.(); await wait(1600); } if (ST.skip) return;
     p5('g05', 'scale(1.04) translate(-2%,0)', 'scale(1.1) translate(2%,0)', 8000, 400); await wait(900);
     await say('Rachel', 'Make him pay.'); await wait(1500); if (ST.skip) return;
-    await say('Meow Tse Tung', '\u2026I don\u2019t care for her.'); await wait(1600); if (ST.skip) return;
+    if (await hasArt('../story5/g05b')) p5('g05b', 'scale(1.1)', 'scale(1.02)', 3000, 200); await say('Meow Tse Tung', '\u2026I don\u2019t care for her.'); await wait(1600); if (ST.skip) return;
     $('cap').classList.remove('on');
     p5('g06', 'scale(1.02) translate(0,3%)', 'scale(1.12) translate(0,-3%)', 5000, 300); SFX.flutter?.(); await wait(1600); if (ST.skip) return;
-    await say('Janet', 'He can fly.'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/g06b')) p5('g06b', 'scale(1.06)', 'scale(1.0)', 3000, 200); await say('Janet', 'He can fly.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.zip?.(); setTimeout(() => !ST.skip && SFX.thud(), 350);
     p5('g07', 'scale(1.1) translate(0,2%)', 'scale(1.02)', 7000, 400); music('sky', true); await wait(1000);
-    await say('Dao', 'Options.'); await wait(2000);
+    await say('Dao', 'Options.'); await wait(1200); if (await hasArt('../story5/g07b')) { $('cap').classList.remove('on'); p5('g07b', 'scale(1.0)', 'scale(1.14)', 3500, 250); sfx.zip?.(); await wait(2200); }
   } finally { storyOut(); }
 }
 const p6 = (n, from, to, dur, fade) => panel('../story6/' + n, from, to, dur, fade);
@@ -1523,6 +1556,8 @@ async function driveOutro() {
     panel('../story3/d01', 'scale(1.14) translate(0,2%)', 'scale(1.02)', 7000, 500);
     await wait(1100); if (ST.skip) return;
     await say('Janet', "It's a clue."); await wait(1400); if (ST.skip) return;
+    if (await hasArt('../story3/d01c')) { $('cap').classList.remove('on'); panel('../story3/d01c', 'scale(1.0)', 'scale(1.14)', 3000, 250); await wait(1800); if (ST.skip) return; }
+    if (await hasArt('../story3/d01d')) panel('../story3/d01d', 'scale(1.1)', 'scale(1.02)', 3500, 200);
     await say('Dao', 'Yeah\u2026 looks like we\u2019re having pizza\u2026'); await wait(900); if (ST.skip) return;
     panel('../story3/d01b', 'scale(1.06)', 'scale(1.16)', 4000, 200); sfx.click?.(); await wait(500);
     await say('Dao', '\u2026for dinner.'); sfx.rockSting?.(); shake(10, 600); await wait(2200);
@@ -1543,7 +1578,7 @@ async function bossCutscene() {
     pn(HANDSHAKE.naturalWidth ? 'c09' : 'c06', 'scale(1.12)', 'scale(1.02)', 6000, 500);
     await wait(900); if (ST.skip) return;
     await say('Dao', 'We did it!'); await wait(1300); if (ST.skip) return;
-    await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story2/c09b')) pn('c09b', 'scale(1.1)', 'scale(1.02)', 3000, 200); await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on'); music(null);
     // first stomp lands on the victory pose, then the giant shadow falls over them
     SFX.thud(); SFX.drum(); shake(8, 300); await wait(700); if (ST.skip) return;
@@ -1552,7 +1587,7 @@ async function bossCutscene() {
     $('cap').classList.remove('on');
     pn('c07b', 'scale(1.18) translate(0,-3%)', 'scale(1.03)', 2400, 160); SFX.laugh(.75); shake(14, 800); music('lurk', true, 1.1);
     await wait(1300); if (ST.skip) return;
-    await say('Janet & Dao', 'Uh oh.'); await wait(1500);
+    if (await hasArt('../story2/c07c')) pn('c07c', 'scale(1.0)', 'scale(1.08)', 3500, 200); await say('Janet & Dao', 'Uh oh.'); await wait(1500);
   } finally {
     ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); stage.innerHTML = '';
@@ -2092,7 +2127,7 @@ function recenter() { activePlayers().forEach(p => { if (p.tip && p.mx) { const 
 
 /* ---------- intro story ---------- */
 
-['living.jpg', 'title/cabin-pines.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'story3/d01.webp', 'story3/d02.webp', 'story3/d03.webp', 'story3/d04.webp', 'story3/d05.webp', 'story3/d06.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
+['living.jpg', 'title/cabin-pines.jpg', 'title/cabin-golden.jpg', 'cabin.jpg', 'story2/c01.webp', 'story2/c02.webp', 'story2/c03.webp', 'story2/c04.webp', 'story2/c05.webp', 'story2/c06.webp', 'story2/c08.webp', 'story3/d01.webp', 'story3/d02.webp', 'story3/d03.webp', 'story3/d04.webp', 'story3/d05.webp', 'story3/d06.webp', 'janet0.webp', 'janet3.webp', 'dao0.webp', 'dao3.webp', 'frida0.webp', 'frida3.webp', 'kitten0.webp', 'kitten1.webp', 'kitten3.webp', 'king.webp'].concat(Array.from({ length: 12 }, (_, i) => 'story/p' + String(i + 1).padStart(2, '0') + '.webp')).forEach(f => { const i = new Image(); i.src = ART + f; });
 const ST = { adv: null, skip: false, seen: false };
 const stage = $('stage');
 function wait(ms) { return new Promise(r => { if (ST.skip) return r(); const t = setTimeout(done, ms); function done() { ST.adv = null; r(); } ST.adv = () => { clearTimeout(t); done(); }; }); }
@@ -2121,7 +2156,7 @@ async function playStory() {
   try {
     // 1. Lake Placid
     // same cabin as the title screen; picks up from the title's push toward the garage
-    setStoryFx('title/cabin-pines'); let bg = bgImg('title/cabin-pines.jpg'); bg.style.transformOrigin = '69% 59%'; el('div', 'mist', { zIndex: 1 });
+    setStoryFx('title/cabin-pines'); let bg = bgImg('title/cabin-golden.jpg'); bg.style.transformOrigin = '69% 59%'; el('div', 'mist', { zIndex: 1 });
     for (let i = 0; i < 14; i++) el('div', 'fly', { left: rand(5, 95) + '%', top: rand(35, 85) + '%', zIndex: 1, animationDelay: -rand(0, 3) + 's' });
     anim(bg, [{ transform: 'scale(1.18)' }, { transform: 'scale(1.34)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
@@ -2223,9 +2258,9 @@ async function playStory2() {
     t.innerHTML = 'Chapter 2<small>The Driveway</small>'; anim(t, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 900, { delay: 300 });
     await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500); if (ST.skip) return;
     await wait(1400); if (ST.skip) return;
-    await say('Dao', 'We have to get that cat back.'); await wait(1500); if (ST.skip) return;
-    await say('Janet', "We'll do whatever it takes."); await wait(1500); if (ST.skip) return;
-    await say('Dao', "There's just one thing we can't do…"); await wait(1500); if (ST.skip) return;
+    if (await hasArt('../story2/c01c')) pn('c01c', 'scale(1.1)', 'scale(1.02)', 3500, 300); await say('Dao', 'We have to get that cat back.'); await wait(1500); if (ST.skip) return;
+    if (await hasArt('../story2/c01d')) pn('c01d', 'scale(1.02)', 'scale(1.1)', 3500, 200); await say('Janet', "We'll do whatever it takes."); await wait(1500); if (ST.skip) return;
+    if (await hasArt('../story2/c01e')) pn('c01e', 'scale(1.08)', 'scale(1.0)', 3500, 200); await say('Dao', "There's just one thing we can't do…"); await wait(1500); if (ST.skip) return;
     // 2. True fear
     sfx.dread(); pn('c02', 'scale(1.02)', 'scale(1.12) translate(0,1%)', 6500, 500);
     $('cap').classList.remove('on'); await wait(2400); if (ST.skip) return;
