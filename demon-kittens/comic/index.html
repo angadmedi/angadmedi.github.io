@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frida and the Demon Cats · The Comic</title>
+<link rel="icon" href="../art/title/paw.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Orelega+One&display=swap" rel="stylesheet">
+<style>
+:root{--ivory:#fff4df;--plum:#3a1640;--ink:#1a0f2a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 35%,#4a1d52 0%,#1d0b26 60%,#0e0614 100%);color:var(--ivory);font-family:"Orelega One",Georgia,serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+header{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;z-index:5;pointer-events:none}
+header a,header button{pointer-events:auto}
+.back{color:var(--ivory);text-decoration:none;font-size:16px;opacity:.85;display:flex;align-items:center;gap:8px}
+.back:hover{opacity:1}
+.title{font:400 clamp(18px,2.2vw,28px)/1 "Luckiest Guy",sans-serif;letter-spacing:.03em;color:#ffd84a;text-shadow:0 3px 0 var(--ink)}
+.fs{background:none;border:2px solid rgba(255,244,223,.35);color:var(--ivory);border-radius:12px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.fs:hover{border-color:var(--ivory)}
+#stage{position:fixed;inset:64px 0 78px;display:flex;align-items:center;justify-content:center}
+#book{filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))}
+.page{background:#fbf7ee;overflow:hidden}
+.page img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.page.hard{background:#1a0f2a}
+nav{position:fixed;left:0;right:0;bottom:0;height:78px;display:flex;align-items:center;justify-content:center;gap:18px;z-index:5}
+nav button{width:52px;height:52px;border-radius:50%;border:0;background:#ff7cb5;color:var(--plum);font:400 26px/1 "Luckiest Guy",sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;padding-top:4px}
+nav button.next{background:#6fe6f2}
+nav button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+nav button:disabled{opacity:.35;cursor:default}
+#count{min-width:120px;text-align:center;font-size:16px;opacity:.9}
+.hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);font-size:13px;opacity:.6;pointer-events:none;transition:opacity .6s}
+@media (max-width:640px){.title{display:none}}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:400 28px "Luckiest Guy",sans-serif;color:#ffd84a;z-index:9;background:#1d0b26;transition:opacity .4s}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../">&larr; Back to the game</a>
+  <div class="title">Frida and the Demon Cats</div>
+  <button class="fs" id="fs" aria-label="Full screen">Full screen</button>
+</header>
+<div id="stage"><div id="book"></div></div>
+<div class="hint" id="hint">Drag a page corner, tap the edges, or use the arrow keys</div>
+<nav>
+  <button class="prev" id="prev" aria-label="Previous page">&lsaquo;</button>
+  <div id="count">Cover</div>
+  <button class="next" id="next" aria-label="Next page">&rsaquo;</button>
+</nav>
+<div id="load">Loading the comic…</div>
+<script src="page-flip.browser.js"></script>
+<script>
+const N = 50;                       // p00 = cover … p49 = last page
+const PW = 1000, PH = 1547;         // page image size
+const book = document.getElementById('book');
+for (let i = 0; i < N; i++) {
+  const d = document.createElement('div');
+  d.className = 'page' + (i === 0 || i === N - 1 ? ' hard' : '');
+  if (i === 0 || i === N - 1) d.dataset.density = 'hard';
+  const img = new Image(); img.alt = i === 0 ? 'Cover' : 'Page ' + i; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp';
+  img.loading = i < 6 ? 'eager' : 'lazy'; img.decoding = 'async';
+  d.appendChild(img); book.appendChild(d);
+}
+function size() {
+  const st = document.getElementById('stage').getBoundingClientRect();
+  const portrait = st.width < st.height * 0.95;
+  const pagesAcross = portrait ? 1 : 2;
+  let h = st.height * 0.96, w = h * PW / PH;
+  if (w * pagesAcross > st.width * 0.96) { w = st.width * 0.96 / pagesAcross; h = w * PH / PW; }
+  return { w: Math.floor(w), h: Math.floor(h), portrait };
+}
+let pf, cur = size();
+function build() {
+  cur = size();
+  pf = new St.PageFlip(book, {
+    width: cur.w, height: cur.h, size: 'fixed',
+    showCover: true, usePortrait: cur.portrait, maxShadowOpacity: 0.55,
+    mobileScrollSupport: false, flippingTime: 800, drawShadow: true, autoSize: false
+  });
+  pf.loadFromHTML(book.querySelectorAll('.page'));
+  pf.on('flip', update); pf.on('changeOrientation', update);
+  update();
+}
+function update() {
+  const i = pf.getCurrentPageIndex(), n = pf.getPageCount();
+  let label;
+  if (i === 0) label = 'Cover';
+  else if (pf.getOrientation() === 'landscape' && i + 1 < n) label = 'Pages ' + i + '–' + (i + 1);
+  else label = 'Page ' + i;
+  document.getElementById('count').textContent = label + ' / ' + (n - 1);
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i >= n - (pf.getOrientation() === 'landscape' ? 2 : 1);
+  if (i > 0) document.getElementById('hint').style.opacity = 0;
+}
+document.getElementById('prev').onclick = () => pf.flipPrev();
+document.getElementById('next').onclick = () => pf.flipNext();
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); pf.flipNext(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); pf.flipPrev(); }
+  if (e.key === 'Home') pf.flip(0);
+});
+document.getElementById('fs').onclick = () => { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); else document.exitFullscreen?.(); };
+let rt;
+addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    const s = size(); if (Math.abs(s.w - cur.w) < 8 && s.portrait === cur.portrait) return;
+    const at = pf.getCurrentPageIndex();
+    pf.destroy();
+    const nb = document.createElement('div'); nb.id = 'book';
+    document.getElementById('stage').appendChild(nb);
+    window.book = nb;
+    for (let i = 0; i < N; i++) {
+      const d = document.createElement('div'); d.className = 'page' + (i === 0 || i === N - 1 ? ' hard' : '');
+      if (i === 0 || i === N - 1) d.dataset.density = 'hard';
+      const img = new Image(); img.alt = ''; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp'; d.appendChild(img); nb.appendChild(d);
+    }
+    cur = s;
+    pf = new St.PageFlip(nb, { width: s.w, height: s.h, size: 'fixed', showCover: true, usePortrait: s.portrait, maxShadowOpacity: 0.55, mobileScrollSupport: false, flippingTime: 800, autoSize: false, startPage: at });
+    pf.loadFromHTML(nb.querySelectorAll('.page'));
+    pf.on('flip', update); pf.on('changeOrientation', update); update();
+  }, 250);
+});
+const first = book.querySelector('img');
+const go = () => { build(); const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 450); };
+if (first.complete) go(); else { first.onload = go; first.onerror = go; }
+</script>
+</body>
+</html>
