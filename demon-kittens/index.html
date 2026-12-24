@@ -1436,6 +1436,8 @@ async function playStory5b() {
     if (await hasArt('../story5/g02b')) p5('g02b', 'scale(1.12)', 'scale(1.03)', 3000, 200); await say('Meow Tse Tung', 'Who is THAT?'); await wait(1400); if (ST.skip) return;
     music('spy', true);
     p5('g03', 'scale(1.04)', 'scale(1.12)', 20000, 500); await wait(500);
+    await say('Janet & Dao', 'Who are you, mysterious, beautiful, amazing hero?'); await wait(1300); if (ST.skip) return;
+    if (await hasArt('../story5/g03r')) { p5('g03r', 'scale(1.1)', 'scale(1.02)', 3000, 200); shake(6, 300); }
     await say('Janet & Dao', 'RACHEL?!'); await wait(1100); if (ST.skip) return;
     if (await hasArt('../story5/g03b')) p5('g03b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Rachel', 'Hi, Mom. Hi, Dad.'); await wait(1300); if (ST.skip) return;
     await say('Janet', 'How did you find us?'); await wait(1200); if (ST.skip) return;
@@ -1456,7 +1458,7 @@ async function playStory5b() {
     if (await hasArt('../story5/g06b')) p5('g06b', 'scale(1.06)', 'scale(1.0)', 3000, 200); await say('Janet', 'He can fly.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.zip?.(); setTimeout(() => !ST.skip && SFX.thud(), 350);
     p5('g07', 'scale(1.1) translate(0,2%)', 'scale(1.02)', 7000, 400); music('sky', true); await wait(1000);
-    await say('Dao', 'Options.'); await wait(1200); if (await hasArt('../story5/g07b')) { $('cap').classList.remove('on'); p5('g07b', 'scale(1.0)', 'scale(1.14)', 3500, 250); sfx.zip?.(); await wait(2200); }
+    await say('Dao', 'Don\u2019t worry. I brought options.'); await wait(1200); if (await hasArt('../story5/g07b')) { $('cap').classList.remove('on'); p5('g07b', 'scale(1.0)', 'scale(1.14)', 3500, 250); sfx.zip?.(); await wait(2200); }
   } finally { storyOut(); }
 }
 const p6 = (n, from, to, dur, fade) => panel('../story6/' + n, from, to, dur, fade);
