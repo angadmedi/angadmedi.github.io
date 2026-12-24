@@ -1380,7 +1380,7 @@ async function playStory3() {
     pn('d02', 'scale(1.18)', 'scale(1.02)', 5000, 400); sfx.fanfare();
     await wait(1400); await say('Dao', "We're taking the M4."); await wait(1700); if (ST.skip) return;
     pn('d05', 'scale(1.06)', 'scale(1.0)', 6000, 300);
-    await say('Janet', "I'll drive."); tone(2400, 3200, .08, 'triangle', .05); setTimeout(() => tone(2800, 3600, .08, 'triangle', .05), 120); await wait(1400); if (ST.skip) return;
+    await say('Janet', "But I'll drive."); tone(2400, 3200, .08, 'triangle', .05); setTimeout(() => tone(2800, 3600, .08, 'triangle', .05), 120); await wait(1400); if (ST.skip) return;
     await say('Dao', 'But—'); await wait(700); if (ST.skip) return;
     if (await hasArt('../story3/d05b')) pn('d05b', 'scale(1.08)', 'scale(1.0)', 3500, 200);
   await say('Janet', 'Since I have the keys.'); await wait(1700); if (ST.skip) return;
@@ -1468,20 +1468,23 @@ function storyOut() { ST.adv = null; stage.getAnimations().forEach(a => a.cancel
 async function playStory5() {
   storyIn('organ', 1);
   try {
-    p5('f01', 'scale(1.12) translate(2%,0)', 'scale(1.02)', 14000, 800); await wait(1400); if (ST.skip) return;
+    p5('f01', 'scale(1.12) translate(2%,0)', 'scale(1.02)', 14000, 800); await wait(1000); if (ST.skip) return;
+    await say('Meow Tse Tung', 'Continue the research.'); await wait(1400); if (ST.skip) return;
     if (await hasArt('../story5/f01b')) p5('f01b', 'scale(1.04)', 'scale(1.12)', 9000, 300); await say('Wizard kitten 1', 'It isn\u2019t the whiskers, sire.'); await wait(1300); if (ST.skip) return;
     await say('Wizard kitten 2', 'It isn\u2019t the moonlight.'); await wait(1300); if (ST.skip) return;
     await say('Wizard kitten 3', '\u2026Could it be the brushing?'); await wait(1500); if (ST.skip) return;
-    if (await hasArt('../story5/f01c')) p5('f01c', 'scale(1.14)', 'scale(1.03)', 3500, 250); shake(6, 300); await say('Meow Tse Tung', 'Brushing. Don\u2019t be ridiculous. Try harder! Why is she so PERRRRRfect?'); await wait(2200); if (ST.skip) return;
+    if (await hasArt('../story5/f01c')) p5('f01c', 'scale(1.14)', 'scale(1.03)', 3500, 250); shake(6, 300); await say('Meow Tse Tung', 'Brushing. Don\u2019t be ridiculous. Try harder!'); await wait(1600); if (ST.skip) return;
+    await say('Meow Tse Tung', 'HOW CAN SHE BE SO PERRRRRRfect?!'); await wait(1800); if (ST.skip) return;
     if (await hasArt('../story5/f01d')) p5('f01d', 'scale(1.0)', 'scale(1.1)', 3500, 250); sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on'); music('bossa', true); await wait(300);
     sfx.ding?.();
     p5('f02', 'scale(1.03)', 'scale(1.12) translate(0,-2%)', 8000, 300); await wait(1400); if (ST.skip) return;
-    await say('Dao', 'Hi.'); await wait(900); if (ST.skip) return;
-    if (await hasArt('../story5/f02b')) p5('f02b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Janet', 'We\u2019re here about the cat.'); await wait(1600); if (ST.skip) return;
+    await say('Janet & Dao', 'Hi.'); await wait(900); if (ST.skip) return;
+    if (await hasArt('../story5/f02b')) p5('f02b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Janet', 'We\u2019re here for Frida.'); await wait(1600); if (ST.skip) return;
     music('organ', true);
     p5('f03', 'scale(1.16)', 'scale(1.04)', 8000, 400); SFX.laugh?.(.8); await wait(600);
-    await say('Meow Tse Tung', 'You lived! Good. Now I get to watch you suffer. Minions!'); SFX.cackle(); await wait(1800); if (ST.skip) return;
+    await say('Meow Tse Tung', 'You lived! Good. Now I get to watch you suffer. Minion Kitties\u2026'); await wait(1600); if (ST.skip) return;
+    shake(10, 500); await say('Meow Tse Tung', 'ATTACK!'); SFX.cackle(); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on');
     $('cap').classList.remove('on');
   } finally { ST.seen5 = true; storyOut(); }
@@ -2319,7 +2322,8 @@ async function playStory() {
     const king = panel('p09', 'scale(1.0) translate(0,2%)', 'scale(1.1) translate(0,-2%)', 9000, 300);
     sfx.thunder(); shake(14, 700); redPulse(); music('lurk', true); lightning(); storm = setInterval(() => { if (!ST.skip) { lightning(); setTimeout(() => !ST.skip && SFX.thunder(), 250); } }, 2700); setTimeout(() => !ST.skip && SFX.laugh(), 500);
     anim(king, [{ filter: 'brightness(1) saturate(1)' }, { filter: 'brightness(1.25) saturate(1.2)' }], 1100, { iterations: 8, direction: 'alternate', easing: 'ease-in-out' });
-    await wait(600); await say('Meow Tse Tung', 'The pickleball courts. Behind the dump. Barely a soul in town knows about them. Who showed you, Dao?'); await wait(2400); if (ST.skip) return;
+    await wait(600); await say('Meow Tse Tung', 'The pickleball courts. Behind the dump. Barely a soul in town knows about them.'); await wait(2000); if (ST.skip) return;
+    await say('Meow Tse Tung', 'Who showed you those courts, Dao?'); await wait(1800); if (ST.skip) return;
     // flashback: Dao on the hidden court, sunrise to midnight
     $('cap').classList.remove('on'); clearInterval(storm); music('ballad', true);
     const fb = panel('pb', 'scale(1.06) translate(3%,0)', 'scale(1.12) translate(-3%,0)', 9000, 700); fb.style.filter = 'sepia(.15) saturate(1.1)';
@@ -2333,7 +2337,8 @@ async function playStory() {
     panel('p10', 'scale(1.04)', 'scale(1.12) translate(-3%,1%)', 7500, 300);
     await wait(400); await say('Meow Tse Tung', '\u201cI\u2019ll owe you one, Meow Tse Tung.\u201d Your words.'); await wait(2000); if (ST.skip) return;
     if (await hasArt('../story/p10b')) { panel('p10b', 'scale(1.16)', 'scale(1.04)', 3500, 150); shake(6, 300); }
-    await say('Meow Tse Tung', 'I\u2019ll have the cat.'); await wait(1800); if (ST.skip) return;
+    await say('Meow Tse Tung', 'And you know what?'); await wait(1200); if (ST.skip) return;
+    await say('Meow Tse Tung', 'I\u2019LL HAVE THE CAT!'); await wait(1800); if (ST.skip) return;
     // 5. Standoff
     $('cap').classList.remove('on');
     panel('p11', 'scale(1.08)', 'scale(1.0)', 4500, 150); sfx.dread(); music('waltz', true, 1.06);
