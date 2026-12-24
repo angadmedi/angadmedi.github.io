@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if (location.protocol === 'http:' && !/^(localhost|127\.)/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demon Cats at Lake Placid</title>
+<title>Frida and the Demon Cats</title>
 <meta name="claude:search" content="A cozy co-op light-gun style shooter set in Lake Placid. Two players aim phone blasters at the TV to pop demon kittens sent by the Kitty King, starting in a painted wood-paneled cabin living room. Webcam hand tracking, waves, hearts and a kidnapping cutscene, like an arcade light-gun game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Orelega+One&display=swap" rel="stylesheet">
@@ -120,7 +120,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 #tui{position:absolute;inset:0;transition:opacity .3s}
 .tlogo{position:absolute;left:max(calc(62*var(--u)),5vw);top:max(calc(46*var(--u)),5vh);width:calc(660*var(--u));margin:0;transform-origin:30% 80%}
 .tlogo img{display:block;width:100%;height:auto;filter:drop-shadow(0 calc(10*var(--u)) calc(14*var(--u)) rgba(10,0,20,.55))}
-.ttag{position:absolute;left:max(calc(62*var(--u)),5vw);top:calc(max(calc(46*var(--u)),5vh) + 352*var(--u));width:calc(660*var(--u));margin:0;text-align:center;color:var(--ivory);font:400 calc(40*var(--u))/1.1 Orelega One,sans-serif;text-shadow:0 calc(3*var(--u)) 0 rgba(40,10,40,.7),0 0 calc(24*var(--u)) rgba(0,0,0,.6)}
+.ttag{position:absolute;left:max(calc(62*var(--u)),5vw);top:calc(max(calc(46*var(--u)),5vh) + 456*var(--u));width:calc(660*var(--u));margin:0;text-align:center;color:var(--ivory);font:400 calc(40*var(--u))/1.1 Orelega One,sans-serif;text-shadow:0 calc(3*var(--u)) 0 rgba(40,10,40,.7),0 0 calc(24*var(--u)) rgba(0,0,0,.6)}
 .tbtns{position:absolute;left:calc(110*var(--u));top:calc(724*var(--u));width:calc(590*var(--u));display:flex;flex-direction:column;align-items:stretch;gap:calc(21*var(--u))}
 #menu .tbtn{--c1:#ffd3e6;--c2:#ff7cb5;--c3:#f0468e;--edge:#6a1c4f;position:relative;display:flex;align-items:center;justify-content:space-between;min-height:max(56px,calc(100*var(--u)));padding:0 calc(40*var(--u));border:0;border-radius:calc(32*var(--u));cursor:pointer;color:var(--plum);font:400 max(18px,calc(40*var(--u)))/1 Orelega One,sans-serif;letter-spacing:.005em;background:linear-gradient(180deg,var(--c1) 0%,var(--c2) 22%,var(--c3) 100%);box-shadow:inset 0 calc(5*var(--u)) 0 rgba(255,255,255,.75),inset 0 calc(-8*var(--u)) 0 rgba(80,0,60,.18),0 0 0 calc(4*var(--u)) rgba(255,244,223,.9),0 calc(12*var(--u)) 0 calc(4*var(--u)) var(--edge),0 calc(22*var(--u)) calc(30*var(--u)) rgba(0,0,0,.5);transition:transform .14s cubic-bezier(.3,1.6,.5,1),box-shadow .14s;text-shadow:0 calc(2*var(--u)) 0 rgba(255,255,255,.45)}
 #menu .tbtn.cyan{--c1:#d6fbff;--c2:#6fe6f2;--c3:#1fb8d2;--edge:#123f5c}
@@ -192,7 +192,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 @media (max-aspect-ratio:4/3){
   #menu.title{--u:calc(100vw/1100)}
   .tlogo{left:calc(50% - min(35vw,250px));top:max(8vh,64px);width:min(70vw,500px);transform-origin:50% 80%}
-  .ttag{left:5vw;top:calc(max(8vh,64px) + min(70vw,500px)*.512 + 10px);width:90vw;font-size:clamp(18px,5vw,30px)}
+  .ttag{left:5vw;top:calc(max(8vh,64px) + min(70vw,500px)*.666 + 10px);width:90vw;font-size:clamp(18px,5vw,30px)}
   .tbtns{left:calc(50% - min(46vw,260px));top:auto;bottom:max(4vh,24px);width:min(92vw,520px);gap:16px}
   #menu .tbtn{font-size:clamp(18px,5vw,26px);min-height:60px;border-radius:20px;padding:0 24px}
   #menu .tbtn i{width:14px;height:14px;border-width:0 5px 5px 0}
@@ -202,11 +202,11 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 </style>
 <div id="menu" class="title">
   <div id="tscene" aria-hidden="true"><div id="tzoom">
-    <img id="tbg" src="art/title/cabin-pines.jpg" alt="" width="1920" height="1080">
+    <img id="tbg" src="art/title/cover-wide.jpg" alt="" width="1920" height="1080">
     <canvas id="tfx" width="1920" height="1080"></canvas>
   </div></div>
   <div id="tui">
-    <h1 class="tlogo"><img src="art/title/logo.webp" alt="Demon Cats at Lake Placid" width="1320" height="675"></h1>
+    <h1 class="tlogo"><img src="art/title/logo.webp?v=2" alt="Frida and the Demon Cats: A Lake Placid Adventure" width="916" height="610"></h1>
     <p class="ttag">Nine lives. One rescue.</p>
     <div class="tbtns">
       <button class="tbtn pink" id="goPhone"><span>Play with phone blasters</span><i aria-hidden="true"></i></button>
@@ -1479,7 +1479,7 @@ async function playStory6() {
     await say('Janet', 'Meow\u2026 did the man feed you?'); await wait(1400); if (ST.skip) return;
     sfx.mew(); await say('Meow', 'Mew.'); await wait(1100); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.purr(); await wait(1600);
-    $('storyTitle').innerHTML = 'The End<small>Demon Cats at Lake Placid</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 900, { fill: 'forwards' }); await wait(3200);
+    $('storyTitle').innerHTML = 'The End<small>Frida and the Demon Cats</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 900, { fill: 'forwards' }); await wait(3200);
   } finally { storyOut(); }
 }
 async function goChapter6() {
