@@ -1475,7 +1475,6 @@ async function playStory6() {
     p6('h03', 'scale(1.12) translate(2%,1%)', 'scale(1.02)', 14000, 1200); await wait(1800); if (ST.skip) return;
     await say('Janet', 'Meow\u2026 did the man feed you?'); await wait(1400); if (ST.skip) return;
     sfx.mew(); await say('Meow', 'Mew.'); await wait(1100); if (ST.skip) return;
-    if (await hasArt('../story6/h03b')) p6('h03b', 'scale(1.08)', 'scale(1.0)', 4000, 300); await say('Dao', 'Ooh, it\u2019s almost time for brushing number nine!'); await wait(1800); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.purr(); await wait(1600);
     $('storyTitle').innerHTML = 'The End<small>Demon Cats at Lake Placid</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 900, { fill: 'forwards' }); await wait(3200);
   } finally { storyOut(); }
