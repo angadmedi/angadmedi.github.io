@@ -1169,15 +1169,16 @@ function startGame(n = LV.n) {
 const BRIEFED = new Set();
 let BR = null;
 function briefContent(kind, two, mouse) {
-  const aim = mouse ? 'Move the mouse to aim' : 'Point your phone at the TV like a remote';
-  const tap = mouse ? 'Click to fire' : 'Tap anywhere on your phone to fire';
-  if (kind === 'l1') return { t: 'How to play', cards: [[1, 'aim', '', aim], [1, 'tap', '', tap], [1, 'kitten', '', 'Shoot the demon kittens before they pounce'], [1, 'star', '', 'Shoot power-ups to grab them'], [0, 'heart', '', 'Every kitten that gets you costs a heart']] };
+  const holdCards = [[1, 'hold', '', 'Hold your phone flat like a TV remote, top edge pointing at the TV'], [0, 'photo', '', 'Not upright, like you\u2019re taking a photo'], [0, 'tilt', '', 'Don\u2019t tilt it up at the ceiling. Keep it level']];
+  if (kind === 'l1') return mouse
+    ? { t: 'How to play', cards: [[1, 'mouse', '', 'Move the mouse to aim, click to fire'], [1, 'kitten', '', 'Shoot the demon kittens before they pounce'], [1, 'star', '', 'Shoot power-ups to grab them'], [0, 'heart', '', 'Every kitten that gets you costs a heart']] }
+    : { t: 'How to play', cards: [...holdCards, [1, 'tap', '', 'Tap anywhere on your phone to fire'], [1, 'kitten', '', 'Shoot the kittens before they pounce'], [0, 'heart', '', 'Every kitten that gets you costs a heart']] };
   if (kind === 'drive') {
-    if (two && !mouse) return { t: 'Road trip!', cards: [[1, 'wheel', 'Janet', 'Turn your phone like a steering wheel'], [1, 'wiper', 'Janet', 'Tap to wipe the windshield'], [1, 'kitten', 'Dao', 'Aim and shoot the kittens'], [0, 'trees', 'Janet', 'Miss a bend and you hit the trees'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
-    if (mouse) return { t: 'Road trip!', cards: [[1, 'wheel', '', 'A / D or \u2190 \u2192 to change lanes'], [1, 'tap', '', 'Mouse to aim, click to fire'], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
-    return { t: 'Road trip!', cards: [[1, 'wheel', '', 'Janet drives, you shoot'], [1, 'aim', '', aim], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+    if (two && !mouse) return { t: 'Road trip!', cards: [[1, 'wheel', 'Janet', 'Turn your phone like a steering wheel'], [1, 'wiper', 'Janet', 'Tap to wipe the windshield'], [1, 'hold', 'Dao', 'Hold it flat like a remote, aim and tap to shoot'], [0, 'trees', 'Janet', 'Miss a bend and you hit the trees'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+    if (mouse) return { t: 'Road trip!', cards: [[1, 'wheel', '', 'A / D or \u2190 \u2192 to change lanes'], [1, 'mouse', '', 'Mouse to aim, click to fire'], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+    return { t: 'Road trip!', cards: [[1, 'wheel', '', 'Janet drives, you shoot'], [1, 'hold', '', 'Hold it flat like a remote, aim and tap to fire'], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
   }
-  const c = [[1, 'jetpack', '', mouse ? 'Move the mouse to fly' : 'Move your phone to fly'], [1, 'tap', '', mouse ? 'Click to fire straight ahead' : 'Tap to fire straight ahead']];
+  const c = mouse ? [[1, 'mouse', '', 'Move the mouse to fly, click to fire']] : [[1, 'hold', '', 'Hold it flat like a remote and point it around to fly'], [1, 'tap', '', 'Tap to fire straight ahead']];
   if (two) c.push([1, 'team', '', 'Team up: when he dodges one of you, the other fires']);
   c.push([0, 'dodge', '', 'He dodges a shot he sees coming, then needs a breather'], [0, 'fireball', '', 'Fly out of the way of his fireballs']);
   return { t: 'Jet pack chase!', cards: c };
@@ -1670,7 +1671,7 @@ async function driveOutro() {
   ST.skip = false; stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); show('story', true); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0;
   try {
     music('caper', true, .95);
-    if (await hasArt('../story3/hi5')) { panel('../story3/hi5', 'scale(1.1)', 'scale(1.02)', 4000, 500); await wait(700); await say('Janet', 'Nice teamwork!'); await wait(1100); if (ST.skip) return; await say('Dao', '\u2026and now what?'); await wait(1200); if (ST.skip) return; }
+    if (await hasArt('../story3/hi5')) { panel('../story3/hi5', 'scale(1.1)', 'scale(1.02)', 4000, 500); await wait(700); await say('Janet', 'Nice teamwork!'); await wait(1100); if (ST.skip) return; }
     if (await hasArt('../story3/d01c')) { $('cap').classList.remove('on'); panel('../story3/d01c', 'scale(1.0)', 'scale(1.14)', 4000, 250); await wait(600); await say('Janet', 'Why are there pizza boxes sitting around our driveway??'); await wait(1500); if (ST.skip) return; }
     panel('../story3/d01', 'scale(1.14) translate(0,2%)', 'scale(1.02)', 7000, 400);
     await wait(900); if (ST.skip) return;
