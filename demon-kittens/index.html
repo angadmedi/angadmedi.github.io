@@ -1630,11 +1630,18 @@ function startKidnap() {
   setTimeout(async () => { await kidnapCutscene(); frida.state = 'gone'; showLevelEnd(); }, 400);
 }
 async function kidnapCutscene() {
+  // they get overwhelmed, Frida is left exposed, and she's taken while they watch
   storyIn('lurk', 1.05); S.phase = 'kidnap';
+  const kp = async (n, from, to, dur, fade) => (await hasArt('../story/' + n)) ? panel(n, from, to, dur, fade) : null;
   try {
+    if (await kp('k00', 'scale(1.03)', 'scale(1.1) translate(-1%,0)', 5000, 400)) { SFX.flutter?.(); SFX.cackle(); shake(6, 400); await wait(2600); if (ST.skip) return; }
+    if (await kp('k00b', 'scale(1.12)', 'scale(1.02)', 3000, 200)) { shake(10, 500); await say('Janet & Dao', 'FRIDA!'); await wait(900); if (ST.skip) return; }
     SFX.cackle(); panel('k01', 'scale(1.03)', 'scale(1.12) translate(0,-2%)', 4000, 300); SFX.flutter?.();
-    await wait(800); sfx.fridaMew(); await wait(1900); if (ST.skip) return;
-    sfx.poof?.() ?? SFX.whoosh?.(); noise(.5, .25, 1200); panel('k02', 'scale(1.06)', 'scale(1.02)', 4000, 160); shake(10, 400); await wait(900); SFX.laugh?.(); await wait(3200);
+    await wait(800); sfx.fridaMew(); await say('Frida', 'Meow!'); await wait(900); if (ST.skip) return;
+    if (await kp('k01b', 'scale(1.0)', 'scale(1.1)', 3000, 150)) { shake(8, 500); await say('Dao', 'Noooooooo!'); await wait(700); if (ST.skip) return; }
+    $('cap').classList.remove('on');
+    sfx.poof?.() ?? SFX.whoosh?.(); noise(.5, .25, 1200); panel('k02', 'scale(1.06)', 'scale(1.02)', 4000, 160); shake(10, 400); await wait(900); SFX.laugh?.(); await wait(2200); if (ST.skip) return;
+    if (await kp('k03', 'scale(1.1)', 'scale(1.02)', 6000, 900)) { music(null); sfx.sad?.(); await wait(4200); }
   } finally { storyOut(); }
 }
 function updateKidnap(dt) {}
@@ -2149,6 +2156,7 @@ async function playStory() {
     setTimeout(() => !ST.skip && SFX.cackle(), 300); await wait(500); await say('???', 'Hello, Dao.'); await wait(1800); if (ST.skip) return;
     panel('p08', 'scale(1.1) translate(-2%,0)', 'scale(1.0)', 3500, 250);
     shake(6, 300); await say('Dao', '…Oh no.'); await wait(1100); if (ST.skip) return;
+    if (await hasArt('../story/p08b')) panel('p08b', 'scale(1.08) translate(1%,0)', 'scale(1.0)', 3500, 200);
     await say('Janet', 'Why does it know your name?'); await wait(1500); if (ST.skip) return;
     // 4. The Kitty King
     const king = panel('p09', 'scale(1.0) translate(0,2%)', 'scale(1.1) translate(0,-2%)', 9000, 300);
@@ -2160,11 +2168,14 @@ async function playStory() {
     const fb = panel('pb', 'scale(1.06) translate(3%,0)', 'scale(1.12) translate(-3%,0)', 9000, 700); fb.style.filter = 'sepia(.15) saturate(1.1)';
     sfx.pock?.(); setTimeout(() => !ST.skip && sfx.pock?.(), 700); setTimeout(() => !ST.skip && sfx.pock?.(), 1400);
     await wait(2200); if (ST.skip) return;
+    if (await hasArt('../story/p09b')) panel('p09b', 'scale(1.1)', 'scale(1.02)', 3500, 300);
     await say('Janet', 'You said you found those.'); await wait(1400); if (ST.skip) return;
+    if (await hasArt('../story/p09c')) panel('p09c', 'scale(1.02)', 'scale(1.1)', 3500, 150);
     await say('Dao', 'There\u2019s never a wait, Janet!'); await wait(1600); if (ST.skip) return;
     music('lurk', true);
     panel('p10', 'scale(1.04)', 'scale(1.12) translate(-3%,1%)', 7500, 300);
     await wait(400); await say('Meow Tse Tung', '\u201cI\u2019ll owe you one, Meow Tse Tung.\u201d Your words.'); await wait(2000); if (ST.skip) return;
+    if (await hasArt('../story/p10b')) { panel('p10b', 'scale(1.16)', 'scale(1.04)', 3500, 150); shake(6, 300); }
     await say('Meow Tse Tung', 'I\u2019ll have the cat.'); await wait(1800); if (ST.skip) return;
     // 5. Standoff
     $('cap').classList.remove('on');
@@ -2276,7 +2287,7 @@ function panel(n, from, to, dur, fade = 600) {
 
 /* ---------- ambient motion over story panels: drifting dust, leaves, embers, magic, glow ---------- */
 const SFXC = $('sfxc').getContext('2d');
-const PANEL_FX = { k01: 'evil', k02: 'evil', h01: 'cozy', h02: 'cozy', h03: 'cozy', pb: 'cozy', c01b: 'dark', c05b: 'action', d01b: 'action', f01: 'evil', f02: 'evil', f03: 'evil', f04: 'evil', f05: 'action', f06: 'action', g01: 'evil', g02: 'action', g03: 'cozy', g04: 'cozy', g05: 'action', g06: 'evil', g07: 'action', e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e05b: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
+const PANEL_FX = { k00: 'action', k00b: 'action', k01: 'evil', k01b: 'action', k02: 'evil', k03: 'dark', p10b: 'evil', h01: 'cozy', h02: 'cozy', h03: 'cozy', pb: 'cozy', c01b: 'dark', c05b: 'action', d01b: 'action', f01: 'evil', f02: 'evil', f03: 'evil', f04: 'evil', f05: 'action', f06: 'action', g01: 'evil', g02: 'action', g03: 'cozy', g04: 'cozy', g05: 'action', g06: 'evil', g07: 'action', e01: 'outdoor', e02: 'eyes', e03: 'action', e04: 'cozy', e05: 'cozy', e05b: 'cozy', e06: 'evil', 'mikes-lit': 'cozy', d02: 'cozy', d03: 'action', d04: 'action', d05: 'cozy', d06: 'action', d07: 'outdoor', p01: 'cozy', p02: 'cozy', p03: 'cozy', p04: 'cozy', p05: 'dark', p06: 'dark', p07: 'eyes', p08: 'dark', p09: 'evil', p10: 'evil', p11: 'tense', p12: 'action',
   c01: 'cozy', c02: 'tense', c03: 'tense', c04: 'action', c05: 'action', c06: 'outdoor', c07: 'evil', c08: 'action', c09: 'outdoor', c10: 'dread', d01: 'outdoor', 'title/cabin-pines': 'outdoor' };
 const FXM = {
   cozy:    { rate: 10, kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,170,80,', glowA: .10, flick: .05 },
