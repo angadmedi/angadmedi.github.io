@@ -1529,7 +1529,7 @@ async function playStory5b() {
     await say('Dao', 'But\u2014'); await wait(700); if (ST.skip) return;
     if (await hasArt('../story5/g04b')) p5('g04b', 'scale(1.04)', 'scale(1.12)', 3500, 200); await say('Rachel', 'Since I have the keys.'); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on'); if (await hasArt('../story5/g04c')) { p5('g04c', 'scale(1.02)', 'scale(1.1)', 3500, 300); SFX.whoosh?.(); await wait(2200); if (ST.skip) return; } if (await hasArt('../story5/g04d')) { p5('g04d', 'scale(1.08)', 'scale(1.0)', 3500, 250); sfx.sad?.(); await wait(2200); } else { panel('../story3/d06', 'scale(1.04)', 'scale(1.1)', 2500, 200); sfx.sad?.(); await wait(1600); } if (ST.skip) return;
-    await say('Janet', 'Um\u2026 he\u2019s getting away.'); await wait(1300); if (ST.skip) return;
+    await say('Rachel', 'Um\u2026 he\u2019s getting away.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on');
     p5('g06', 'scale(1.02) translate(0,3%)', 'scale(1.12) translate(0,-3%)', 5000, 300); SFX.flutter?.(); await wait(700);
     await say('Meow Tse Tung', '\u2026I don\u2019t care for her.'); await wait(1500); if (ST.skip) return;
