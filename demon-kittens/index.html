@@ -1332,7 +1332,9 @@ async function playStory4() {
     if (await P4('e00b', 'scale(1.1)', 'scale(1.02)', 6000, 600)) { music('tarantella', true); await wait(700); await say('Dao', 'Mista Mike\u2019s. Still the best pizza in the Adirondacks.'); await wait(1400); if (ST.skip) return; }
     if (await P4('e00c', 'scale(1.02)', 'scale(1.12)', 4000, 250)) { await say('Janet', 'Oh, that\u2019s good.'); await wait(1300); if (ST.skip) return; }
     // and then every light in the place dies
-    $('cap').classList.remove('on'); music(null); SFX.thud(); stage.querySelectorAll('.bg').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }); await wait(1200); if (ST.skip) return;
+    $('cap').classList.remove('on'); music(null); SFX.thud(); stage.querySelectorAll('.bg').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }); await wait(900); if (ST.skip) return;
+    await say('Dao', 'Not again!'); await wait(800); if (ST.skip) return;
+    await say('Janet', 'The lights went out!'); await wait(1300); if (ST.skip) return;
     music('tiptoe', true);
     if (await P4('e01b', 'scale(1.12)', 'scale(1.03)', 4000, 300)) { await wait(500); } else { panel('../story4/e01', 'scale(1.1)', 'scale(1.14)', 4000, 300); }
     await say('Dao', 'It\u2019s quiet.'); await wait(1300); if (ST.skip) return;
