@@ -485,8 +485,9 @@ function layoutView() {
   VIEW.vw = innerWidth / VIEW.s; VIEW.oy = (innerHeight - SH * VIEW.s) / 2;
   VIEW.rail = clamp(VIEW.rail, 0, Math.max(0, SW - VIEW.vw));
 }
-const toScreen = (x, y) => [(x - VIEW.rail) * VIEW.s, y * VIEW.s + VIEW.oy];
-const toScene = (sx, sy) => [sx / VIEW.s + VIEW.rail, (sy - VIEW.oy) / VIEW.s];
+let BOB = 0;   // jet packs: during the sky fight the whole view rises and falls a little
+const toScreen = (x, y) => [(x - VIEW.rail) * VIEW.s, y * VIEW.s + VIEW.oy + BOB];
+const toScene = (sx, sy) => [sx / VIEW.s + VIEW.rail, (sy - VIEW.oy - BOB) / VIEW.s];
 const aimScene = a => toScene((a.x + 1) / 2 * innerWidth, (1 - a.y) / 2 * innerHeight);
 
 /* ---------- particles & effects ---------- */
@@ -885,8 +886,8 @@ function meowWin() {
   const M = S.meow; S.meow = null; fires.length = 0; S.phase = 'won';
   burst(M.x, M.y, 40, ['#c84bff', '#ff6fa8', '#ffd84a', '#fff'], 700, 1); S.shake = 1.2; SFX.boom?.(); sfx.fanfare(); music('caper', true); S.score += 5000; hud();
   for (const k of [...kittens]) { const [x0, , x1, y1] = kRect(k); addPoof((x0 + x1) / 2, y1, x1 - x0); } clearKittens();
-  banner('MEOW TSE TUNG IS DOWN!', null, 2200);
-  setTimeout(async () => { if (S.phase !== 'won') return; hudOn(false); await playStory6(); showLevelEnd(); }, 2400);
+  banner('HE\u2019S GETTING AWAY!', 'After him, over the lake!', 2200);
+  setTimeout(() => { if (S.phase !== 'won') return; hudOn(false); startLake(); }, 2400);
 }
 /* ---------- Lava lair finale: Janet throws the BMW keys and the kittens can't look away. Shoot them back up, taking turns. ---------- */
 const KEYS_TIME = 45;
@@ -1029,8 +1030,9 @@ function hitTest(x, y) {
 /* ---------- drawing ---------- */
 function drawScene() {
   const dpr = VIEW.dpr, sh = S.shake * S.shake * 14;
+  BOB = LV.n === 6 ? (Math.sin(S.t * 1.9) * 16 + Math.sin(S.t * 4.1) * 4) * VIEW.s : 0;
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.fillStyle = '#120e16'; g2.fillRect(0, 0, cv.width, cv.height);
-  g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + rand(-sh, sh)) * dpr);
+  g2.setTransform(VIEW.s * dpr, 0, 0, VIEW.s * dpr, (-VIEW.rail * VIEW.s + rand(-sh, sh)) * dpr, (VIEW.oy + BOB + rand(-sh, sh)) * dpr);
   const bgIm = IMG[S.lightsOn && LV.bgOn ? LV.bgOn : LV.bg];
   if (bgIm?.complete) { if (LV.n === 6) { const t = S.t, z = 1.06 + Math.sin(t * .23) * .03, bx = Math.sin(t * .5) * 28, by = Math.sin(t * .9) * 10 + Math.sin(t * 2.3) * 3, w = LV.SW * z, h = LV.SH * z; g2.drawImage(bgIm, (LV.SW - w) / 2 + bx, (LV.SH - h) * .55 + by, w, h); } else g2.drawImage(bgIm, 0, 0); }   // Mr. Mike's switches to the lamps-on painting
   LAYERS.forEach((l, li) => {
@@ -1178,6 +1180,7 @@ function pastAim(p) {
 function fire(p) {
   if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.lvl3) (S.chaseWon ? goChapter4() : startChase()); else if (S.phase === 'lvl' && LV.n === 4) goChapter5(); else if (S.phase === 'lvl' && LV.n === 5) goChapter6(); else if (S.phase === 'lvl' && LV.n === 6) startGame(6); else if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else if (S.phase === 'lvl' && LV.n === 2) goChapter3(); else startGame(); } return; }
   if (S.phase === 'chase') { chaseFire(p); return; }
+  if (S.phase === 'lake') { lakeFire(p); return; }
   if (S.phase === 'practice') { practiceShot(p); return; }
   if (S.phase !== 'play' || !p.active) return;
   const a = pastAim(p);
@@ -1555,6 +1558,29 @@ addEventListener('message', e => {
     $('lvlEnd').querySelector('.againHint').textContent = 'Drop a thumb to drive again';
     document.querySelectorAll('.againHint').forEach(e => e.classList.toggle('hidden', S.mode === 'mouse'));
     show('lvlEnd', true);
+  }
+});
+/* ---------- Over Mirror Lake: split screen, each phone flies its own jet pack and fires on Meow ---------- */
+let lakeFrame = null;
+function startLake() {
+  stopLake(); clearKittens(); clearPickups(); S.phase = 'lake'; music('sky', true);
+  const mouse = S.mode === 'mouse';
+  lakeFrame = document.createElement('iframe');
+  lakeFrame.src = 'lake.html?embed=1&ui=' + (mouse ? 1 : 0) + '&v=' + Date.now();
+  Object.assign(lakeFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#0a0b1e' });
+  document.body.append(lakeFrame); document.body.classList.add('chasing');
+  players.forEach(p => { p.cross.style.opacity = 0; NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'mode', m: 'shoot' }); });
+}
+function stopLake() { if (lakeFrame) { lakeFrame.remove(); lakeFrame = null; document.body.classList.remove('chasing'); players.forEach(p => p.cross.style.opacity = ''); } }
+function lakeTick() { if (!lakeFrame?.contentWindow || S.mode === 'mouse') return; lakeFrame.contentWindow.postMessage({ t: 'aim', p: activePlayers().map(p => ({ i: p.i, x: p.aim.x, y: p.aim.y })) }, '*'); }
+function lakeFire(p) { if (!lakeFrame?.contentWindow || S.mode === 'mouse') return; sfx.pew(p.i); lakeFrame.contentWindow.postMessage({ t: 'fire', i: p.i }, '*'); }
+addEventListener('message', async e => {
+  const m = e.data || {};
+  if (!lakeFrame || e.source !== lakeFrame.contentWindow) return;
+  if (m.t === 'lakeReady') { const act = activePlayers().map(p => p.i); lakeFrame.contentWindow.postMessage({ t: 'start', act: act.length ? act : [0] }, '*'); lakeFrame.focus(); }
+  if (m.t === 'lakeDone') {
+    if (!m.won) { sfx.over?.(); toast('He got away! Back after him\u2026'); setTimeout(() => { if (S.phase === 'lake') { stopLake(); startLake(); } }, 1800); return; }
+    stopLake(); S.phase = 'won'; S.score += 5000; sfx.fanfare(); music('caper', true); await playStory6(); showLevelEnd();
   }
 });
 /* ---------- after Mega Mittens: the pizza-box clue that leads into town ---------- */
@@ -2643,6 +2669,10 @@ if (new URLSearchParams(location.search).get('scene') === '4b') {
   const go = async () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); A().resume?.(); show('menu', false); closePanels?.(); setLevel(4); await playStory4b(); S.phase = 'lvl'; S.overAt = performance.now(); showLevelEnd(); };
   addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
 }
+if (new URLSearchParams(location.search).get('scene') === 'lake') {   // jump straight to the chase over the lake (mouse: move to fly, click to fire)
+  const go = () => { removeEventListener('pointerdown', go, true); A().resume?.(); show('menu', false); closePanels?.(); S.mode = 'mouse'; players[0].active = true; players[1].active = false; setLevel(6); startLake(); };
+  addEventListener('pointerdown', go, true);
+}
 { const ch = new URLSearchParams(location.search).get('ch'); if (ch === '2' || ch === '3' || ch === '4' || ch === '5' || ch === '6') document.querySelector(`.chip[data-lv="${ch}"]`)?.click(); }
 async function goChapter2() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story';
@@ -2757,7 +2787,7 @@ document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' 
 $('recal').onclick = () => { if (S.mode === 'phone') { show('pause', false); S.recal = true; phoneCalibrate(); return; } if (S.mode !== 'hand') { resumeGame(); return; } show('pause', false); S.phase = 'calib'; S.recal = true; hudOn(false); beginCalPoints(); players.forEach(p => { p.calT = 0; p.acc = []; }); show('calib', true); };
 $('again').onclick = () => startGame();
 $('again2').onclick = () => S.lvl3 ? startChase() : startGame();
-document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); stopChase(); showTitle(); });
+document.querySelectorAll('.toMenu').forEach(b => b.onclick = () => { music('caper'); clearKittens(); resetFrida(); S.phase = 'menu'; ['over', 'lvlEnd', 'cam'].forEach(id => show(id, false)); hudOn(false); stopChase(); stopLake(); showTitle(); });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') S.phase === 'paused' ? resumeGame() : pauseGame();
@@ -2821,12 +2851,13 @@ function loop(now) {
   drawScene(); drawWind(); drawPizzas(); drawKeys(); drawMeow(); drawBossBar();
 
   if (S.phase === 'chase') chaseTick();
+  if (S.phase === 'lake') lakeTick();
   // crosshairs
   for (const p of players) {
     if (!p.active) continue;
     p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
-    if (S.phase !== 'chase') p.cross.style.opacity = LV.dark && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
+    if (S.phase !== 'chase' && S.phase !== 'lake') p.cross.style.opacity = LV.dark && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
     const [sx, sy] = aimScene(p.aim);
     p.cross.classList.toggle('hot', S.phase === 'play' && !!((S.pizza && pizzaAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight)) || (S.meow && (fireAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight) || meowAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight))) || (S.keys && keysMine(p) && keysAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight)) || hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
