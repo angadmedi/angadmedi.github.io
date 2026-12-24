@@ -1513,7 +1513,7 @@ async function playStory5b() {
     if (await hasArt('../story5/swarm')) { p5('swarm', 'scale(1.12)', 'scale(1.02)', 4000, 250); jingle(); sfx.ooh?.(); await say('Kittens', 'Ooooh\u2026 jingly! JINGLY!!'); await wait(1300); if (ST.skip) return; }
     if (await hasArt('../story5/confused')) { p5('confused', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Meow Tse Tung', '*Sigh*\u2026 so easily distracted.'); await wait(1500); if (ST.skip) return; }
     p5('g01', 'scale(1.18)', 'scale(1.03)', 7000, 200); shake(14, 600); SFX.thud(); jingle();
-    if (await hasArt('../story5/g01b')) p5('g01b', 'scale(1.06)', 'scale(1.0)', 3000, 200); await say('Meow Tse Tung', 'You want her so badly? Catch.'); sfx.snap?.(); await wait(1300); if (ST.skip) return;
+    await wait(700); await say('Meow Tse Tung', 'You want her so badly? Catch.'); sfx.snap?.(); await wait(1300); if (ST.skip) return;
     if (await hasArt('../story5/g01c')) p5('g01c', 'scale(1.0)', 'scale(1.12)', 2500, 150); await say('Dao', 'FRIDA!'); await wait(900); if (ST.skip) return;
     $('cap').classList.remove('on'); music(null);
     p5('g02', 'scale(1.12) translate(-2%,0)', 'scale(1.02)', 6000, 300); SFX.whoosh?.(); await wait(2400); if (ST.skip) return;
