@@ -1356,7 +1356,7 @@ async function playStory4b() {
   const pn = async (n, from, to, dur, fade) => panel('../story4/' + ((await hasArt(n)) ? n : 'mikes-lit'), from, to, dur, fade);
   try {
     await pn('e03', 'scale(1.15)', 'scale(1.04)', 3000, 200); SFX.thud(); shake(16, 600); S.shake = .6;
-    await say('Mike', 'GET OUTTA MY KITCHEN!'); await wait(2000);
+    await say('Mike', 'NOT IN MY KITCHEN, LIL KITTY!'); await wait(2000);
     await pn('e04', 'scale(1.05)', 'scale(1.12) translate(-1%,0)', 12000, 600); await wait(600);
     await say('Dao', '\u2026Mista Mike! Have you seen Frida?!'); await wait(1600);
     if (await hasArt('e04b')) panel('../story4/e04b', 'scale(1.1)', 'scale(1.02)', 5000, 250);
