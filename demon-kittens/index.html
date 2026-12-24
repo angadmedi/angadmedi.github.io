@@ -1138,8 +1138,7 @@ function startGame(n = LV.n) {
   show('cam', S.mode === 'hand');
   $('hint').textContent = (S.mode === 'phone' ? 'Recenter on your phone · ' : S.mode === 'hand' ? 'C recenter · ' : '') + 'Aim at a screen edge to look around · P pause';
   hudOn(true); hud(); { const lm = LEVEL_MUSIC[LV.n] || 'waltz'; music(lm, MZ.cur !== lm); } $('hint').classList.toggle('up', !!LV.nades);
-  banner('Level ' + LV.n, LV.name, 2400);
-  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else if (LV.n === 6) banner('Jet packs on!', 'Chase down Meow Tse Tung', 2400); else if (LV.n === 5) banner('Too many of them!', 'Shoot the flying kittens', 2400); else if (LV.dark) banner('Find the eyes!', activePlayers().length > 1 ? 'Dao: light them up · Janet: shoot what’s lit' : 'Light them up, then shoot', 2600); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 2500);
+  setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else if (LV.n === 6) banner('Jet packs on!', 'Chase down Meow Tse Tung', 2400); else if (LV.n === 5) banner('Too many of them!', 'Shoot the flying kittens', 2400); else if (LV.dark) banner('Find the eyes!', activePlayers().length > 1 ? 'Dao: light them up · Janet: shoot what’s lit' : 'Light them up, then shoot', 2600); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 900);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
@@ -1312,8 +1311,7 @@ async function playStory3() {
     noise(.6, .3, 140); tone(60, 160, .9, 'sawtooth', .12); shake(6, 500);
     if (SCREECH.naturalWidth) { $('cap').classList.remove('on'); await wait(700); pn('d07', 'scale(1.0)', 'scale(1.12)', 3600, 300); noise(1.2, .25, 2600); shake(10, 700); await wait(1500); }
     $('cap').classList.remove('on');
-    t.innerHTML = 'Chapter 3<small>The Chase</small>'; anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 600);
-    await wait(2000);
+    await wait(400);
   } finally {
     ST.seen3 = true; ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = '';
@@ -1344,7 +1342,6 @@ async function playStory4() {
     if (await P4('e01d', 'scale(1.0)', 'scale(1.1)', 4500, 300)) { await wait(2400); if (ST.skip) return; }
     panel('../story4/e02', 'scale(1.04)', 'scale(1.1) translate(2%,0)', 9000, 250); SFX.creak(); await wait(900);
     SFX.cackle(); await wait(2600);
-    $('storyTitle').innerHTML = 'Chapter 4<small>Mr. Mike\u2019s</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2200);
   } finally {
     if (flick) clearInterval(flick);
     ST.seen4 = true; ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
@@ -1405,7 +1402,6 @@ async function playStory5() {
     await say('Meow Tse Tung', 'You lived! Good. Now I get to watch you suffer. Minions!'); SFX.cackle(); await wait(1800); if (ST.skip) return;
     $('cap').classList.remove('on');
     $('cap').classList.remove('on');
-    $('storyTitle').innerHTML = 'Chapter 5<small>The Lava Lair</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2200);
   } finally { ST.seen5 = true; storyOut(); }
 }
 // after the first swarm: Janet's hail mary with the car keys
@@ -2175,9 +2171,7 @@ async function playStory() {
     anim(bg, [{ transform: 'scale(1.18)' }, { transform: 'scale(1.34)' }], 9000, { easing: 'linear' });
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1400);
     sfx.chime(); music('couch');
-    t.innerHTML = 'Lake Placid<small>New York</small>'; anim(t, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 1200, { delay: 500 });
-    await wait(2600); anim(t, [{ opacity: 1 }, { opacity: 0 }], 600);
-    await wait(1400);
+    await wait(1200);
     await wait(2600); if (ST.skip) return;
     fadeTo(0, 600); await wait(650); if (ST.skip) return;
     stage.getAnimations().forEach(a => a.cancel()); stage.innerHTML = '';
@@ -2235,9 +2229,7 @@ async function playStory() {
     stage.querySelectorAll('.stamp').forEach(s => anim(s, [{ opacity: 1 }, { opacity: 0 }], 250));
     panel('p12', 'scale(1.14) translate(-2%,2%)', 'scale(1.0)', 6000, 300);
     sfx.fanfare(); await wait(1800);
-    t.innerHTML = 'Chapter 1<small>Save Frida! · The Living Room</small>';
-    anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 700);
-    await wait(2800);
+    await wait(400);
   } finally {
     ST.seen = true; ST.adv = null; cineEnd?.(); clearInterval(storm);
     stage.getAnimations().forEach(a => a.cancel());
@@ -2269,8 +2261,6 @@ async function playStory2() {
     music(null); sfx.dread();
     pn('c01b', 'scale(1.14) translate(-3%,2%)', 'scale(1.03)', 9000, 1200);
     anim(stage, [{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], 1200);
-    t.innerHTML = 'Chapter 2<small>The Driveway</small>'; anim(t, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], 900, { delay: 300 });
-    await wait(2400); anim(t, [{ opacity: 1 }, { opacity: 0 }], 500); if (ST.skip) return;
     await wait(1400); if (ST.skip) return;
     if (await hasArt('../story2/c01c')) pn('c01c', 'scale(1.1)', 'scale(1.02)', 3500, 300); await say('Dao', 'We have to get that cat back.'); await wait(1500); if (ST.skip) return;
     if (await hasArt('../story2/c01d')) pn('c01d', 'scale(1.02)', 'scale(1.1)', 3500, 200); await say('Janet', "We'll do whatever it takes."); await wait(1500); if (ST.skip) return;
@@ -2314,9 +2304,7 @@ async function playStory2() {
     const c = $('cap'); shake(10, 600);
     await say('Janet & Dao', 'LET\u2019S FUCKING GOOOOO!'); await wait(1300); if (ST.skip) return;
     sfx.fanfare(); music('action', true); c.classList.remove('on');
-    t.innerHTML = 'Chapter 2<small>Clear the driveway</small>';
-    anim(t, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], 600);
-    await wait(2000);
+    await wait(400);
   } finally {
     ST.seen2 = true; ST.adv = null;
     stage.getAnimations().forEach(a => a.cancel());
