@@ -1477,7 +1477,7 @@ async function playStory5() {
     await say('Meow Tse Tung', 'HOW CAN SHE BE SO PERRRRRRfect?!'); await wait(1800); if (ST.skip) return;
     if (await hasArt('../story5/f01d')) p5('f01d', 'scale(1.0)', 'scale(1.1)', 3500, 250); sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1200); if (ST.skip) return;
     $('cap').classList.remove('on'); music('bossa', true); await wait(300);
-    sfx.ding?.();
+    if (await hasArt('../story5/elev')) { p5('elev', 'scale(1.0)', 'scale(1.08)', 3500, 300); await wait(500); sfx.ding?.(); stamp('DING!', 50, '#ffd84a', 22); await wait(1500); stage.querySelectorAll('.stamp').forEach(x => anim(x, [{ opacity: 1 }, { opacity: 0 }], 250)); if (ST.skip) return; } else sfx.ding?.();
     p5('f02', 'scale(1.03)', 'scale(1.12) translate(0,-2%)', 8000, 300); await wait(1400); if (ST.skip) return;
     await say('Janet & Dao', 'Hi.'); await wait(900); if (ST.skip) return;
     if (await hasArt('../story5/f02b')) p5('f02b', 'scale(1.08)', 'scale(1.0)', 3500, 250); await say('Janet', 'We\u2019re here for Frida.'); await wait(1600); if (ST.skip) return;
