@@ -2390,8 +2390,8 @@ async function playStory2() {
     // 3. DON'T TELL RACHEL!!
     $('cap').classList.remove('on');
     pn('c03', 'scale(1.18)', 'scale(1.0)', 700, 120); shake(14, 450); redPulse();
-    stamp("DON'T TELL RACHEL!!", 50, '#e8436f', 17); sfx.voice?.('Dao'); sfx.voice?.('Janet');
-    await wait(1600); if (ST.skip) return;
+    stamp("DON'T TELL RACHEL!!", 50, '#e8436f', 22, 'clamp(56px,10.5vw,210px)'); sfx.voice?.('Dao'); sfx.voice?.('Janet');
+    await wait(2600); if (ST.skip) return;
     // just thinking about her, they hear a hawk screech in their heads
     SFX.hawk(); shake(7, 1000);
     anim(stage, [{ filter: 'none' }, { filter: 'saturate(1.9) contrast(1.25) hue-rotate(-14deg)' }, { filter: 'none' }], 1300);
@@ -2504,8 +2504,8 @@ async function say(who, text) {
 }
 function shake(px, ms) { stage.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% - ${px}px),calc(-50% + ${px * .6}px))` }, { transform: `translate(calc(-50% + ${px}px),calc(-50% - ${px * .6}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: ms / 2, iterations: 2 }); }
 function redPulse() { const r = el('div', 'shade', { zIndex: 6, background: 'radial-gradient(ellipse at 50% 40%,rgba(255,40,60,.0),rgba(120,0,20,.55))', opacity: 0 }); anim(r, [{ opacity: 0 }, { opacity: 1 }, { opacity: .35 }], 1400); }
-function stamp(txt, leftPct, col, topPct = 50) {
-  const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: topPct + '%', transform: 'translate(-50%,-50%)', font: '400 clamp(40px,7vw,120px) "Luckiest Guy",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
+function stamp(txt, leftPct, col, topPct = 50, size = 'clamp(40px,7vw,120px)') {
+  const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: topPct + '%', transform: 'translate(-50%,-50%)', font: '400 ' + size + ' "Luckiest Guy",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
   s.textContent = txt;
   anim(s, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(2.4) rotate(-6deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' }], 260, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
   sfx.hiss();
