@@ -1466,6 +1466,7 @@ async function playStory6() {
   storyIn('couch', 1);
   try {
     p6('h01', 'scale(1.12)', 'scale(1.02)', 9000, 900); await wait(2200); if (ST.skip) return;
+    await say('Meow Tse Tung', 'Do your worst.'); await wait(1300); if (ST.skip) return;
     await say('Dao', 'Brushing number one.'); await wait(1400); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.brush();
     p6('h02', 'scale(1.0)', 'scale(1.1)', 5000, 200); await wait(900); sfx.purr();
