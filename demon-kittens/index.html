@@ -177,16 +177,16 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 @media (max-aspect-ratio:4/3){.holds{grid-template-columns:1fr}.hold{display:grid;grid-template-columns:44% 1fr;align-items:center;gap:.6em;text-align:left}.hold figcaption{text-align:left;margin:0}}
 @media (prefers-reduced-motion:reduce){.haim,.hbeam,.htap,.hdot,.hsway,.hsway2,.hbadge{animation:none}}
 /* intro motion */
-#menu.enter .tlogo{animation:tlogo .45s cubic-bezier(.3,.7,.4,1) both}
+
 @keyframes tlogo{0%{transform:scale(.9,.86)}55%{transform:scale(1.04,1.07)}78%{transform:scale(1.01,.97)}100%{transform:scale(1)}}
-#menu.enter .ttag{animation:tpop .35s .25s cubic-bezier(.2,1.4,.4,1) both}
-#menu.enter .tbtns>*{animation:tpop .38s cubic-bezier(.2,1.5,.4,1) both}
+
+
 #menu.enter .tbtns>:nth-child(1){animation-delay:.36s}
 #menu.enter .tbtns>:nth-child(2){animation-delay:.44s}
 #menu.enter .tbtns>:nth-child(3){animation-delay:.52s}
 #menu.enter .tgear{animation:tpop .4s .3s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes tpop{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
-#menu.launch #tzoom{transform:scale(1.18);filter:brightness(1.1)}
+
 #menu.launch #tui{opacity:0}
 /* narrow / portrait: cabin above, controls lower centre */
 @media (max-aspect-ratio:4/3){
@@ -207,8 +207,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
   </div></div>
   <div id="tui">
     <h1 class="tlogo"><img src="art/title/logo.webp?v=2" alt="Frida and the Demon Cats: A Lake Placid Adventure" width="916" height="610"></h1>
-    <p class="ttag">Nine lives. One rescue.</p>
-    <div class="tbtns">
+        <div class="tbtns">
       <button class="tbtn pink" id="goPhone"><span>Play with phone blasters</span><i aria-hidden="true"></i></button>
       <button class="tbtn cyan" id="goMouse"><span>Mouse or touch</span><i aria-hidden="true"></i></button>
       <button class="tlink" id="openHow">How to play</button>
@@ -2714,12 +2713,13 @@ function tDraw(now) {
   if (RM.matches) return;
   const t = TITLE.t;
   // twinkling stars
-  for (const st of TITLE.stars) { const a = .25 + .75 * Math.max(0, Math.sin(t * st.s + st.p)) ** 3; g.globalAlpha = a; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.x, st.y, st.r, 0, 7); g.fill(); }
+  if (0) for (const st of TITLE.stars) { const a = .25 + .75 * Math.max(0, Math.sin(t * st.s + st.p)) ** 3; g.globalAlpha = a; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.x, st.y, st.r, 0, 7); g.fill(); }
   g.globalAlpha = 1;
   // drifting sparks from the lantern and the porch lights
-  if (Math.random() < dt * 5) TITLE.sparks.push({ x: Math.random() < .5 ? rand(1720, 1790) : rand(1100, 1640), y: Math.random() < .5 ? rand(360, 420) : rand(560, 620), vx: rand(-12, 12), vy: rand(-30, -14), life: rand(2, 3.5), max: 3.5, c: Math.random() < .5 ? '#ffd27a' : (Math.random() < .5 ? '#ff7cc0' : '#7ff0ff') });
+  if (Math.random() < dt * 9) TITLE.sparks.push({ x: rand(0, 1920), y: rand(560, 1080), vx: rand(-12, 12), vy: rand(-34, -16), life: rand(3, 5), max: 5, c: Math.random() < .5 ? '#ffd27a' : (Math.random() < .5 ? '#ff7cc0' : '#7ff0ff') });
   for (let i = TITLE.sparks.length - 1; i >= 0; i--) { const p = TITLE.sparks[i]; p.life -= dt; if (p.life <= 0) { TITLE.sparks.splice(i, 1); continue; } p.x += (p.vx + Math.sin(t * 2 + i) * 8) * dt; p.y += p.vy * dt; g.globalAlpha = Math.min(1, p.life) * .9; g.fillStyle = p.c; g.shadowColor = p.c; g.shadowBlur = 10; g.beginPath(); g.arc(p.x, p.y, 2.2, 0, 7); g.fill(); }
   g.shadowBlur = 0; g.globalAlpha = 1;
+  return; // title: only the floating embers
   // occasional falling leaves
   if (Math.random() < dt * .7) TITLE.leaves.push({ x: rand(1450, 1920), y: -30, vx: rand(-60, -20), vy: rand(50, 90), r: rand(0, 6), vr: rand(-2, 2), s: rand(10, 18), c: ['#ff7a1a', '#e2361f', '#ffb21f'][Math.floor(Math.random() * 3)] });
   for (let i = TITLE.leaves.length - 1; i >= 0; i--) { const L = TITLE.leaves[i]; L.x += (L.vx + Math.sin(t * 2 + i) * 30) * dt; L.y += L.vy * dt; L.r += L.vr * dt; if (L.y > 1120) { TITLE.leaves.splice(i, 1); continue; }
