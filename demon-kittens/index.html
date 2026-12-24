@@ -1472,14 +1472,24 @@ async function playStory6() {
     p6('h03', 'scale(1.12) translate(2%,1%)', 'scale(1.02)', 14000, 1200); await wait(1800); if (ST.skip) return;
     await say('Janet', 'Meow\u2026 did the man feed you?'); await wait(1400); if (ST.skip) return;
     sfx.mew(); await say('Meow', 'Mew.'); await wait(1100); if (ST.skip) return;
-    await say('Dao', 'Ooh, it\u2019s almost time for brushing number nine!'); await wait(1800); if (ST.skip) return;
+    if (await hasArt('../story6/h03b')) p6('h03b', 'scale(1.08)', 'scale(1.0)', 4000, 300); await say('Dao', 'Ooh, it\u2019s almost time for brushing number nine!'); await wait(1800); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.purr(); await wait(1600);
     $('storyTitle').innerHTML = 'The End<small>Demon Cats at Lake Placid</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 900, { fill: 'forwards' }); await wait(3200);
   } finally { storyOut(); }
 }
 async function goChapter6() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.lvl3 = false;
+  await launchCutscene();
   setLevel(6); startGame(6);
+}
+async function launchCutscene() {   // jet packs on, out through the hole after him, over Mirror Lake
+  if (!(await hasArt('../story6/h00'))) return;
+  ST.skip = false; S.phase = 'story'; show('story', true); stage.innerHTML = ''; music('sky', true);
+  try {
+    p6('h00', 'scale(1.12)', 'scale(1.02)', 4500, 600); sfx.jet?.(); SFX.laugh?.(.8); await wait(2800); if (ST.skip) return;
+    if (await hasArt('../story6/h00b')) { p6('h00b', 'scale(1.0)', 'scale(1.12)', 3500, 200); sfx.jet?.(); shake(10, 600); await say('Janet & Dao', 'GOOOO!'); await wait(1200); if (ST.skip) return; }
+    if (await hasArt('../story6/h00c')) { $('cap').classList.remove('on'); p6('h00c', 'scale(1.1) translate(2%,0)', 'scale(1.02) translate(-2%,0)', 4000, 300); await wait(2600); }
+  } finally { stage.getAnimations().forEach(a => a.cancel()); show('story', false); $('cap').classList.remove('on'); stage.innerHTML = ''; }
 }
 async function goChapter5() {
   show('lvlEnd', false); hudOn(false); clearKittens(); clearPickups(); S.phase = 'story'; S.lvl3 = false;
