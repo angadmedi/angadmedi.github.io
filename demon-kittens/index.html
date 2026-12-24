@@ -1329,7 +1329,7 @@ async function playStory4() {
     const p1 = panel('../story4/e01', 'scale(1.06) translate(1%,0)', 'scale(1.12) translate(-1%,-1%)', 6000, 900);
     flick = setInterval(() => { const off = Math.random() < .12; p1.style.filter = off ? 'brightness(.75) saturate(.9)' : 'none'; }, 160);
     await wait(2600); clearInterval(flick); flick = null; if (ST.skip) return;
-    if (await P4('e00b', 'scale(1.1)', 'scale(1.02)', 6000, 600)) { music('tarantella', true); await wait(700); await say('Dao', 'Mmm. Still the best in the Adirondacks.'); await wait(1400); if (ST.skip) return; }
+    if (await P4('e00b', 'scale(1.1)', 'scale(1.02)', 6000, 600)) { music('tarantella', true); await wait(700); await say('Dao', 'Mista Mike\u2019s. Still the best pizza in the Adirondacks.'); await wait(1400); if (ST.skip) return; }
     if (await P4('e00c', 'scale(1.02)', 'scale(1.12)', 4000, 250)) { await say('Janet', 'Oh, that\u2019s good.'); await wait(1300); if (ST.skip) return; }
     // and then every light in the place dies
     $('cap').classList.remove('on'); music(null); SFX.thud(); stage.querySelectorAll('.bg').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }); await wait(1200); if (ST.skip) return;
@@ -1402,8 +1402,6 @@ async function playStory5() {
     p5('f03', 'scale(1.16)', 'scale(1.04)', 8000, 400); SFX.laugh?.(.8); await wait(600);
     await say('Meow Tse Tung', 'You lived! Good. Now I get to watch you suffer. Minions!'); SFX.cackle(); await wait(1800); if (ST.skip) return;
     $('cap').classList.remove('on');
-    p5('f04', 'scale(1.2) translate(0,2%)', 'scale(1.03)', 6000, 300); shake(8, 600); SFX.flutter?.(); await wait(1000);
-    await say('Dao', 'There\u2019s TOOO many!!!'); await wait(1500); if (ST.skip) return;
     $('cap').classList.remove('on');
     $('storyTitle').innerHTML = 'Chapter 5<small>The Lava Lair</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 600, { fill: 'forwards' }); await wait(2200);
   } finally { ST.seen5 = true; storyOut(); }
@@ -1413,6 +1411,8 @@ async function keysCutscene() {
   clearPickups(); hudOn(false); S.armed = [false, false];
   storyIn('organ', 1); S.phase = 'cut';
   try {
+    p5('f04', 'scale(1.2) translate(0,2%)', 'scale(1.03)', 6000, 300); shake(8, 600); SFX.flutter?.(); await wait(1000);
+    await say('Dao', 'There\u2019s TOOO many!!!'); await wait(1500); if (ST.skip) return;
     p5('f05', 'scale(1.1)', 'scale(1.02)', 8000, 500); jingle(); await wait(900);
     sfx.ooh?.(); await say('Kittens', 'Ooooooh.'); await wait(1200); if (ST.skip) return;
     if (await hasArt('../story5/f05b')) p5('f05b', 'scale(1.12)', 'scale(1.03)', 3000, 250); await say('Janet', 'Who wants the shiny?'); jingle(); await wait(1500); if (ST.skip) return;
@@ -1588,7 +1588,7 @@ async function bossCutscene() {
     pn(HANDSHAKE.naturalWidth ? 'c09' : 'c06', 'scale(1.12)', 'scale(1.02)', 6000, 500);
     await wait(900); if (ST.skip) return;
     await say('Dao', 'We did it!'); await wait(1300); if (ST.skip) return;
-    if (await hasArt('../story2/c09b')) pn('c09b', 'scale(1.1)', 'scale(1.02)', 3000, 200); await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
+    await say('Janet', 'Too easy.'); await wait(1300); if (ST.skip) return;
     $('cap').classList.remove('on'); music(null);
     // first stomp lands on the victory pose, then the giant shadow falls over them
     SFX.thud(); SFX.drum(); shake(8, 300); await wait(700); if (ST.skip) return;
@@ -1597,7 +1597,7 @@ async function bossCutscene() {
     $('cap').classList.remove('on');
     pn('c07b', 'scale(1.18) translate(0,-3%)', 'scale(1.03)', 2400, 160); SFX.laugh(.75); shake(14, 800); music('lurk', true, 1.1);
     await wait(1300); if (ST.skip) return;
-    if (await hasArt('../story2/c07c')) pn('c07c', 'scale(1.0)', 'scale(1.08)', 3500, 200); await say('Janet & Dao', 'Uh oh.'); await wait(1500);
+    await say('Janet & Dao', 'Uh oh.'); await wait(1500);
   } finally {
     ST.adv = null; stage.getAnimations().forEach(a => a.cancel());
     show('story', false); $('cap').classList.remove('on'); stage.innerHTML = '';
