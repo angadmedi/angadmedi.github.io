@@ -22,6 +22,27 @@ button:active{transform:translateY(2px);box-shadow:0 2px 0 #a32a4c}
 button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .hidden{display:none!important}
+#brief{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 30%,rgba(58,22,64,.94),rgba(16,6,24,.97));color:#fff4df;font-family:Orelega One,sans-serif;padding:3vh 2vw}
+#brief .bwrap{width:min(1500px,96vw);text-align:center}
+#brief h2{font-size:clamp(34px,4.4vw,74px);color:#fff;text-shadow:0 5px 0 #1a0f2a}
+#brief .bsub{font-size:clamp(16px,1.6vw,26px);opacity:.85;margin:.3em 0 1.3em}
+#brief .bcards{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,1.8vw,32px)}
+#brief .bcard{position:relative;width:clamp(150px,14.5vw,240px);background:#2a1638;border:3px solid rgba(255,244,223,.14);border-radius:24px;padding:14px 12px 16px}
+#brief .bcard img{width:100%;display:block}
+#brief .bcard.no{border-color:rgba(255,74,90,.45)}
+#brief .bcard.ok{border-color:rgba(63,207,106,.45)}
+#brief .bcard i{position:absolute;top:-17px;right:-17px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:400 34px/1 "Luckiest Guy",sans-serif;font-style:normal;color:#fff;border:4px solid #1a0f2a;padding-top:4px}
+#brief .bcard.ok i{background:#3fcf6a}#brief .bcard.no i{background:#ff4a5a}
+#brief .bcard p{margin:.55em 0 0;font-size:clamp(15px,1.3vw,22px);line-height:1.18}
+#brief .bcard b{display:block;font:400 .82em "Luckiest Guy",sans-serif;letter-spacing:.05em;color:#ffd84a;margin-bottom:.15em}
+#brief .bbtns{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(24px,5vw,110px);margin-top:clamp(24px,4vh,52px)}
+#brief .bbtn{min-width:clamp(230px,21vw,360px);padding:.5em 1em .4em;font:400 clamp(26px,2.5vw,42px) "Luckiest Guy",sans-serif;border-radius:26px;border:4px solid #1a0f2a;color:#3a1640;cursor:pointer;box-shadow:0 9px 0 #1a0f2a;transition:transform .12s,background .2s}
+#brief .bbtn.p0{background:#ff7cb5}#brief .bbtn.p1{background:#6fe6f2}
+#brief .bbtn small{display:block;font:400 .44em Orelega One,sans-serif;opacity:.85;margin-top:.15em}
+#brief .bbtn.done{background:#3fcf6a;color:#fff;transform:translateY(7px);box-shadow:0 2px 0 #1a0f2a}
+#brief .bbtn.miss{animation:bmiss .25s}
+@keyframes bmiss{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+body.briefing .cross{z-index:41}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -76,6 +97,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 <div id="msg"></div>
 <div id="hurt"></div>
 <div id="toast"></div>
+<div id="brief" class="hidden" role="dialog" aria-modal="true" aria-labelledby="briefT"><div class="bwrap"><h2 id="briefT"></h2><p class="bsub" id="briefSub"></p><div class="bcards" id="briefCards"></div><div class="bbtns" id="briefBtns"></div></div></div>
 
 <style>
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(30,16,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto}
@@ -1131,6 +1153,7 @@ function hudOn(on) {
 }
 function startGame(n = LV.n) {
   if (S.ch3 && arguments.length === 0) return startChase();
+  if (n === 1 && !BRIEFED.has('l1')) { BRIEFED.add('l1'); brief('l1').then(() => startGame(1)); return; }
   endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
   S.pizza = null; pizzas.length = 0; S.keys = null; S.meow = null; fires.length = 0;
@@ -1142,6 +1165,55 @@ function startGame(n = LV.n) {
   setTimeout(() => { if (S.phase === 'intro') { SFX.laugh(); if (LV.n === 1) banner('Meow Tse Tung attacks!', 'Shoot the kittens before they pounce', 2200); else if (LV.n === 6) banner('Jet packs on!', 'Chase down Meow Tse Tung', 2400); else if (LV.n === 5) banner('Too many of them!', 'Shoot the flying kittens', 2400); else if (LV.dark) banner('Find the eyes!', activePlayers().length > 1 ? 'Dao: light them up · Janet: shoot what’s lit' : 'Light them up, then shoot', 2600); else banner('Clear the driveway!', 'Shoot your grenade button to arm it, then fire', 2400); } }, 900);
   setTimeout(() => { if (S.phase === 'intro') { S.phase = 'play'; S.railGoal = null; startWave(1); } }, 4900);
 }
+/* ---------- instruction screens: everyone shoots UNDERSTOOD before the level starts ---------- */
+const BRIEFED = new Set();
+let BR = null;
+function briefContent(kind, two, mouse) {
+  const aim = mouse ? 'Move the mouse to aim' : 'Point your phone at the TV like a remote';
+  const tap = mouse ? 'Click to fire' : 'Tap anywhere on your phone to fire';
+  if (kind === 'l1') return { t: 'How to play', cards: [[1, 'aim', '', aim], [1, 'tap', '', tap], [1, 'kitten', '', 'Shoot the demon kittens before they pounce'], [1, 'star', '', 'Shoot power-ups to grab them'], [0, 'heart', '', 'Every kitten that gets you costs a heart']] };
+  if (kind === 'drive') {
+    if (two && !mouse) return { t: 'Road trip!', cards: [[1, 'wheel', 'Janet', 'Turn your phone like a steering wheel'], [1, 'wiper', 'Janet', 'Tap to wipe the windshield'], [1, 'kitten', 'Dao', 'Aim and shoot the kittens'], [0, 'trees', 'Janet', 'Miss a bend and you hit the trees'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+    if (mouse) return { t: 'Road trip!', cards: [[1, 'wheel', '', 'A / D or \u2190 \u2192 to change lanes'], [1, 'tap', '', 'Mouse to aim, click to fire'], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+    return { t: 'Road trip!', cards: [[1, 'wheel', '', 'Janet drives, you shoot'], [1, 'aim', '', aim], [1, 'kitten', '', 'Blast the kittens running at you'], [0, 'heart', '', 'Kittens that reach the car cost a heart']] };
+  }
+  const c = [[1, 'jetpack', '', mouse ? 'Move the mouse to fly' : 'Move your phone to fly'], [1, 'tap', '', mouse ? 'Click to fire straight ahead' : 'Tap to fire straight ahead']];
+  if (two) c.push([1, 'team', '', 'Team up: when he dodges one of you, the other fires']);
+  c.push([0, 'dodge', '', 'He dodges a shot he sees coming, then needs a breather'], [0, 'fireball', '', 'Fly out of the way of his fireballs']);
+  return { t: 'Jet pack chase!', cards: c };
+}
+function brief(kind) {
+  return new Promise(res => {
+    const mouse = S.mode === 'mouse', need = mouse ? [players[0]] : (activePlayers().length ? activePlayers() : [players[0]]), two = need.length > 1;
+    const { t, cards } = briefContent(kind, two, mouse);
+    $('briefT').textContent = t;
+    $('briefSub').textContent = mouse ? 'Click UNDERSTOOD when you\u2019re ready' : two ? 'Both of you: shoot your UNDERSTOOD button to start' : 'Shoot UNDERSTOOD to start';
+    $('briefCards').innerHTML = cards.map(([ok, ic, who, txt]) => `<div class="bcard ${ok ? 'ok' : 'no'}"><i>${ok ? '\u2713' : '\u2715'}</i><img src="art/brief/${ic}.webp" alt=""><p>${who ? `<b>${who}</b>` : ''}${txt}</p></div>`).join('');
+    const bb = $('briefBtns'); bb.innerHTML = '';
+    BR = { need, done: new Set(), btns: {}, res, prev: S.phase };
+    for (const p of need) {
+      const b = document.createElement('button'); b.className = 'bbtn p' + p.i; b.innerHTML = 'Understood<small>' + (mouse ? 'click here' : (two ? p.name + ', shoot here' : 'shoot here')) + '</small>';
+      b.onclick = () => { if (S.mode === 'mouse') briefMark(p); };
+      bb.append(b); BR.btns[p.i] = b;
+    }
+    S.phase = 'brief'; show('brief', true); document.body.classList.add('briefing');
+    if (!mouse) need.forEach(q => { q.cross.classList.remove('hidden'); q.cross.style.opacity = ''; });
+  });
+}
+function briefMark(p) {
+  if (!BR || BR.done.has(p.i)) return;
+  BR.done.add(p.i); const b = BR.btns[p.i]; b.classList.add('done'); b.innerHTML = '\u2713 Ready<small>' + (BR.need.length > 1 ? p.name : 'Here we go!') + '</small>';
+  sfx.chime?.();
+  if (BR.need.every(q => BR.done.has(q.i))) { const r = BR.res; BR = null; setTimeout(() => { show('brief', false); document.body.classList.remove('briefing'); r(); }, 600); }
+}
+function briefShot(p) {
+  if (!BR) return; const b = BR.btns[p.i]; if (!b || BR.done.has(p.i)) return;
+  sfx.pew(p.i);
+  const r = b.getBoundingClientRect(), x = innerWidth / 2 + p.px.x, y = innerHeight / 2 + p.px.y, pad = 40;
+  if (x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) briefMark(p);
+  else { b.classList.remove('miss'); void b.offsetWidth; b.classList.add('miss'); }
+}
+addEventListener('keydown', e => { if (BR && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); BR.need.forEach(briefMark); } });
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
   S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('caper', true, .85);
@@ -1177,6 +1249,7 @@ function pastAim(p) {
   return p.aim;
 }
 function fire(p) {
+  if (S.phase === 'brief') { briefShot(p); return; }
   if (S.phase === 'over' || S.phase === 'lvl') { if (performance.now() - S.overAt > 1300) { if (S.lvl3) (S.chaseWon ? goChapter4() : startChase()); else if (S.phase === 'lvl' && LV.n === 4) goChapter5(); else if (S.phase === 'lvl' && LV.n === 5) goChapter6(); else if (S.phase === 'lvl' && LV.n === 6) startGame(6); else if (S.phase === 'lvl' && LV.n === 1) goChapter2(); else if (S.phase === 'lvl' && LV.n === 2) goChapter3(); else startGame(); } return; }
   if (S.phase === 'chase') { chaseFire(p); return; }
   if (S.phase === 'lake') { lakeFire(p); return; }
@@ -1513,6 +1586,7 @@ function chaseRoles() {
   return { two, driver: two ? players[0] : null, shooter: two ? players[1] : act[0] || players[0] };
 }
 function startChase() {
+  if (!BRIEFED.has('drive')) { BRIEFED.add('drive'); stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); brief('drive').then(startChase); return; }
   stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); S.lvl3 = false;
   S.phase = 'chase'; music('surf', true);
   const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
@@ -1564,6 +1638,7 @@ addEventListener('message', e => {
 /* ---------- Over Mirror Lake: split screen, each phone flies its own jet pack and fires on Meow ---------- */
 let lakeFrame = null;
 function startLake() {
+  if (!BRIEFED.has('fly')) { BRIEFED.add('fly'); clearKittens(); clearPickups(); brief('fly').then(startLake); return; }
   stopLake(); clearKittens(); clearPickups(); S.phase = 'lake'; music('sky', true);
   const mouse = S.mode === 'mouse';
   lakeFrame = document.createElement('iframe');
@@ -2360,7 +2435,7 @@ const FXM = {
   evil:    { rate: 22, kind: 'ember', cols: ['#ff4a3a', '#ff8a3a', '#c84bff'], glow: 'rgba(255,40,60,', glowA: .16, flick: .10 },
   tense:   { rate: 8,  kind: 'ember', cols: ['#ff6070', '#ffb0a0'], glow: 'rgba(255,40,80,', glowA: .10, flick: .12 },
   action:  { rate: 16, kind: 'spark', cols: ['#ff6fa8', '#25e3ed', '#ffd84a'], glow: 'rgba(255,111,168,', glowA: .07, flick: .04 },
-  outdoor: { rate: 5,  kind: 'leaf', cols: ['#ff8a1f', '#e8441f', '#ffc23a'], glow: 'rgba(255,190,120,', glowA: .06, flick: .02, motes: 8 },
+  outdoor: { rate: 6,  kind: 'mote', cols: ['#ffd9a0', '#fff1d6'], glow: 'rgba(255,190,120,', glowA: .06, flick: .02, motes: 8 },
   dread:   { rate: 6,  kind: 'pebble', cols: ['#5a4a46', '#7a6a60'], glow: 'rgba(40,10,60,', glowA: .12, flick: .06, motes: 4 }
 };
 const SFX_P = []; let sfxMode = null, sfxLast = 0, sfxT = 0;
@@ -2569,6 +2644,7 @@ function onPhone(conn, d) {
   } else if (d.t === 'f' && S.phase === 'pcal') {
     pcalTap(p);
   } else if (d.t === 'f') {
+    if (S.phase === 'brief') { fire(p); return; }
     if (!storyEl.classList.contains('hidden')) { ST.adv?.(); return; }
     if (S.phase === 'lobby') { startFromLobby(); return; }
     fire(p);
