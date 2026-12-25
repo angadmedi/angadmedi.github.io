@@ -94,6 +94,7 @@ async function askMotion() {
     const r = await DeviceOrientationEvent.requestPermission();
     if (r !== 'granted') throw new Error('motion-denied');
   }
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') { try { await DeviceMotionEvent.requestPermission(); } catch (e) {} }
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && conn) keepAwake(); });
@@ -102,13 +103,7 @@ let drive = false, wzero = null, wlast = 0;
 function onOrient(e) {
   if (e.alpha == null) return;
   motionOK = true;
-  if (drive) {   // steering wheel: how far the phone is turned, from gravity in the phone's own frame
-    const r = Math.PI / 180, cb = Math.cos(e.beta * r), sb = Math.sin(e.beta * r), sg = Math.sin((e.gamma || 0) * r), cg = Math.cos((e.gamma || 0) * r);
-    const a = Math.atan2(sg * cb, Math.hypot(sb, cb * cg)) / r; if (wzero === null) wzero = a;
-    const ang = Math.max(-90, Math.min(90, a - wzero)); $('wv').style.transform = `rotate(${ang}deg)`;
-    const now = performance.now(); if (conn?.open && now - wlast > 33) { wlast = now; conn.send({ t: 'w', a: ang }); }
-    return;
-  }
+  if (drive) return;   // steering comes from devicemotion (gravity), see onMotion
   const now = performance.now();
   if (now - last < 15 || !conn?.open) return;
   last = now;
@@ -119,12 +114,30 @@ function onOrient(e) {
   conn.send({ t: 'o', y: -e.alpha, p: e.beta, y2: -y2, p2, b: e.beta, a: e.alpha, bb: e.beta, g: e.gamma || 0 });
 }
 
+
+// Steering wheel: the angle of gravity inside the screen's own plane. Works however the phone is held
+// (portrait or landscape, upright or tilted back), with no gimbal flips. Flipped sensor signs on some
+// phones only add 180 degrees, which the zero point cancels out.
+let wsm = null;
+function onMotion(e) {
+  if (!drive) return;
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  if (Math.hypot(g.x, g.y) < 2.5) return;   // lying flat: no wheel angle to read
+  motionOK = true;
+  let a = Math.atan2(g.x, g.y) * 180 / Math.PI;
+  if (wzero === null) { wzero = a; wsm = 0; }
+  let d = ((wzero - a) % 360 + 540) % 360 - 180;   // turning the phone clockwise reads positive
+  wsm = wsm == null ? d : wsm + (d - wsm) * .35;
+  const ang = Math.max(-90, Math.min(90, wsm));
+  $('wv').style.transform = `rotate(${ang}deg)`;
+  const now = performance.now(); if (conn?.open && now - wlast > 33) { wlast = now; conn.send({ t: 'w', a: ang }); }
+}
 async function join(name) {
   want = name;
   const c = code.value.trim().toUpperCase();
   if (c.length !== 4) { status('Enter the 4-letter code from the TV.', true); code.focus(); return; }
   try { await askMotion(); } catch (e) { status('Motion access was turned off. Close this tab, open the link again and tap Allow.', true); return; }
-  addEventListener('deviceorientation', onOrient);
+  addEventListener('deviceorientation', onOrient); addEventListener('devicemotion', onMotion);
   status('Connecting…');
   try { peer?.destroy(); } catch (e) {}
   peer = new Peer();
@@ -143,7 +156,7 @@ function onData(d) {
     $('pname').textContent = d.name;
     $('join').hidden = true; $('pad').hidden = false;
   } else if (d.t === 'full') { status('Two blasters are already connected to this game.', true); }
-  else if (d.t === 'mode') { drive = d.m === 'drive'; wzero = null; document.body.classList.toggle('drive', drive); navigator.vibrate?.(drive ? [40, 60, 40] : 30); $('recenter').textContent = drive ? 'Straighten the wheel (hold it level, tap)' : 'Recenter (point at the middle of the TV first)'; }
+  else if (d.t === 'mode') { drive = d.m === 'drive'; wzero = null; wsm = null; document.body.classList.toggle('drive', drive); navigator.vibrate?.(drive ? [40, 60, 40] : 30); $('recenter').textContent = drive ? 'Straighten the wheel (hold it level, tap)' : 'Recenter (point at the middle of the TV first)'; }
   else if (d.t === 'hit') { const h = $('hitfx'); h.textContent = '+' + d.pts; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 }
 $('asJanet').onclick = () => join('Janet');
@@ -168,7 +181,7 @@ function setLocked(on) { document.body.classList.toggle('locked', on); $('lockT'
 // leaving by accident: ask first, and remember the code + player so rejoining is one tap
 addEventListener('beforeunload', e => { if (conn?.open) { e.preventDefault(); e.returnValue = ''; } });
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('a2hs').hidden = true;
-$('recenter').onclick = () => { if (drive) { wzero = null; return; } if (conn?.open) conn.send({ t: 'c' }); };
+$('recenter').onclick = () => { if (drive) { wzero = null; wsm = null; navigator.vibrate?.(40); return; } if (conn?.open) conn.send({ t: 'c' }); };
 }
 </script>
 </body>

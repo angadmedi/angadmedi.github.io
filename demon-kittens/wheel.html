@@ -44,12 +44,13 @@ const $ = id => document.getElementById(id), code = (location.hash.slice(1) || '
 let conn = null, zero = null, ang = 0, last = 0, lane = 0;
 const status = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
 // how far the phone is turned like a wheel, from gravity in the phone's own frame: works held upright or lying flat
-function onOrient(e) {
-  if (e.beta == null) return;
-  const r = Math.PI / 180, cb = Math.cos(e.beta * r), sb = Math.sin(e.beta * r), sg = Math.sin((e.gamma || 0) * r), cg = Math.cos((e.gamma || 0) * r);
-  const dx = sg * cb, dy = -sb, dz = -cb * cg, a = Math.atan2(dx, Math.hypot(dy, dz)) / r;
-  if (zero === null) zero = a;
-  ang = Math.max(-90, Math.min(90, a - zero));
+let sm = null;
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null || Math.hypot(g.x, g.y) < 2.5) return;
+  const a = Math.atan2(g.x, g.y) * 180 / Math.PI;
+  if (zero === null) { zero = a; sm = 0; }
+  const d = ((zero - a) % 360 + 540) % 360 - 180; sm = sm == null ? d : sm + (d - sm) * .35;
+  ang = Math.max(-90, Math.min(90, sm));
   $('wheel').style.transform = `rotate(${ang}deg)`;
   const l = ang < -15 ? -1 : ang > 15 ? 1 : Math.abs(ang) < 7 ? 0 : lane;
   if (l !== lane) { lane = l; [...$('lane').children].forEach((el, i) => el.classList.toggle('on', i === l + 1)); navigator.vibrate?.(15); }
@@ -59,7 +60,8 @@ $('go').onclick = async () => {
   if (code.length !== 4) return status('Scan the QR code on the laptop to open this page.', true);
   try { if (typeof DeviceOrientationEvent?.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; }
   catch (e) { return status('Motion access is off. Close this tab, scan again and tap Allow.', true); }
-  addEventListener('deviceorientation', onOrient);
+  try { if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  addEventListener('devicemotion', onMotion);
   status('Connecting…');
   const peer = new Peer();
   peer.on('error', e => status(e.type === 'peer-unavailable' ? 'Can’t find the game. Reload the laptop page and scan the new code.' : 'Connection problem (' + e.type + ').', true));
