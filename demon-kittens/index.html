@@ -59,6 +59,12 @@ body.briefing .cross{z-index:41}
 #cross0{--idle:url(art/scopes/janet-idle.png);--lock:url(art/scopes/janet-locked.png);--hit:url(art/scopes/janet-hit.png)}
 #cross1,body.chasing.solo #cross0{--idle:url(art/scopes/dao-idle.png);--lock:url(art/scopes/dao-locked.png);--hit:url(art/scopes/dao-hit.png)}
 @media (max-width:700px),(max-height:500px){.cross{--sz:82px}}
+#fsBtn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:60;width:46px;height:46px;border-radius:14px;border:2px solid rgba(255,244,223,.35);background:rgba(26,15,42,.55);backdrop-filter:blur(4px);color:#fff4df;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .2s,transform .2s;padding:0}
+#fsBtn:hover,#fsBtn:focus-visible{opacity:1;transform:scale(1.06)}
+#fsBtn svg{width:24px;height:24px}
+#fsBtn .x{display:none}
+:fullscreen #fsBtn .o,:-webkit-full-screen #fsBtn .o{display:none}
+:fullscreen #fsBtn .x,:-webkit-full-screen #fsBtn .x{display:block}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;pointer-events:none;color:#fff;text-shadow:0 3px 0 var(--ink)}
 #score{font-size:48px}
 #wave{font-size:20px;font-weight:800}
@@ -86,6 +92,7 @@ body.briefing .cross{z-index:41}
 </style>
 <div id="cross0" class="cross hidden"><b>Janet</b></div>
 <div id="cross1" class="cross hidden"><b>Dao</b></div>
+<button id="fsBtn" aria-label="Full screen" title="Full screen"><svg class="o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 <div id="hud" class="hidden">
   <div><div id="score" class="big">0</div><div id="wave"></div></div>
   <div id="hearts"></div>
@@ -2980,6 +2987,21 @@ function loop(now) {
 requestAnimationFrame(loop);
 if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
 }
+</script>
+<script>
+(() => {
+  const b = document.getElementById('fsBtn'), d = document.documentElement;
+  const can = !!(d.requestFullscreen || d.webkitRequestFullscreen);
+  if (!can) { b.remove(); return; }
+  const isFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const sync = () => b.setAttribute('aria-label', isFs() ? 'Exit full screen' : 'Full screen');
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); p?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); }
+  });
+  document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+})();
 </script>
 </body>
 </html>
