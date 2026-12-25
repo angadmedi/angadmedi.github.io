@@ -85,7 +85,7 @@ addEventListener('resize', layout); layout();
 const toArt = (x, y) => [(x - VX) / VS, (y - VY) / VS];
 
 /* ---------- the road: classic pseudo-3D segments ---------- */
-const SEG = 200, ROAD = 2000, LANES = 3, DRAW = 300, CAM_H = 1100, DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180);
+const SEG = 200, ROAD = 2350, LANES = 3, DRAW = 300, CAM_H = 1100, DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180);
 const MAXV = SEG * 62, TRACK = 7600;          // ~2 minutes at top speed
 const segs = [];
 // route: NY-73 forest -> outskirts -> Welcome sign -> Main Street -> Mr. Mike's
@@ -161,13 +161,13 @@ function spawn() {
   const prog = S.pos / (TRACK * SEG), r = Math.random(), z = S.pos + SEG * (DRAW - 10);
   if (r < .5) ents.push({ type: 'runner', z, x: LANEX[Math.floor(Math.random() * 3)], vz: -rand(2500, 4200), w: 520, hp: 1, t: rand(0, 2) });
   else if (r < .78) ents.push({ type: 'flyer', z: S.pos + SEG * rand(70, 110), x: rand(-.8, .8), hy: rand(1300, 2100), vz: MAXV * .78, w: 560, hp: 1, t: rand(0, 2), dive: rand(2.5, 4.5) });
-  else {   // traffic: slow cars going our way to drive around, and oncoming cars in the left lane
+  else if (!ents.some(o => o.type === 'car' && Math.abs(o.z - z) < SEG * 45)) {   // traffic: slow cars going our way to drive around, and oncoming cars in the left lane. Never two cars side by side, so there's always a gap to pass
     const car = CARS[Math.floor(Math.random() * CARS.length)], on = Math.random() < .45;
     if (on) ents.push({ type: 'car', on: 1, z, x: LANEX[0], vz: -MAXV * rand(.3, .45), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-front.webp' });
     else ents.push({ type: 'car', z, x: LANEX[1 + Math.floor(Math.random() * 2)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-rear.webp' });
   }
   spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3) * (Q.get('coop') === '1' ? .65 : 1);
-  const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Kitten in road.', '⚠'], flyer: ['Kitten above road.', '⚠'], car: e.on ? ['Oncoming traffic. They look upset.', '⚠'] : ['Slow traffic ahead. You will not like this.', '🚗'] })[e.type]);
+  const e = ents[ents.length - 1]; if (e && e.z >= z - SEG * 50 && Math.random() < .45) navSay(...({ runner: ['Kitten in road.', '⚠'], flyer: ['Kitten above road.', '⚠'], car: e.on ? ['Oncoming traffic. They look upset.', '⚠'] : ['Slow traffic ahead. You will not like this.', '🚗'] })[e.type]);
 }
 
 /* ---------- input ---------- */
@@ -266,7 +266,7 @@ function update(dt) {
     const rel = e.z - S.pos;
     if (e.dead === undefined && rel < SEG * 3) {
       if (e.type === 'flyer') { e.dead = 1; S.splats.push({ x: W / 2 + rand(-420, 420), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('SPLAT! Shoot it off the glass!'); }
-      else if (e.type === 'car') { if (Math.abs(e.x - S.px) < .42 && !e.hit) { e.hit = 1; hurt(e.on ? 'Head-on! Watch the traffic!' : 'Watch the traffic!'); S.v *= e.on ? .35 : .55; } }
+      else if (e.type === 'car') { if (Math.abs(e.x - S.px) < .36 && !e.hit) { e.hit = 1; hurt(e.on ? 'Head-on! Watch the traffic!' : 'Watch the traffic!'); S.v *= e.on ? .35 : .55; } }
       else if (e.type === 'heart') { if (Math.abs(e.x - S.px) < .45) { e.dead = 2; gainHeart(); } }
       else if (Math.abs(e.x - S.px) < .34) { e.dead = 1; S.splats.push({ x: W / 2 + rand(-300, 300), y: rand(500, 560), w: 470, t: 0, hp: 2 }); hurt('Kitten on the windshield!'); }
       else e.dead = 1;
