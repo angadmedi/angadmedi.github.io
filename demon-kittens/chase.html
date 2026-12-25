@@ -98,13 +98,15 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
   while (i < TRACK) { const n = Math.floor(rand(160, 380)), town = i > TOWN - 100; add(n, Math.random() < (town ? .5 : .25) ? 0 : rand(-4.5, 4.5) * (Math.random() < .5 ? 1 : -1) * (town ? .25 : .6), 0); }
   let y = 0; segs.forEach((s, k) => { y += (k > TOWN ? .3 : 1) * (Math.sin(k / 90) * 9 + Math.sin(k / 37) * 4); s.y = y; });
   const pick = a => a[Math.floor(Math.random() * a.length)], side = () => Math.random() < .5 ? -1 : 1;
+  // how hard the road bends on the approach to segment k: on bends, roadside things line up with where the road is heading, so keep big things away
+  const bend = k => { let t = 0, n = 0; for (let j = Math.max(0, k - 70); j <= k; j++, n++) t += Math.abs(segs[j].curve); return n ? t / n : 0; };
   const T = n => 'lp/trees/' + n + '.webp', P = n => 'lp/props/' + n + '.webp', G = n => 'lp/signs/' + n + '.webp';
   const EVER = ['01-white-pine', '02-balsam-fir', '03-blue-spruce', '04-hemlock', '06-black-spruce', '05-windswept-pine', '23-mountain-pine', '22-pine-snag'];
   const FALL = ['07-red-maple', '08-sugar-maple', '09-russet-oak', '10-paper-birch', '11-aspen-grove', '12-copper-beech', '13-poplar', '14-golden-larch', '15-spreading-oak', '16-leaning-birch', '17-burgundy-maple', '18-golden-elm', '24-mountain-ash', '20-last-leaves'];
   const HOMES = ['13-log-cabin', '14-porch-cottage', '15-ski-chalet', '17-cedar-lodge', '18-victorian-house', '16-lake-boathouse'];
   const SHOPS = ['19-ski-shop', '20-brick-cafe', '22-canoe-outfitter', '23-bakery', '24-mountain-inn', '21-pizzeria', '20-brick-cafe', '19-ski-shop'];
   const ROCKS = ['07-mossy-granite', '08-glacial-boulders', '09-fern-outcrop'];
-  const tree = (k, x0, x1, w0, w1) => { const n = Math.random() < .45 ? pick(EVER) : pick(FALL); return { img: T(n), x: rand(x0, x1) * side(), w: rand(w0, w1) }; };
+  const tree = (k, x0, x1, w0, w1) => { const n = Math.random() < .45 ? pick(EVER) : pick(FALL), f = 1 + bend(k) * .7; return { img: T(n), x: rand(x0, x1) * f * side(), w: rand(w0, w1) }; };
   // signs: [segment, image, side]
   const SIGNPOS = [[260, '04-cascade-rd', 1], [900, '05-old-military-rd', -1], [1500, '02-olympic-jumping', 1], [2150, '03-john-brown-rd', -1], [2700, '07-sentinel-rd', 1], [3300, '08-mill-pond-rd', -1], [3900, '09-junction', 1], [4350, '06-lake-placid', -1], [4620, '01-lake-placid', 1], [4800, '10-main-st', -1], [6000, '11-mirror-lake-dr', 1], [TRACK - DRAW - 60, '12-mr-mike-s-pizza', 1]];
   // building fronts run alongside the road like real walls (drawn in perspective strips, not facing the camera)
@@ -114,20 +116,22 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
   // Main Street: a continuous row of angled storefronts on each curb, never the same shop twice in a row
   for (const sd of [-1, 1]) { let k = TOWN + 30 + (sd > 0 ? 8 : 0), last = '', n = 0;
     while (k < TRACK - DRAW - 75) { let nm; do nm = pick(SHOP3); while (nm === last); last = nm;
-      segs[k].props.push(bld('shops', nm, sd, 1.75, 2300)); k += (++n % 5 ? 11 : 24); } }
+      segs[k].props.push(bld('shops', nm, sd, 1.75 + bend(k) * 1.5, 2300)); k += (++n % 5 ? 11 : 24); } }
   segs[TRACK - DRAW - 48].props.push(bld('shops', 'pizzeria', 1, 1.75, 2900));
   segs.forEach((s, k) => {
     const st = stageAt(k);
     if (st === 0) {                               // forest road
       if (k % 4 === 0) s.props.push(tree(k, 1.45, 3.2, 1300, 2100));
       if (k % 9 === 2) s.props.push(tree(k, 3.2, 5, 1800, 2600));
-      if (k % 37 === 5) s.props.push({ img: P(pick(ROCKS)), x: rand(1.3, 1.9) * side(), w: rand(900, 1300) });
-      if (k % 53 === 11) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall'])), x: 1.45 * side(), w: 1500 });
+      if (k % 37 === 5) s.props.push({ img: P(pick(ROCKS)), x: rand(1.3, 1.9) * (1 + bend(k) * .8) * side(), w: rand(900, 1300) });
+      if (k % 53 === 11 && bend(k) < .9) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall'])), x: 1.45 * side(), w: 1500 });
     } else if (st === 1) {                        // outskirts: cabins, lodges, mailboxes
       if (k % 5 === 0) s.props.push(tree(k, 1.6, 3.4, 1300, 2000));
-      if (k % 31 === 7) { const sd = side(); s.props.push(bld('houses', pick(HOUSE3), sd, rand(1.5, 1.9), rand(3000, 3500))); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.25, w: 330 }); }
-      if (k % 47 === 20) s.props.push({ img: P('02-cedar-lantern'), x: 1.2 * side(), w: 520 });
-      if (k % 41 === 30) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall', ...ROCKS])), x: 1.5 * side(), w: 1300 });
+      const bk = bend(k);
+      if (k % 31 === 7 && bk < .6) { const sd = side(); s.props.push(bld('houses', pick(HOUSE3), sd, rand(1.5, 1.9) + bk * 2, rand(3000, 3500))); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.25, w: 330 }); }
+      else if (k % 31 === 7) s.props.push(tree(k, 3.4, 5, 1600, 2300));
+      if (k % 47 === 20 && bk < .9) s.props.push({ img: P('02-cedar-lantern'), x: 1.2 * side(), w: 520 });
+      if (k % 41 === 30 && bk < .9) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall', ...ROCKS])), x: 1.5 * side(), w: 1300 });
     } else if (k < TRACK - DRAW - 5) {             // Main Street: shopfronts both sides, lamps, benches
       if (k % 10 === 5) s.props.push({ img: P(k % 30 === 5 ? '03-flower-basket-lamps' : '01-acorn-streetlight'), x: 1.16 * (k % 20 === 5 ? 1 : -1), w: k % 30 === 5 ? 560 : 240 });
       if (k % 45 === 22) s.props.push({ img: P('06-adirondack-bench'), x: 1.3 * side(), w: 700 });
