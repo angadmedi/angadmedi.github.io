@@ -2754,7 +2754,7 @@ function quickCenter(kind) {
     S.phase = 'qcal'; QC.got = new Set(); QC.aimers = aimers; QC.done = res;
     const t = $('ctarget'); t.style.left = innerWidth / 2 + 'px'; t.style.top = innerHeight / 2 + 'px'; t.dataset.dir = 'down'; $('calbg').style.setProperty('--cx', '50%'); $('calbg').style.setProperty('--cy', '50%');
     const rings = t.querySelectorAll('i'); players.forEach(p => { rings[p.i].style.display = aimers.includes(p) ? '' : 'none'; rings[p.i].style.setProperty('--p', 0); });
-    $('cbar').textContent = 'Point your phone at the dot and tap' + (aimers.length > 1 ? ' (both of you)' : '');
+    $('cbar').textContent = 'Raise your phone like you\u2019re aiming at the dot, then tap' + (aimers.length > 1 ? ' (both of you)' : '');
     $('ctarget').style.zIndex = 40; $('cbar').style.zIndex = 41; show('ctarget', true); show('cbar', true);
   });
 }
@@ -2774,7 +2774,7 @@ function pcalShow() {
   const rings = t.querySelectorAll('i');
   players.forEach(p => { rings[p.i].style.display = p.active ? '' : 'none'; rings[p.i].style.setProperty('--p', PC.got[PC.step]?.[p.i] ? 100 : 0); });
   const waiting = players.filter(p => p.active && !PC.got[PC.step]?.[p.i]).map(p => p.name);
-  $('cbar').textContent = (PC.step === 0 ? 'Hold your phone like a remote, point it at the dot and tap' : 'Turn toward this corner, only as far as feels comfy, and tap') + (needed().length > 1 && waiting.length ? ' · waiting for ' + waiting.join(' and ') : '') + ' · ' + (PC.step + 1) + ' of ' + PC_PTS.length;
+  $('cbar').textContent = (PC.step === 0 ? 'Hold your phone like a blaster, aim it at the dot and tap' : 'Raise and turn your phone so it feels like you\u2019re aiming at the dot, then tap') + (needed().length > 1 && waiting.length ? ' · waiting for ' + waiting.join(' and ') : '') + ' · ' + (PC.step + 1) + ' of ' + PC_PTS.length;
 }
 function phoneCalibrate() {
   S.phase = 'pcal'; PC.step = 0; PC.got = {};
