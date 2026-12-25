@@ -1625,7 +1625,7 @@ async function playStory6() {
     sfx.fridaMew(); await say('Frida', 'Meow.'); await wait(1000); if (ST.skip) return;
     sfx.mew(); await say('Meow', 'Mew.'); await wait(1100); if (ST.skip) return;
     $('cap').classList.remove('on'); sfx.purr(); await wait(1600); if (ST.skip) return;
-    if (await hasArt('../story6/end')) { p6('end', 'scale(1.06)', 'scale(1.0)', 6000, 900); await wait(1300); if (ST.skip) return; sfx.mew?.(); stamp('THE END!', 57, '#d6245e', 20, 'clamp(40px,6vw,104px)'); await wait(4200); }
+    if (await hasArt('../story6/end')) { p6('end', 'scale(1.06)', 'scale(1.0)', 6000, 900); await wait(1300); if (ST.skip) return; sfx.mew?.(); stamp('THE END!', 36, '#d6245e', 20, 'clamp(48px,7vw,124px)'); await wait(4200); }
     else { $('storyTitle').innerHTML = 'The End<small>Frida and the Demon Cats</small>'; anim($('storyTitle'), [{ opacity: 0 }, { opacity: 1 }], 900, { fill: 'forwards' }); await wait(3200); }
   } finally { storyOut(); }
 }
