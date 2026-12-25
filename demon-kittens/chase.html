@@ -114,8 +114,8 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
   // Main Street: a continuous row of angled storefronts on each curb, never the same shop twice in a row
   for (const sd of [-1, 1]) { let k = TOWN + 30 + (sd > 0 ? 8 : 0), last = '', n = 0;
     while (k < TRACK - DRAW - 75) { let nm; do nm = pick(SHOP3); while (nm === last); last = nm;
-      segs[k].props.push(bld('shops', nm, sd, 1.15, 2300)); k += (++n % 5 ? 11 : 24); } }
-  segs[TRACK - DRAW - 48].props.push(bld('shops', 'pizzeria', 1, 1.15, 2900));
+      segs[k].props.push(bld('shops', nm, sd, 1.75, 2300)); k += (++n % 5 ? 11 : 24); } }
+  segs[TRACK - DRAW - 48].props.push(bld('shops', 'pizzeria', 1, 1.75, 2900));
   segs.forEach((s, k) => {
     const st = stageAt(k);
     if (st === 0) {                               // forest road
@@ -125,7 +125,7 @@ const stageAt = i => i < OUT ? 0 : i < TOWN ? 1 : 2;
       if (k % 53 === 11) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall'])), x: 1.45 * side(), w: 1500 });
     } else if (st === 1) {                        // outskirts: cabins, lodges, mailboxes
       if (k % 5 === 0) s.props.push(tree(k, 1.6, 3.4, 1300, 2000));
-      if (k % 31 === 7) { const sd = side(); s.props.push(bld('houses', pick(HOUSE3), sd, rand(.7, 1.1), rand(3000, 3500))); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.15, w: 330 }); }
+      if (k % 31 === 7) { const sd = side(); s.props.push(bld('houses', pick(HOUSE3), sd, rand(1.5, 1.9), rand(3000, 3500))); s.props.push({ img: P('05-rural-mailbox'), x: sd * 1.25, w: 330 }); }
       if (k % 47 === 20) s.props.push({ img: P('02-cedar-lantern'), x: 1.2 * side(), w: 520 });
       if (k % 41 === 30) s.props.push({ img: P(pick(['10-cedar-rail-fence', '11-fieldstone-wall', ...ROCKS])), x: 1.5 * side(), w: 1300 });
     } else if (k < TRACK - DRAW - 5) {             // Main Street: shopfronts both sides, lamps, benches
