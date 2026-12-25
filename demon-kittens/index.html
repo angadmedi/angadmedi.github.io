@@ -830,7 +830,7 @@ function startPizza() {
   const li = LAYERS.findIndex(l => l.id === 'counter');
   const k = { type: 'pop', li, key: 'chef', x: 1160, clip: 400, w: 150, show: 1, slide: 0, ptop: 0, rise: 0, chef: true, big: false, hp: 1e9, state: 'rise', t: 0, idle: 1e9, seed: rand(0, 9) };
   kittens.push(k); S.pizza = { k, t: 0, next: 2.4, hits: 0 }; S.railGoal = k.x - VIEW.vw / 2; setTimeout(() => { S.railGoal = null; }, 1800);
-  music('tarantella', true); banner('LIGHTS ON!', 'Shoot the pizzas before they hit you!', 2600); setTimeout(() => SFX.cackle(), 400);
+  music('tarantella', true); banner('LIGHTS ON!', activePlayers().length > 1 ? 'Dao, drop the flashlight! Both of you: shoot the pizzas!' : 'Shoot the pizzas before they hit you!', 3000); setTimeout(() => SFX.cackle(), 400);
 }
 function pizzaTick(dt) {
   const P = S.pizza; if (!P) return;
@@ -1296,7 +1296,7 @@ function fire(p) {
   p.cross.animate([{ transform: `translate(${p.px.x}px,${p.px.y}px) scale(1.25)` }, { transform: `translate(${p.px.x}px,${p.px.y}px) scale(1)` }], { duration: 160 });
   p.cross.classList.add('shot'); clearTimeout(p.shotT); p.shotT = setTimeout(() => p.cross.classList.remove('shot'), 170);
   if (LV.nades && S.armed[p.i]) { throwNade(p, a.x, a.y); return; }
-  if (LV.dark && activePlayers().length > 1 && p === players[1]) { flare(p); return; }   // Dao holds the flashlight: his trigger is a camera-style flash
+  if (LV.dark && !S.lightsOn && activePlayers().length > 1 && p === players[1]) { flare(p); return; }   // Dao holds the flashlight: his trigger is a camera-style flash
   const shots = S.pfx.spread > 0 ? [[0, 0], [-.13, .02], [.13, .02]] : [[0, 0]];
   for (const [ox, oy] of shots) shoot(p, a.x + ox, a.y + oy, ox !== 0);
 }
@@ -3014,7 +3014,7 @@ function loop(now) {
     if (!p.active) continue;
     p.px.x = p.aim.x * .5 * innerWidth; p.px.y = -p.aim.y * .5 * innerHeight;
     p.cross.style.transform = `translate(${p.px.x}px,${p.px.y}px)`;
-    if (S.phase !== 'chase' && S.phase !== 'lake') p.cross.style.opacity = LV.dark && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
+    if (S.phase !== 'chase' && S.phase !== 'lake') p.cross.style.opacity = LV.dark && !S.lightsOn && p === players[1] && activePlayers().length > 1 ? 0 : '';   // Dao's aim is the flashlight beam
     const [sx, sy] = aimScene(p.aim);
     p.cross.classList.toggle('hot', S.phase === 'play' && !!((S.pizza && pizzaAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight)) || (S.meow && (fireAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight) || meowAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight))) || (S.keys && keysMine(p) && keysAt((p.aim.x + 1) / 2 * innerWidth, (1 - p.aim.y) / 2 * innerHeight)) || hitTest(sx, sy) || pickAt(sx, sy) || LV.nades && nadeOver(p, p.aim)));
     p.cross.classList.toggle('lost', S.mode === 'hand' && !p.tip);
