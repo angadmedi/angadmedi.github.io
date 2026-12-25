@@ -245,7 +245,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 </style>
 <div id="menu" class="title">
   <div id="tscene" aria-hidden="true"><div id="tzoom">
-    <img id="tbg" src="art/title/cover-wide.jpg" alt="" width="1920" height="1080">
+    <img id="tbg" src="art/title/cover-wide.jpg?v=3" alt="" width="1920" height="1080">
     <canvas id="tfx" width="1920" height="1080"></canvas>
   </div></div>
   <div id="tui">
@@ -363,10 +363,11 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 <div id="pause" class="overlay hidden">
   <div class="card">
     <h2>Paused</h2>
-    <label class="sl">Steadiness <input id="stIn" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut">0.40</output></label>
+    <label class="sl"><span style="color:#ff6fa8">Janet</span>&nbsp;steadiness <input id="stIn" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut">0.40</output></label>
+    <label class="sl"><span style="color:#25e3ed">Dao</span>&nbsp;steadiness <input id="stInB" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOutB">0.40</output></label>
     <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
     <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
-    <p class="small">More steadiness means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
+    <p class="small">Each player has their own steadiness: more means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
     <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button><button class="ghost musicBtn">Music: on</button></div>
   </div>
 </div>
@@ -679,8 +680,8 @@ const players = [['Janet', '#ff6fa8', 'rgba(255,111,168,A)', 0xff6fa8], ['Dao', 
   i, name, col, rgba, active: false, fX: new OneEuro(), fY: new OneEuro(), fYaw: new OneEuro(), fPitch: new OneEuro(), dir: null, dir0: { yaw: 0, pitch: 0 }, lastPitch: null, lastFire: 0, center: { x: .5, y: .5 }, raw: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, px: { x: 0, y: 0 }, hist: [],
   armed: true, base: .8, thumb: 1, tip: null, lastSeen: 0, prev: null, calT: 0, acc: [], joinT: 0, cross: $('cross' + i), kick: 0, wrist: null
 }));
-function setSteady(v) { CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; players.forEach(p => { for (const f of [p.fX, p.fY, p.fYaw, p.fPitch]) { f.minCut = a; f.beta = b; } }); }
-setSteady(.4);
+function setSteady(v, who) { if (who == null) CFG.steady = v; const a = 2 - v * 1.8, b = 3 - v * 2.7; players.forEach(p => { if (who != null && p.i !== who) return; p.steady = v; for (const f of [p.fX, p.fY, p.fYaw, p.fPitch]) { f.minCut = a; f.beta = b; } }); }
+setSteady(.4); [0, 1].forEach(i => { try { const v = localStorage.getItem('dk-st' + i); if (v != null) setSteady(+v, i); } catch (er) {} });
 
 /* ---------- game state ---------- */
 const S = { pfx: { freeze: 0, spread: 0, treat: 0 }, nPlayers: 1, phase: 'menu', mode: 'mouse', score: 0, wave: 0, lives: 5, best: 0, shake: 0, t: 0, overAt: 0, combo: 0, lastKill: 0, waveWait: 0, railGoal: null };
@@ -1185,6 +1186,7 @@ function hudOn(on) {
 function startGame(n = LV.n) {
   if (S.ch3 && arguments.length === 0) return startChase();
   if (n === 1 && !BRIEFED.has('l1')) { BRIEFED.add('l1'); brief('l1').then(() => startGame(1)); return; }
+  if (S.mode === 'phone' && !CALDONE.has(n)) { CALDONE.add(n); ['over', 'pause', 'lvlEnd'].forEach(id => show(id, false)); clearKittens(); clearPickups(); phoneCalibrate().then(() => startGame(n)); return; }
   endPractice(); show('cbar', false); setLevel(n);
   clearKittens(); resetFrida(); clearPickups(); parts.length = 0;
   S.pizza = null; pizzas.length = 0; S.keys = null; S.meow = null; fires.length = 0;
@@ -1198,6 +1200,7 @@ function startGame(n = LV.n) {
 }
 /* ---------- instruction screens: everyone shoots UNDERSTOOD before the level starts ---------- */
 const BRIEFED = new Set();
+const CALDONE = new Set(); // levels calibrated this run: phones calibrate once before each level
 let BR = null;
 function briefContent(kind, two, mouse) {
   const holdCards = [[1, 'hold', '', 'Hold your phone flat like a TV remote, top edge pointing at the TV'], [0, 'photo', '', 'Not upright, like you\u2019re taking a photo'], [0, 'tilt', '', 'Don\u2019t tilt it up at the ceiling. Keep it level']];
@@ -1627,7 +1630,8 @@ function chaseRoles() {
   return { two, driver: two ? players[0] : null, shooter: two ? players[1] : act[0] || players[0] };
 }
 function startChase() {
-  if (!BRIEFED.has('drive')) { BRIEFED.add('drive'); stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); brief('drive').then(() => S.mode === 'phone' ? quickCenter('chase').then(startChase) : startChase()); return; }
+  if (!BRIEFED.has('drive')) { BRIEFED.add('drive'); stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); brief('drive').then(startChase); return; }
+  if (S.mode === 'phone' && !CALDONE.has('chase')) { CALDONE.add('chase'); stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); quickCenter('chase').then(startChase); return; }
   stopChase(); show('lvlEnd', false); show('over', false); hudOn(false); clearKittens(); clearPickups(); S.lvl3 = false;
   S.phase = 'chase'; music('surf', true);
   const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
@@ -1679,7 +1683,8 @@ addEventListener('message', e => {
 /* ---------- Over Mirror Lake: split screen, each phone flies its own jet pack and fires on Meow ---------- */
 let lakeFrame = null;
 function startLake() {
-  if (!BRIEFED.has('fly')) { BRIEFED.add('fly'); clearKittens(); clearPickups(); brief('fly').then(() => S.mode === 'phone' ? quickCenter('lake').then(startLake) : startLake()); return; }
+  if (!BRIEFED.has('fly')) { BRIEFED.add('fly'); clearKittens(); clearPickups(); brief('fly').then(startLake); return; }
+  if (S.mode === 'phone' && !CALDONE.has('lake')) { CALDONE.add('lake'); clearKittens(); clearPickups(); quickCenter('lake').then(startLake); return; }
   stopLake(); clearKittens(); clearPickups(); S.phase = 'lake'; music('sky', true);
   const mouse = S.mode === 'mouse';
   lakeFrame = document.createElement('iframe');
@@ -2121,7 +2126,7 @@ function trackHands(now) {
     }
     if (!p.mx) defaultModel(p);
     const am = modelAim(p), tx = clamp(am.x, -1.05, 1.05), ty = clamp(am.y, -1.05, 1.05);
-    const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .004 + CFG.steady * .02;
+    const dx = tx - p.raw.x, dy = ty - p.raw.y, dd = Math.hypot(dx, dy), dz = .004 + (p.steady ?? CFG.steady) * .02;
     if (dd > dz) { const k = (dd - dz) / dd; p.raw.x += dx * k; p.raw.y += dy * k; }
     // thumb trigger with a self-adjusting baseline so it never gets stuck
     trigger(p, now);
@@ -2700,7 +2705,9 @@ async function startFromLobby() {
   if (!NET.conns.some(c => c?.open)) return;
   show('lobby', false); players.forEach(p => p.active = !!NET.conns[p.i]?.open);
   players.forEach(p => { if (p.phone?.ok) { p.phone.y0 = p.phone.yaw; p.phone.p0 = p.phone.pitch; } });
+  CALDONE.clear();
   if (!await phoneCalibrate()) return;
+  CALDONE.add(LV.n);
   S.phase = 'story'; await maybeStory();
   startGame();
 }
@@ -2804,7 +2811,8 @@ $('goPhone').onclick = () => titleLaunch(() => { closePanels(); A().resume?.(); 
 /* ---------- menus ---------- */
 const syncSl = (ids, outs, v, fmt) => { ids.forEach(i => $(i).value = v); outs.forEach(i => $(i).textContent = fmt(v)); };
 ['gainIn', 'gainIn2'].forEach(id => $(id).addEventListener('input', e => { CFG.gain = +e.target.value; CFG.dirGain = CFG.gain * .75; try { localStorage.setItem('dk-gain', CFG.gain); } catch (er) {} syncSl(['gainIn', 'gainIn2'], ['gainOut', 'gainOut2'], CFG.gain, v => v.toFixed(1)); }));
-['stIn', 'stIn0'].forEach(id => $(id).addEventListener('input', e => { setSteady(+e.target.value); syncSl(['stIn', 'stIn0'], ['stOut', 'stOut0'], CFG.steady, v => v.toFixed(2)); }));
+[['stIn', 'stOut', 0], ['stInB', 'stOutB', 1]].forEach(([id, out, i]) => { const el = $(id), o = $(out), put = v => { el.value = v; o.textContent = (+v).toFixed(2); }; put(players[i].steady ?? .4); el.addEventListener('input', e => { const v = +e.target.value; setSteady(v, i); o.textContent = v.toFixed(2); try { localStorage.setItem('dk-st' + i, v); } catch (er) {} }); });
+$('stIn0').addEventListener('input', e => { setSteady(+e.target.value); $('stOut0').textContent = (+e.target.value).toFixed(2); });
 $('trigIn').addEventListener('input', e => { CFG.ratio = +e.target.value; $('trigOut').textContent = CFG.ratio.toFixed(2); });
 async function maybeStory() { if (S.ch3) { if (!ST.seen3) await playStory3(); return; } if (LV.n === 4) { if (!ST.seen4) await playStory4(); return; } if (LV.n === 5) { if (!ST.seen5) await playStory5(); return; } if (LV.n === 2) { if (!ST.seen2) await playStory2(); } else if (!ST.seen) await playStory(); }
 document.querySelectorAll('.chip').forEach(b => b.onclick = () => { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); S.ch3 = b.dataset.lv === '3'; setLevel(S.ch3 ? 2 : +b.dataset.lv); });
