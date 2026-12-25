@@ -33,12 +33,21 @@ nav button:disabled{opacity:.35;cursor:default}
 #count{min-width:120px;text-align:center;font-size:16px;opacity:.9}
 .hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);font-size:13px;opacity:.6;pointer-events:none;transition:opacity .6s}
 @media (max-width:640px){.title{display:none}}
+.arw{position:fixed;top:0;bottom:0;width:11vw;min-width:70px;border:0;background:none;padding:0;cursor:pointer;z-index:6;display:flex;align-items:center;opacity:0;transition:opacity .25s}
+.arw.l{left:0;justify-content:flex-start;padding-left:2.2vw}
+.arw.r{right:0;justify-content:flex-end;padding-right:2.2vw}
+.arw svg{width:clamp(34px,3.4vw,58px);height:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.arw:hover,.arw:focus-visible{opacity:1}
+.arw:disabled{display:none}
+@media (hover:none){.arw{display:none}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:400 28px "Luckiest Guy",sans-serif;color:#ffd84a;z-index:9;background:#1d0b26;transition:opacity .4s}
 </style>
 </head>
 <body>
 <div id="glow"></div>
 <div id="stage"><div id="book"></div></div>
+<button class="arw l" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 48" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4L6 24l12 20"/></svg></button>
+<button class="arw r" id="next" aria-label="Next page"><svg viewBox="0 0 24 48" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l12 20L6 44"/></svg></button>
 <div id="load">Loading the comic…</div>
 <script src="page-flip.browser.js"></script>
 <script>
@@ -79,7 +88,11 @@ function update() {
   if (land) { if (i === 0) dx = cur.w / 2; else if (i >= n - 1) dx = -cur.w / 2; else across = 2; }
   g.style.setProperty('--gw', (cur.w * across * 1.3) + 'px'); g.style.setProperty('--gh', (cur.h * 1.15) + 'px');
   g.style.left = 'calc(50% + ' + dx + 'px)';
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i >= n - (land ? 2 : 1) && !(land && i === 0);
 }
+document.getElementById('prev').onclick = () => pf.flipPrev();
+document.getElementById('next').onclick = () => pf.flipNext();
 addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); pf.flipNext(); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); pf.flipPrev(); }
