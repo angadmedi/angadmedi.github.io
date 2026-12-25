@@ -162,7 +162,7 @@ function spawn() {
     if (on) ents.push({ type: 'car', on: 1, z, x: LANEX[0], vz: -MAXV * rand(.3, .45), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-front.webp' });
     else ents.push({ type: 'car', z, x: LANEX[1 + Math.floor(Math.random() * 2)], vz: MAXV * rand(.35, .55), w: 1150, hp: 99, t: 0, img: 'lp/cars/' + car + '-rear.webp' });
   }
-  spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3);
+  spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3) * (Q.get('coop') === '1' ? .65 : 1);
   const e = ents[ents.length - 1]; if (Math.random() < .45) navSay(...({ runner: ['Kitten in road.', '⚠'], flyer: ['Kitten above road.', '⚠'], car: e.on ? ['Oncoming traffic. They look upset.', '⚠'] : ['Slow traffic ahead. You will not like this.', '🚗'] })[e.type]);
 }
 

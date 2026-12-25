@@ -702,7 +702,8 @@ function resetFrida() { Object.assign(frida, { state: LV.frida ? 'sofa' : 'gone'
 const KH = 1.32; // kitten image height / width
 const busySpots = new Set();
 function freeSpots() { const out = []; LAYERS.forEach((l, li) => l.pops.forEach((s, si) => { const key = li + ':' + si; if (!busySpots.has(key)) out.push({ li, s, key }); })); return out; }
-function waveSpeed() { return 1 + (S.wave - 1) * .15; }
+function coop() { return S.mode !== 'mouse' && activePlayers().length > 1; }   // two phones: a tougher game
+function waveSpeed() { return (1 + (S.wave - 1) * .15) * (coop() ? 1.2 : 1); }
 function spawn(big) {
   if (big === 'boss') return spawnBoss();
   const w = S.wave, r = Math.random(), spots = freeSpots();
@@ -853,7 +854,7 @@ const splats = [];
 /* ---------- Chapter 6 finale: Meow Tse Tung in the sky. He swoops around and throws fireballs at the screen. ---------- */
 const fires = [], MEOW_FR = { w: 350, h: 363, n: 6 };
 function startMeow() {
-  const two = activePlayers().length > 1, hp = two ? 70 : 50;
+  const two = activePlayers().length > 1, hp = two ? 95 : 50;
   S.meow = { x: VIEW.rail + VIEW.vw / 2, y: SH * .45, w: 390, hp, max: hp, t: 0, next: 3, frame: 0, act: null, actT: 0, flash: 0 };
   SFX.laugh?.(.8); sfx.jet();
   banner('MEOW TSE TUNG!', 'Shoot him · shoot his fireballs before they hit you', 3000);
@@ -1166,8 +1167,9 @@ function startWave(n) {
   if (w.pizza) { hud(); startPizza(); return; }
   if (w.meow) { queue = []; spawnT = 3; hud(); startMeow(); return; }
   if (w.keys) { for (let i = 0; i < w.n; i++) queue.push(false); spawnT = 3; hud(); startKeys(); return; }
-  for (let i = 0; i < w.n; i++) queue.push(false);
-  for (let i = 0; i < w.big; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
+  const nk = coop() ? Math.round(w.n * 1.5) : w.n, nb = (w.big || 0) + (coop() ? 1 : 0);
+  for (let i = 0; i < nk; i++) queue.push(false);
+  for (let i = 0; i < nb; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
   if (w.boss) queue.unshift('boss');
   spawnT = 1.2; banner('Wave ' + n, n === WAVES.length ? (LV.n === 1 ? 'Protect Frida!' : 'Final wave') : null); SFX.drum(); setTimeout(() => SFX.cackle(), 500); hud();
 }
@@ -1629,7 +1631,7 @@ function startChase() {
   S.phase = 'chase'; music('surf', true);
   const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
   chaseFrame = document.createElement('iframe');
-  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1) + '&v=' + Date.now();
+  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1) + '&coop=' + (two && !mouse ? 1 : 0) + '&v=' + Date.now();
   Object.assign(chaseFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#120a18' });
   document.body.append(chaseFrame);
   document.body.classList.add('chasing'); document.body.classList.toggle('solo', !two);   // one player = Dao shooting, Janet auto-drives
@@ -1748,7 +1750,7 @@ async function bossCutscene() {
 }
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
-  const two = activePlayers().length > 1, hp = two ? 56 : 40;
+  const two = activePlayers().length > 1, hp = two ? 80 : 40;
   const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0, dashT: 1.5, tx: 1703, hop: 0, guardT: .5, ang: 0 };
   kittens.push(k); music('tuba', true); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
   S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
@@ -2983,7 +2985,7 @@ function loop(now) {
   // waves
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
-    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3); } }
+    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0) + (coop() ? 2 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3) * (coop() ? .7 : 1); } }
     else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else if (LV.n >= 4) { /* the finale ends this level */ } else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'Let’s drive!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else if (LV.n === 5 && S.wave === WAVES.length - 1) keysCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);

@@ -56,7 +56,7 @@ function focal(v) { return v.w * 3.6; }   // a target 1 unit off-centre at z=10 
 function start(act) {
   S.act = act && act.length ? act : [0];
   const two = S.act.length > 1;
-  Object.assign(S, { on: true, t: 0, hp: two ? 16 : 12, max: two ? 16 : 12, hearts: 5, shots: [], fires: [], parts: [], taunt: { txt: 'CATCH ME IF YOU CAN!', t: 2.4 }, flash: 0, over: false, endT: 0 });
+  Object.assign(S, { on: true, t: 0, hp: two ? 22 : 12, max: two ? 22 : 12, hearts: 5, shots: [], fires: [], parts: [], taunt: { txt: 'CATCH ME IF YOU CAN!', t: 2.4 }, flash: 0, over: false, endT: 0 });
   Object.assign(M, { x: 0, y: .05, z: 10, tx: 0, ty: 0, wanderT: 1.5, dodgeCd: 0, dodgeT: 0, throwT: 3.5, flash: 0, act: null, down: 0 });
   P.forEach((p, k) => Object.assign(p, { x: two ? (k ? .35 : -.35) : 0, y: 0, tx: 0, ty: 0, cool: 0, hurtT: 0 }));
   $('start').classList.add('hidden'); audio();
