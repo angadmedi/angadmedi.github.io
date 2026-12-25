@@ -212,6 +212,16 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 @keyframes tpop{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
 
 #menu.launch #tui{opacity:0}
+#menu .tpromo{position:absolute;right:calc(90*var(--u));top:calc(250*var(--u));width:calc(430*var(--u));display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:#fff4df;background:linear-gradient(180deg,rgba(42,22,56,.92),rgba(26,15,42,.94));border:calc(5*var(--u)) solid #1a0f2a;border-radius:calc(34*var(--u));padding:calc(28*var(--u)) calc(30*var(--u)) calc(30*var(--u));box-shadow:0 calc(14*var(--u)) 0 #1a0f2a,0 calc(30*var(--u)) calc(60*var(--u)) rgba(0,0,0,.5);transform:rotate(2deg);transition:transform .2s}
+#menu .tpromo:hover,#menu .tpromo:focus-visible{transform:rotate(0deg) scale(1.03)}
+#menu .tpromo img{width:calc(250*var(--u));height:auto;border-radius:calc(12*var(--u));border:calc(4*var(--u)) solid #fff4df;box-shadow:0 calc(10*var(--u)) calc(24*var(--u)) rgba(0,0,0,.5);transform:rotate(-3deg)}
+#menu .tpk{position:absolute;top:calc(-26*var(--u));left:calc(-26*var(--u));background:#ffd84a;color:#3a1640;font:400 calc(34*var(--u))/1 "Luckiest Guy",sans-serif;padding:calc(14*var(--u)) calc(20*var(--u)) calc(8*var(--u));border-radius:calc(16*var(--u));border:calc(4*var(--u)) solid #1a0f2a;transform:rotate(-10deg)}
+#menu .tph{font:400 calc(52*var(--u))/1.02 "Luckiest Guy",sans-serif;color:#fff;text-shadow:0 calc(5*var(--u)) 0 #1a0f2a;margin-top:calc(26*var(--u))}
+#menu .tps{font-size:calc(26*var(--u));opacity:.85;margin-top:calc(8*var(--u))}
+#menu .tpb{margin-top:calc(22*var(--u));width:100%;display:flex;align-items:center;justify-content:center;gap:calc(14*var(--u));font:400 calc(40*var(--u))/1 "Luckiest Guy",sans-serif;color:#3a1640;background:linear-gradient(#fff0a8,#ffd84a);border:calc(4*var(--u)) solid #1a0f2a;border-radius:calc(24*var(--u));padding:calc(22*var(--u)) 0 calc(16*var(--u));box-shadow:0 calc(9*var(--u)) 0 #1a0f2a}
+#menu .tpb i{font-style:normal}
+#menu .tcomicm{display:none;text-align:center;text-decoration:none;color:#ffd84a}
+
 /* narrow / portrait: cabin above, controls lower centre */
 @media (max-aspect-ratio:4/3){
   #menu.title{--u:calc(100vw/1100)}
@@ -221,6 +231,8 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
   #menu .tbtn{font-size:clamp(18px,5vw,26px);min-height:60px;border-radius:20px;padding:0 24px}
   #menu .tbtn i{width:14px;height:14px;border-width:0 5px 5px 0}
   #menu .tgear{right:16px;top:16px}
+  #menu .tpromo{display:none}
+  #menu .tcomicm{display:block}
 }
 @media (prefers-reduced-motion:reduce){#tzoom{transition:none}}
 </style>
@@ -234,8 +246,15 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
         <div class="tbtns">
       <button class="tbtn pink" id="goPhone"><span>Play with phone blasters</span><i aria-hidden="true"></i></button>
       <button class="tbtn cyan" id="goMouse"><span>Mouse or touch</span><i aria-hidden="true"></i></button>
-      <div class="trow"><button class="tlink" id="openHow">How to play</button><a class="tlink" id="readComic" href="comic/">Read the comic</a></div>
+      <button class="tlink" id="openHow">How to play</button><a class="tlink tcomicm" href="comic/">Read the comic book &rarr;</a>
     </div>
+    <a class="tpromo" id="readComic" href="comic/" aria-label="Read the comic book">
+      <img src="comic/cover.webp" alt="" width="400" height="600">
+      <span class="tpk">New!</span>
+      <span class="tph">Read the comic book</span>
+      <span class="tps">The whole adventure, page by page</span>
+      <span class="tpb">Read the comic <i aria-hidden="true">&rarr;</i></span>
+    </a>
     <button class="tgear" id="openSet" aria-label="Settings"><img src="art/title/gear.png" alt=""></button>
   </div>
 
