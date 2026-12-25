@@ -870,9 +870,9 @@ function pizzaTick(dt) {
   const REL = (3 + 2) / KIT.hz;   // wind-up frames before the paw lets go
   if (P.next <= REL && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'chefthrow', forceT0: S.t, forceUntil: S.t + KIT.clips.chefthrow.dur }); }
   if (P.next <= 0) {
-    P.wind = false; P.next = Math.max(.5, 1.15 - el * .018) * rand(.85, 1.15) * (coop() ? .8 : 1);
-    const n = el > 25 && Math.random() < .25 ? 3 : el > 8 && Math.random() < .4 ? 2 : 1;
-    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.0, 1.8 - el * .02), rot: rand(0, 6), spin: rand(-7, 7) });
+    P.wind = false; P.next = Math.max(.62, 1.25 - el * .016) * rand(.85, 1.15) * (coop() ? .85 : 1);
+    const n = el > 30 && Math.random() < .15 ? 3 : el > 10 && Math.random() < .3 ? 2 : 1;
+    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.15, 1.9 - el * .018), rot: rand(0, 6), spin: rand(-7, 7) });
     SFX.flutter?.();
   }
   for (let i = pizzas.length - 1; i >= 0; i--) {
