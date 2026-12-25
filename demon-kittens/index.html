@@ -348,7 +348,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 #calbg canvas{position:absolute;inset:0;width:100%;height:100%}
 #calbg .calt{position:absolute;left:0;right:0;top:62%;text-align:center;font:400 clamp(48px,7vw,120px)/1 "Luckiest Guy",system-ui;letter-spacing:.04em;text-transform:uppercase;color:#ffe14d;-webkit-text-stroke:3px #1a0726;paint-order:stroke fill;text-shadow:0 6px 0 #d6245e,0 0 40px rgba(200,75,255,.7)}
 body:has(#calbg:not(.hidden)) #ctarget{z-index:40!important}
-body:has(#calbg:not(.hidden)) #cbar{z-index:41!important;top:auto;bottom:11%;font:400 clamp(20px,1.9vw,34px)/1.3 "Orelega One",serif;color:#e9d4ff}
+body:has(#calbg:not(.hidden)) #cbar{z-index:41!important;top:auto;bottom:11%;font:400 clamp(20px,1.9vw,34px)/1.3 "Orelega One",serif;color:#e9d4ff;max-width:min(92vw,42ch);text-wrap:balance}
 #ctarget .carrow{position:absolute;left:50%;top:-78px;width:0;height:0;margin-left:-16px;border-left:16px solid transparent;border-right:16px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 0 8px rgba(255,255,255,.8));animation:cbounce .7s ease-in-out infinite alternate}
 #ctarget .carrow::before{content:"";position:absolute;left:-5px;top:-48px;width:10px;height:24px;background:#fff;border-radius:4px 4px 0 0}
 #ctarget[data-dir="up"] .carrow{top:auto;bottom:-78px;transform:rotate(180deg);animation-name:cbounceU}
