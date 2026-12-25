@@ -824,7 +824,7 @@ function drawKitten(k, dark) {
   if (warn) { g2.fillStyle = '#ff3b4a'; g2.font = `${Math.max(28, w * .35)}px "Luckiest Guy", sans-serif`; g2.textAlign = 'center'; g2.fillText('!', (x0 + x1) / 2, top - 6 + Math.sin(k.seed * 20) * 3); }
 }
 /* ---------- Mr. Mike's finale: lights on, a chef kitty behind the counter hurls pizzas. Shoot them down until it gives up. ---------- */
-const pizzas = [], PIZZA_TIME = 40;
+const pizzas = [], PIZZA_TIME = 45;
 function startPizza() {
   S.lightsOn = true; S.flare = .5; SFX.thud(); setTimeout(() => SFX.thud(), 120);
   const li = LAYERS.findIndex(l => l.id === 'counter');
@@ -840,9 +840,9 @@ function pizzaTick(dt) {
   const REL = (3 + 2) / KIT.hz;   // wind-up frames before the paw lets go
   if (P.next <= REL && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'chefthrow', forceT0: S.t, forceUntil: S.t + KIT.clips.chefthrow.dur }); }
   if (P.next <= 0) {
-    P.wind = false; P.next = Math.max(.75, 1.5 - el * .02) * rand(.85, 1.15);
-    const n = el > 15 && Math.random() < .3 ? 2 : 1;
-    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.3, 2.2 - el * .022), rot: rand(0, 6), spin: rand(-7, 7) });
+    P.wind = false; P.next = Math.max(.5, 1.15 - el * .018) * rand(.85, 1.15) * (coop() ? .8 : 1);
+    const n = el > 25 && Math.random() < .25 ? 3 : el > 8 && Math.random() < .4 ? 2 : 1;
+    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.0, 1.8 - el * .02), rot: rand(0, 6), spin: rand(-7, 7) });
     SFX.flutter?.();
   }
   for (let i = pizzas.length - 1; i >= 0; i--) {
@@ -1000,7 +1000,7 @@ function pizzaPos(z) {
   const t = Math.max(0, z.t), [sx, sy] = toScreen(z.x0, z.y0), e = t ** 1.5;
   return { x: sx + (z.ex - sx) * e, y: sy + (z.ey - sy) * e - Math.sin(Math.PI * t) * innerHeight * .16, r: 10 + (Math.min(innerWidth, innerHeight) * .24 - 10) * t ** 2.2 };
 }
-function pizzaAt(sx, sy) { for (let i = pizzas.length - 1; i >= 0; i--) { const z = pizzas[i]; if (z.t < .08) continue; const q = pizzaPos(z); if ((sx - q.x) ** 2 + (sy - q.y) ** 2 < (q.r * 1.25 + 14) ** 2) return z; } return null; }
+function pizzaAt(sx, sy) { for (let i = pizzas.length - 1; i >= 0; i--) { const z = pizzas[i]; if (z.t < .08) continue; const q = pizzaPos(z); if ((sx - q.x) ** 2 + (sy - q.y) ** 2 < (q.r * 1.1 + 8) ** 2) return z; } return null; }
 function smashPizza(z, sx, sy) {
   pizzas.splice(pizzas.indexOf(z), 1); S.pizza.hits++; S.score += 150; hud(); sfx.hit();
   const [x, y] = toScene(sx, sy); burst(x, y, 18, ['#ffd86a', '#c8341f', '#e3a04a', '#fff3c4'], 320, .6);
