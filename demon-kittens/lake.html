@@ -56,7 +56,7 @@ function focal(v) { return v.w * 3.6; }   // a target 1 unit off-centre at z=10 
 function start(act) {
   S.act = act && act.length ? act : [0];
   const two = S.act.length > 1;
-  Object.assign(S, { on: true, t: 0, hp: two ? 22 : 12, max: two ? 22 : 12, hearts: 5, shots: [], fires: [], parts: [], taunt: { txt: 'CATCH ME IF YOU CAN!', t: 2.4 }, pops: [], barT: 0, flash: 0, over: false, endT: 0 });
+  Object.assign(S, { on: true, t: 0, hp: Math.round((two ? 22 : 12) * easeF()), max: Math.round((two ? 22 : 12) * easeF()), hearts: 5, shots: [], fires: [], parts: [], taunt: { txt: 'CATCH ME IF YOU CAN!', t: 2.4 }, pops: [], barT: 0, flash: 0, over: false, endT: 0 });
   Object.assign(M, { x: 0, y: .05, z: 10, tx: 0, ty: 0, wanderT: 1.5, dodgeCd: 0, dodgeT: 0, throwT: 3.5, flash: 0, act: null, down: 0 });
   P.forEach((p, k) => Object.assign(p, { x: two ? (k ? .35 : -.35) : 0, y: 0, tx: 0, ty: 0, cool: 0, hurtT: 0 }));
   $('start').classList.add('hidden'); audio();
@@ -78,8 +78,9 @@ function fire(i) {
 }
 
 function hurt() { if (S.over) return; S.hearts--; S.flash = .5; SND.hurt(); if (S.hearts <= 0) end(false); }
+let FAILS = +(Q.get('fails') || 0); const easeF = () => Math.max(.6, 1 - .1 * FAILS);   // each loss makes the retry 10% easier
 function end(won) {
-  if (S.over) return; S.over = true; S.endT = 0; S.won = won;
+  if (S.over) return; S.over = true; if (!won) FAILS++; S.endT = 0; S.won = won;
   if (won) { SND.win(); S.taunt = { txt: 'GOT HIM!', t: 9, col: '#ffd84a' }; M.down = 1; for (let k = 0; k < 60; k++) S.parts.push({ x: M.x, y: M.y, z: M.z, vx: rand(-1.4, 1.4), vy: rand(-1.4, 1.6), vz: rand(-3, 3), life: rand(.7, 1.4), col: ['#c84bff', '#ff6fa8', '#ffd84a', '#fff'][k % 4] }); }
   else S.taunt = { txt: 'HE GOT AWAY…', t: 9, col: '#fff' };
   setTimeout(() => { if (EMBED) parent.postMessage({ t: 'lakeDone', won }, '*'); else { S.on = false; $('start').classList.remove('hidden'); } }, won ? 2600 : 2000);
@@ -99,7 +100,7 @@ function update(dt) {
     }
     M.z = 10 + Math.sin(S.t * .7) * 1.1;
     const rage = 1 - S.hp / S.max;
-    if ((M.throwT -= dt) <= 0 && !M.act) { M.act = { t: 0 }; M.throwT = rand(2.6, 3.8) - rage * 1.2; }
+    if ((M.throwT -= dt) <= 0 && !M.act) { M.act = { t: 0 }; M.throwT = (rand(2.6, 3.8) - rage * 1.2) / easeF(); }
     if (M.act) { M.act.t += dt; if (M.act.t > .42 && !M.act.thrown) { M.act.thrown = 1; const tgt = P[S.act[Math.floor(Math.random() * S.act.length)]]; SND.throw(); S.fires.push({ x: M.x, y: M.y + .05, z: M.z - .5, sx: M.x, sy: M.y + .05, tx: tgt.x, ty: tgt.y, t: 0, dur: 1.7 - rage * .4 }); } if (M.act.t > .9) M.act = null; }
   } else { M.y -= dt * (M.down ? 1.6 : 0); M.z += dt * (S.won ? 0 : 6); }
   // shots fly straight ahead from where you were when you fired

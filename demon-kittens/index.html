@@ -733,7 +733,10 @@ const KH = 1.32; // kitten image height / width
 const busySpots = new Set();
 function freeSpots() { const out = []; LAYERS.forEach((l, li) => l.pops.forEach((s, si) => { const key = li + ':' + si; if (!busySpots.has(key)) out.push({ li, s, key }); })); return out; }
 function coop() { return S.mode !== 'mouse' && activePlayers().length > 1; }   // two phones: a tougher game
-function waveSpeed() { return (1 + (S.wave - 1) * .15) * (coop() ? 1.2 : 1); }
+// quiet catch-up: each loss on a level makes the retry 10% easier (up to 40%); clearing the level resets it
+const FAILS = {};
+function easeF() { return Math.max(.6, 1 - .1 * (FAILS[LV.n] || 0)); }
+function waveSpeed() { return (1 + (S.wave - 1) * .15) * (coop() ? 1.2 : 1) * easeF(); }
 function spawn(big) {
   if (big === 'boss') return spawnBoss();
   const w = S.wave, r = Math.random(), spots = freeSpots();
@@ -870,9 +873,9 @@ function pizzaTick(dt) {
   const REL = (3 + 2) / KIT.hz;   // wind-up frames before the paw lets go
   if (P.next <= REL && !P.wind) { P.wind = true; Object.assign(k, { forceClip: 'chefthrow', forceT0: S.t, forceUntil: S.t + KIT.clips.chefthrow.dur }); }
   if (P.next <= 0) {
-    P.wind = false; P.next = Math.max(.62, 1.25 - el * .016) * rand(.85, 1.15) * (coop() ? .85 : 1);
+    P.wind = false; P.next = Math.max(.62, 1.25 - el * .016) * rand(.85, 1.15) * (coop() ? .85 : 1) / easeF();
     const n = el > 30 && Math.random() < .15 ? 3 : el > 10 && Math.random() < .3 ? 2 : 1;
-    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.15, 1.9 - el * .018), rot: rand(0, 6), spin: rand(-7, 7) });
+    for (let i = 0; i < n; i++) pizzas.push({ x0: k.x + k.w * .1 + rand(-10, 10), y0: k.clip - k.w * KH * .62, ex: rand(.2, .8) * innerWidth, ey: rand(.45, .8) * innerHeight, t: -i * .25, dur: Math.max(1.15, 1.9 - el * .018) / easeF(), rot: rand(0, 6), spin: rand(-7, 7) });
     SFX.flutter?.();
   }
   for (let i = pizzas.length - 1; i >= 0; i--) {
@@ -884,7 +887,7 @@ const splats = [];
 /* ---------- Chapter 6 finale: Meow Tse Tung in the sky. He swoops around and throws fireballs at the screen. ---------- */
 const fires = [], MEOW_FR = { w: 350, h: 363, n: 6 };
 function startMeow() {
-  const two = activePlayers().length > 1, hp = two ? 95 : 50;
+  const two = activePlayers().length > 1, hp = Math.round((two ? 95 : 50) * easeF());
   S.meow = { x: VIEW.rail + VIEW.vw / 2, y: SH * .45, w: 390, hp, max: hp, t: 0, next: 3, frame: 0, act: null, actT: 0, flash: 0 };
   SFX.laugh?.(.8); sfx.jet();
   banner('MEOW TSE TUNG!', 'Shoot him · shoot his fireballs before they hit you', 3000);
@@ -974,7 +977,7 @@ const KEYS_TIME_TWO = 45, KEYS_TIME_SOLO = 30;
 let KEYS_TIME = 45;
 function keysSolo() { return activePlayers().length < 2; }   // one player: floatier keys, a bigger target, a shorter round, a thinner swarm
 function startKeys() {
-  const two = activePlayers().length > 1; KEYS_TIME = two ? KEYS_TIME_TWO : KEYS_TIME_SOLO;
+  const two = activePlayers().length > 1; KEYS_TIME = Math.round((two ? KEYS_TIME_TWO : KEYS_TIME_SOLO) * easeF());
   S.keys = { hold: 0, x: VIEW.rail + VIEW.vw / 2, y: SH * .95, vx: rand(-60, 60), vy: -900, rot: 0, vr: 4, t: 0, turn: 1, bounces: 0, glow: 0 };
   music('disco', true); SFX.whoosh?.();
   banner('KEEP THE KEYS UP!', two ? 'Take turns: only shoot the keys when they glow your colour' : 'Shoot the keys to bounce them back up', 3000);
@@ -1199,7 +1202,7 @@ function startWave(n) {
   if (w.pizza) { hud(); startPizza(); return; }
   if (w.meow) { queue = []; spawnT = 3; hud(); startMeow(); return; }
   if (w.keys) { for (let i = 0; i < w.n; i++) queue.push(false); spawnT = 3; hud(); startKeys(); return; }
-  const nk = coop() ? Math.round(w.n * 1.5) : w.n, nb = (w.big || 0) + (coop() ? 1 : 0);
+  const nk = Math.max(1, Math.round((coop() ? w.n * 1.5 : w.n) * easeF())), nb = (w.big || 0) + (coop() ? 1 : 0);
   for (let i = 0; i < nk; i++) queue.push(false);
   for (let i = 0; i < nb; i++) queue.splice(Math.floor(Math.random() * queue.length), 0, true);
   if (w.boss) queue.unshift('boss');
@@ -1281,6 +1284,7 @@ function briefShot(p) {
 addEventListener('keydown', e => { if (BR && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); BR.need.forEach(briefMark); } });
 function saveBest() { if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('dk-best', S.best); } catch (e) {} } }
 function gameOver() {
+  FAILS[LV.n] = (FAILS[LV.n] || 0) + 1;
   S.phase = 'over'; S.overAt = performance.now(); sfx.over(); setTimeout(() => SFX.laugh(), 1900); saveBest(); music('caper', true, .85);
   $('finalScore').textContent = S.score.toLocaleString();
   $('bestLine').textContent = 'Best ' + S.best.toLocaleString() + ' · Level ' + LV.n + ', wave ' + S.wave;
@@ -1667,7 +1671,7 @@ function startChase() {
   S.phase = 'chase'; music('surf', true);
   const { two, driver } = chaseRoles(), mouse = S.mode === 'mouse';
   chaseFrame = document.createElement('iframe');
-  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1) + '&coop=' + (two && !mouse ? 1 : 0) + '&v=' + Date.now();
+  chaseFrame.src = 'chase.html?embed=1&ui=' + (mouse ? 1 : 0) + '&auto=' + (two || mouse ? 0 : 1) + '&coop=' + (two && !mouse ? 1 : 0) + '&fails=' + (FAILS.chase || 0) + '&v=' + Date.now();
   Object.assign(chaseFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#120a18' });
   document.body.append(chaseFrame);
   document.body.classList.add('chasing'); document.body.classList.toggle('solo', !two);   // one player = Dao shooting, Janet auto-drives
@@ -1698,6 +1702,7 @@ addEventListener('message', e => {
   const m = e.data || {};
   if (m.t === 'chaseReady' && chaseFrame && e.source === chaseFrame.contentWindow) { chaseFrame.contentWindow.postMessage({ t: 'start' }, '*'); chaseFrame.focus(); }
   if (m.t === 'chaseDone' && chaseFrame && e.source === chaseFrame.contentWindow) {
+    FAILS.chase = m.won ? 0 : (FAILS.chase || 0) + 1;
     S.score = m.score; stopChase(); S.phase = 'lvl'; S.lvl3 = true; S.overAt = performance.now();
     if (m.won) { sfx.fanfare(); music('caper', true); } else { sfx.over(); music('caper', true, .85); }
     $('lvlKicker').textContent = m.won ? 'Level 3 complete · The Chase' : 'Level 3 · The Chase';
@@ -1719,7 +1724,7 @@ function startLake() {
   stopLake(); clearKittens(); clearPickups(); S.phase = 'lake'; music('sky', true);
   const mouse = S.mode === 'mouse';
   lakeFrame = document.createElement('iframe');
-  lakeFrame.src = 'lake.html?embed=1&ui=' + (mouse ? 1 : 0) + '&v=' + Date.now();
+  lakeFrame.src = 'lake.html?embed=1&ui=' + (mouse ? 1 : 0) + '&fails=' + (FAILS.lake || 0) + '&v=' + Date.now();
   Object.assign(lakeFrame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0', zIndex: 3, pointerEvents: mouse ? 'auto' : 'none', background: '#0a0b1e' });
   document.body.append(lakeFrame); document.body.classList.add('chasing');
   players.forEach(p => { p.cross.style.opacity = 0; NET.conns[p.i]?.open && NET.conns[p.i].send({ t: 'mode', m: 'shoot' }); });
@@ -1732,6 +1737,7 @@ addEventListener('message', async e => {
   if (!lakeFrame || e.source !== lakeFrame.contentWindow) return;
   if (m.t === 'lakeReady') { const act = activePlayers().map(p => p.i); lakeFrame.contentWindow.postMessage({ t: 'start', act: act.length ? act : [0] }, '*'); lakeFrame.focus(); }
   if (m.t === 'lakeDone') {
+    FAILS.lake = m.won ? 0 : (FAILS.lake || 0) + 1;
     if (!m.won) { sfx.over?.(); toast('He got away! Back after him\u2026'); setTimeout(() => { if (S.phase === 'lake') { stopLake(); startLake(); } }, 1800); return; }
     stopLake(); S.phase = 'won'; S.score += 5000; sfx.fanfare(); music('caper', true); await playStory6(); showLevelEnd();
   }
@@ -1787,7 +1793,7 @@ async function bossCutscene() {
 }
 /* ---------- Mega Mittens: the giant kitty that flips pink and blue ---------- */
 function spawnBoss() {
-  const two = activePlayers().length > 1, hp = two ? 80 : 40;
+  const two = activePlayers().length > 1, hp = Math.round((two ? 80 : 40) * easeF());
   const k = { type: 'boss', boss: true, big: true, x: 1703, y: 566, w: 60, hp, max: hp, state: 'enter', t: 0, seed: 0, col: two ? 'pink' : 'blue', last: 'blue', colT: 0, atkT: 7, sumT: 5, stag: 0, dashT: 1.5, tx: 1703, hop: 0, guardT: .5, ang: 0 };
   kittens.push(k); music('tuba', true); SFX.laugh(.75); setTimeout(() => SFX.creak(), 200); S.shake = .7;
   S.railGoal = 1703 - VIEW.vw / 2; setTimeout(() => { if (S.railGoal != null && S.phase === 'play') S.railGoal = null; }, 3800);
@@ -1872,6 +1878,7 @@ async function kidnapCutscene() {
 }
 function updateKidnap(dt) {}
 function showLevelEnd() {
+  FAILS[LV.n] = 0;
   S.phase = 'lvl'; S.overAt = performance.now(); saveBest();
   const one = LV.n === 1;
   if (LV.n === 6) {
@@ -3025,7 +3032,7 @@ function loop(now) {
   // waves
   if (S.phase === 'play') {
     if (S.waveWait > 0) { S.waveWait -= dt; if (S.waveWait <= 0) startWave(S.wave + 1); }
-    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0) + (coop() ? 2 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3) * (coop() ? .7 : 1); } }
+    else if (queue.length) { spawnT -= dt; if (spawnT <= 0 && kittens.length < 1 + S.wave + (S.wave > 2 ? 1 : 0) + (coop() ? 2 : 0)) { spawn(queue.shift()); spawnT = Math.max(.8, 1.8 - S.wave * .25) * rand(.7, 1.3) * (coop() ? .7 : 1) / easeF(); } }
     else if (!kittens.length) { if (S.wave >= WAVES.length) { if (LV.n === 1) startKidnap(); else if (LV.n >= 4) { /* the finale ends this level */ } else { music('caper', true); sfx.fanfare(); banner('Driveway cleared!', 'Let’s drive!', 2600); S.phase = 'won'; setTimeout(() => { if (S.phase === 'won') driveOutro(); }, 2800); } } else if (LV.n === 2 && S.wave === WAVES.length - 1) bossCutscene(); else if (LV.n === 5 && S.wave === WAVES.length - 1) keysCutscene(); else S.waveWait = 2.4; }
   }
   if (S.phase === 'kidnap') updateKidnap(dt);

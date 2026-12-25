@@ -156,7 +156,7 @@ function frame(name, t, loop = true) { const n = CLIP[name][0], f = Math.floor(t
 function drawKit(name, f, x, y, w, a = 1) { const im = IMG['kit/' + name + '.webp']; if (!im.complete) return; const sc = w / 245; g.globalAlpha = a; g.drawImage(im, f * 512, 0, 512, 512, x - 256 * sc, y - 450 * sc, 512 * sc, 512 * sc); g.globalAlpha = 1; }
 
 /* ---------- spawning ---------- */
-let spawnT = 2.5;
+let spawnT = 2.5, FAILS = +(Q.get('fails') || 0); const easeF = () => Math.max(.6, 1 - .1 * FAILS);   // each crash-out makes the retry 10% easier
 function spawn() {
   const prog = S.pos / (TRACK * SEG), r = Math.random(), z = S.pos + SEG * (DRAW - 10);
   if (r < .44) ents.push({ type: 'runner', z, x: LANEX[Math.floor(Math.random() * 3)], vz: -rand(2500, 4200), w: 520, hp: 1, t: rand(0, 2) });
@@ -171,7 +171,7 @@ function spawn() {
       else ents.push({ ...sp, v0: MAXV * rand(.35, .55), vz: 0, img: 'lp/cars/' + car + '-rear.webp' });
     }
   }
-  spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3) * (Q.get('coop') === '1' ? .65 : 1);
+  spawnT = Math.max(.9, 2.3 - prog * 1.2) * rand(.7, 1.3) * (Q.get('coop') === '1' ? .65 : 1) / easeF();
   const e = ents[ents.length - 1]; if (e && e.z >= z - SEG * 50 && Math.random() < .45) navSay(...({ runner: ['Kitten in road.', '⚠'], flyer: ['Kitten above road.', '⚠'], car: e.on ? ['Oncoming traffic. They look upset.', '⚠'] : ['Slow traffic ahead. You will not like this.', '🚗'] })[e.type]);
 }
 
@@ -232,7 +232,7 @@ let heartT = 8;
 function hurt(why) {
   navSay(/traffic/i.test(why) ? reroute() : /off the road/i.test(why) ? 'That was a lane.' : /head-on/i.test(why) ? 'You are the wrong-way driver.' : 'Kitten on windshield. Wipers?', '⚠', 3.5, true);
   S.hearts--; hud(); S.shake = .7; S.flash = .5; thud(); toast(why);
-  if (S.hearts <= 0) finish(false);
+  if (S.hearts <= 0) { FAILS++; finish(false); }
 }
 let toastT;
 function toast(t) { let el = $('toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; Object.assign(el.style, { position: 'fixed', left: '50%', top: '18vh', transform: 'translateX(-50%)', font: '400 clamp(22px,3vw,40px) "Luckiest Guy",sans-serif', textShadow: '0 4px 0 #3b2a4a', pointerEvents: 'none', zIndex: 7 }); document.body.append(el); } el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 1300); }
