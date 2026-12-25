@@ -51,14 +51,14 @@ nav button:disabled{opacity:.35;cursor:default}
 <div id="load">Loading the comic…</div>
 <script src="page-flip.browser.js"></script>
 <script>
-const N = 50;                       // p00 = cover … p49 = last page
+const N = 51;                       // p00 = cover … p50 = last page
 const PW = 1000, PH = 1547;         // page image size
 const book = document.getElementById('book');
 for (let i = 0; i < N; i++) {
   const d = document.createElement('div');
   d.className = 'page' + (i === 0 || i === N - 1 ? ' hard' : '');
   if (i === 0 || i === N - 1) d.dataset.density = 'hard';
-  const img = new Image(); img.alt = i === 0 ? 'Cover' : 'Page ' + i; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp';
+  const img = new Image(); img.alt = i === 0 ? 'Cover' : 'Page ' + i; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp?v=3';
   img.loading = i < 6 ? 'eager' : 'lazy'; img.decoding = 'async';
   d.appendChild(img); book.appendChild(d);
 }
@@ -111,7 +111,7 @@ addEventListener('resize', () => {
     for (let i = 0; i < N; i++) {
       const d = document.createElement('div'); d.className = 'page' + (i === 0 || i === N - 1 ? ' hard' : '');
       if (i === 0 || i === N - 1) d.dataset.density = 'hard';
-      const img = new Image(); img.alt = ''; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp'; d.appendChild(img); nb.appendChild(d);
+      const img = new Image(); img.alt = ''; img.src = 'pages/p' + String(i).padStart(2, '0') + '.webp?v=3'; d.appendChild(img); nb.appendChild(d);
     }
     cur = s;
     pf = new St.PageFlip(nb, { width: s.w, height: s.h, size: 'fixed', showCover: true, usePortrait: s.portrait, maxShadowOpacity: 0.55, mobileScrollSupport: false, flippingTime: 800, autoSize: false, startPage: at });
