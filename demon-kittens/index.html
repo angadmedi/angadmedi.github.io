@@ -343,7 +343,8 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 <div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i><b class="carrow"></b></div>
 <div id="cbar" class="hidden"></div>
 <style>
-#calbg{position:fixed;inset:0;z-index:28;background:radial-gradient(120% 90% at 50% 30%,#5a1f8f 0%,#2a0b47 38%,#0d0418 70%,#000 100%)}
+@property --cx{syntax:'<percentage>';inherits:false;initial-value:50%}@property --cy{syntax:'<percentage>';inherits:false;initial-value:50%}
+#calbg{position:fixed;inset:0;z-index:28;--cx:50%;--cy:50%;background:radial-gradient(75% 75% at var(--cx) var(--cy),#7a2bc0 0%,#3a1063 22%,#16062a 52%,#000 85%);transition:--cx .6s cubic-bezier(.2,.8,.2,1),--cy .6s cubic-bezier(.2,.8,.2,1)}
 #calbg canvas{position:absolute;inset:0;width:100%;height:100%}
 #calbg .calt{position:absolute;left:0;right:0;top:62%;text-align:center;font:400 clamp(48px,7vw,120px)/1 "Luckiest Guy",system-ui;letter-spacing:.04em;text-transform:uppercase;color:#ffe14d;-webkit-text-stroke:3px #1a0726;paint-order:stroke fill;text-shadow:0 6px 0 #d6245e,0 0 40px rgba(200,75,255,.7)}
 body:has(#calbg:not(.hidden)) #ctarget{z-index:40!important}
@@ -2751,7 +2752,7 @@ function quickCenter(kind) {
     if (driver && NET.conns[driver.i]?.open) { NET.conns[driver.i].send({ t: 'mode', m: 'drive' }); toast('Janet: hold your phone like a wheel, straight and level. It just re-zeroed.'); }
     if (!aimers.length) { res(); return; }
     S.phase = 'qcal'; QC.got = new Set(); QC.aimers = aimers; QC.done = res;
-    const t = $('ctarget'); t.style.left = innerWidth / 2 + 'px'; t.style.top = innerHeight / 2 + 'px'; t.dataset.dir = 'down';
+    const t = $('ctarget'); t.style.left = innerWidth / 2 + 'px'; t.style.top = innerHeight / 2 + 'px'; t.dataset.dir = 'down'; $('calbg').style.setProperty('--cx', '50%'); $('calbg').style.setProperty('--cy', '50%');
     const rings = t.querySelectorAll('i'); players.forEach(p => { rings[p.i].style.display = aimers.includes(p) ? '' : 'none'; rings[p.i].style.setProperty('--p', 0); });
     $('cbar').textContent = 'Point your phone at the dot and tap' + (aimers.length > 1 ? ' (both of you)' : '');
     $('ctarget').style.zIndex = 40; $('cbar').style.zIndex = 41; show('ctarget', true); show('cbar', true);
@@ -2769,7 +2770,7 @@ const PC_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
 const ndc = ([x, y]) => [x * 2 - 1, 1 - y * 2];
 function pcalShow() {
   const [x, y] = PC_PTS[PC.step], t = $('ctarget');
-  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px'; t.dataset.dir = y < .4 ? 'up' : 'down';
+  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px'; t.dataset.dir = y < .4 ? 'up' : 'down'; $('calbg').style.setProperty('--cx', x * 100 + '%'); $('calbg').style.setProperty('--cy', y * 100 + '%');
   const rings = t.querySelectorAll('i');
   players.forEach(p => { rings[p.i].style.display = p.active ? '' : 'none'; rings[p.i].style.setProperty('--p', PC.got[PC.step]?.[p.i] ? 100 : 0); });
   const waiting = players.filter(p => p.active && !PC.got[PC.step]?.[p.i]).map(p => p.name);
