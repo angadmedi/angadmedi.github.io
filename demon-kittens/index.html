@@ -338,8 +338,21 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
 #ctarget i+i{transform:scale(1.25)}
 #cbar{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--cream);border-radius:999px;padding:10px 22px;font-weight:800;z-index:30;box-shadow:0 6px 0 rgba(59,42,74,.35);text-align:center;max-width:92vw}
 </style>
-<div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i></div>
+<div id="calbg" class="hidden"><canvas id="calfx"></canvas><div class="calt">Calibration</div></div>
+<div id="ctarget" class="hidden"><i style="--c:var(--pink)"></i><i style="--c:var(--green)"></i><b class="carrow"></b></div>
 <div id="cbar" class="hidden"></div>
+<style>
+#calbg{position:fixed;inset:0;z-index:28;background:radial-gradient(120% 90% at 50% 30%,#5a1f8f 0%,#2a0b47 38%,#0d0418 70%,#000 100%)}
+#calbg canvas{position:absolute;inset:0;width:100%;height:100%}
+#calbg .calt{position:absolute;left:0;right:0;top:64%;text-align:center;font:400 clamp(44px,6.5vw,110px) "Luckiest Guy",system-ui;letter-spacing:.06em;text-transform:uppercase;color:#fff4df;text-shadow:0 0 30px rgba(200,75,255,.8),0 6px 0 #2a0b47}
+body:has(#calbg:not(.hidden)) #ctarget{z-index:40!important}
+body:has(#calbg:not(.hidden)) #cbar{z-index:41!important;top:auto;bottom:11%;font-size:clamp(18px,1.7vw,30px);color:#e9d4ff}
+#ctarget .carrow{position:absolute;left:50%;top:-150px;width:0;height:0;margin-left:-34px;border-left:34px solid transparent;border-right:34px solid transparent;border-top:52px solid #ffc94a;filter:drop-shadow(0 0 14px rgba(255,201,74,.9));animation:cbounce .7s ease-in-out infinite alternate}
+#ctarget .carrow::before{content:"";position:absolute;left:-12px;top:-102px;width:24px;height:52px;background:#ffc94a;border-radius:6px 6px 0 0}
+#ctarget[data-dir="up"] .carrow{top:auto;bottom:-150px;transform:rotate(180deg);animation-name:cbounceU}
+@keyframes cbounce{from{translate:0 -18px}to{translate:0 6px}}
+@keyframes cbounceU{from{translate:0 18px}to{translate:0 -6px}}
+</style>
 <style>
 .ptarget{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:8px solid var(--c);background:radial-gradient(circle,var(--c) 0 14px,#fff 15px 26px,var(--c) 27px 34px,#fff 35px);box-shadow:0 0 0 3px rgba(30,18,40,.6),0 0 24px var(--c);z-index:25;pointer-events:none;animation:pin .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pin{from{transform:scale(0)}}
@@ -693,7 +706,22 @@ function hud() {
   $('wave').textContent = 'Level ' + LV.n + ' · Wave ' + Math.max(1, S.wave) + ' of ' + WAVES.length;
   $('hearts').innerHTML = Array.from({ length: 5 }, (_, i) => heartSvg(i < S.lives)).join('');
 }
-function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function show(id, on) { $(id).classList.toggle('hidden', !on); if (id === 'ctarget') calFx(on); }
+// calibration backdrop: purple-to-black gradient with slow drifting sparkles
+const CFX = { on: false, P: [] };
+function calFx(on) {
+  const bg = $('calbg'); if (!bg) return; bg.classList.toggle('hidden', !on); if (on === CFX.on) return; CFX.on = on; if (!on) return;
+  const cv = $('calfx'), g = cv.getContext('2d'); let W = 0, H = 0, last = performance.now();
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; };
+  size(); CFX.P = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 2.6, vy: .01 + Math.random() * .035, vx: (Math.random() - .5) * .01, ph: Math.random() * 7, c: ['#c84bff', '#ff6fa8', '#8f6bff', '#ffc94a', '#ffffff'][Math.floor(Math.random() * 5)] }));
+  const tick = now => { if (!CFX.on) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (cv.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))) size();
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    for (const p of CFX.P) { p.y -= p.vy * dt; p.x += p.vx * dt + Math.sin(now / 1500 + p.ph) * .0004; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+      const a = .35 + .35 * Math.sin(now / 600 + p.ph), R = p.r * W / 1280; const gr = g.createRadialGradient(p.x * W, p.y * H, 0, p.x * W, p.y * H, R * 5);
+      gr.addColorStop(0, p.c); gr.addColorStop(1, 'transparent'); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(p.x * W, p.y * H, R * 5, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 const activePlayers = () => players.filter(p => p.active);
 const frida = { state: 'sofa', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp', mewT: 0 };
 function resetFrida() { Object.assign(frida, { state: LV.frida ? 'sofa' : 'gone', x: FRIDA_SPOT.x, y: FRIDA_SPOT.y, h: FRIDA_SPOT.h, img: 'frida0.webp' }); }
@@ -2722,7 +2750,7 @@ function quickCenter(kind) {
     if (driver && NET.conns[driver.i]?.open) { NET.conns[driver.i].send({ t: 'mode', m: 'drive' }); toast('Janet: hold your phone like a wheel, straight and level. It just re-zeroed.'); }
     if (!aimers.length) { res(); return; }
     S.phase = 'qcal'; QC.got = new Set(); QC.aimers = aimers; QC.done = res;
-    const t = $('ctarget'); t.style.left = innerWidth / 2 + 'px'; t.style.top = innerHeight / 2 + 'px';
+    const t = $('ctarget'); t.style.left = innerWidth / 2 + 'px'; t.style.top = innerHeight / 2 + 'px'; t.dataset.dir = 'down';
     const rings = t.querySelectorAll('i'); players.forEach(p => { rings[p.i].style.display = aimers.includes(p) ? '' : 'none'; rings[p.i].style.setProperty('--p', 0); });
     $('cbar').textContent = 'Point your phone at the dot and tap' + (aimers.length > 1 ? ' (both of you)' : '');
     $('ctarget').style.zIndex = 40; $('cbar').style.zIndex = 41; show('ctarget', true); show('cbar', true);
@@ -2740,7 +2768,7 @@ const PC_PTS = [[.5, .5], [.1, .14], [.9, .14], [.9, .86], [.1, .86]];
 const ndc = ([x, y]) => [x * 2 - 1, 1 - y * 2];
 function pcalShow() {
   const [x, y] = PC_PTS[PC.step], t = $('ctarget');
-  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px';
+  t.style.left = x * innerWidth + 'px'; t.style.top = y * innerHeight + 'px'; t.dataset.dir = y < .4 ? 'up' : 'down';
   const rings = t.querySelectorAll('i');
   players.forEach(p => { rings[p.i].style.display = p.active ? '' : 'none'; rings[p.i].style.setProperty('--p', PC.got[PC.step]?.[p.i] ? 100 : 0); });
   const waiting = players.filter(p => p.active && !PC.got[PC.step]?.[p.i]).map(p => p.name);
@@ -3022,7 +3050,7 @@ function loop(now) {
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
+if (/[?&]debug/.test(location.search)) window.__dk = { calFx, S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
 }
 </script>
 <script>
