@@ -313,7 +313,7 @@ button.chip.on{background:var(--ink);color:#fff;box-shadow:none}
       <label class="sl">Aim speed <input id="gainIn" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut">2.4</output></label>
       <label class="sl hidden">Steadiness <input id="stIn0" type="range" min="0" max="1" step="0.05" value="0.4"><output id="stOut0">0.40</output></label>
       <div class="row chaps"><span class="lbl">Start at</span><button class="chip on" data-lv="1">Chapter 1 · Living Room</button><button class="chip" data-lv="2">Chapter 2 · Driveway</button><button class="chip" data-lv="4">Chapter 4 · Mr. Mike’s</button><button class="chip" data-lv="5">Chapter 5 · Lava Lair</button><button class="chip" data-lv="6">Chapter 6 · Sky Chase</button><button class="chip" data-lv="3">Chapter 3 · The Chase</button></div>
-      <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm" id="gainReset">Reset aim speed</button><button class="tsm" id="goStory">Watch the story</button></div>
+      <div class="row"><button class="tsm musicBtn">Music: on</button><button class="tsm voiceBtn">Voices: on</button><button class="tsm" id="gainReset">Reset aim speed</button><button class="tsm" id="goStory">Watch the story</button></div>
       <div class="row end"><button class="tsm back" data-close>Back</button></div>
     </div>
   </div>
@@ -383,7 +383,7 @@ body:has(#calbg:not(.hidden)) #cbar{z-index:41!important;top:auto;bottom:11%;fon
     <label class="sl">Aim speed <input id="gainIn2" type="range" min="1.2" max="4.5" step="0.1" value="2.4"><output id="gainOut2">2.4</output></label>
     <label class="sl">Trigger <input id="trigIn" type="range" min="0.35" max="0.75" step="0.01" value="0.55"><output id="trigOut">0.55</output></label>
     <p class="small">Each player has their own steadiness: more means less shake but a slightly slower crosshair. Higher trigger means a smaller thumb drop fires.</p>
-    <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button><button class="ghost musicBtn">Music: on</button></div>
+    <div class="row"><button id="resume">Resume</button><button id="recal" class="ghost">Recalibrate</button><button class="ghost musicBtn">Music: on</button><button class="ghost voiceBtn">Voices: on</button></div>
   </div>
 </div>
 
@@ -662,7 +662,7 @@ function musicNode(name) {
   catch (e) { MZ.gain[name] = { gain: { value: 0, setTargetAtTime() {}, cancelScheduledValues() {} } }; }
   return MZ.gain[name];
 }
-function musicLevel() { return MZ.on ? .5 * MZ.duck : 0; }
+function musicLevel() { return MZ.on ? .5 * MZ.duck * (MZ.vd || 1) : 0; }
 function music(name, restart, rate = 1) {
   try {
     const ctx = A(); ctx.resume?.(); const t = ctx.currentTime;
@@ -1530,7 +1530,7 @@ async function playStory4b() {
 /* ---------- Chapter 5: the lava lair ---------- */
 const p5 = (n, from, to, dur, fade) => panel('../story5/' + n, from, to, dur, fade);
 function storyIn(m, rate = 1) { S.phase = 'story'; ST.skip = false; show('story', true); stage.innerHTML = ''; stage.getAnimations().forEach(a => a.cancel()); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; music(m, true, rate); }
-function storyOut() { ST.adv = null; stage.getAnimations().forEach(a => a.cancel()); show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = ''; }
+function storyOut() { voStop(); ST.adv = null; stage.getAnimations().forEach(a => a.cancel()); show('story', false); $('cap').classList.remove('on'); $('storyTitle').style.opacity = 0; stage.innerHTML = ''; }
 async function playStory5() {
   storyIn('organ', 1);
   try {
@@ -2566,24 +2566,42 @@ function sfxTick(now) {
   g.restore(); g.globalAlpha = 1; g.shadowBlur = 0;
 }
 requestAnimationFrame(sfxTick);
+
+/* ---------- recorded voices (ElevenLabs), one clip per story line ---------- */
+const VO = {"Janet|Frida… did the man feed you?": "v00.mp3", "Dao|Ooh, it's almost time for brushing number nine!": "v01.mp3", "Janet|Did you pay the electric?": "v02.mp3", "???|Hello, Dao.": "v03.mp3", "Dao|…Oh no.": "v04.mp3", "Janet|Why does it know your name?": "v05.mp3", "Meow Tse Tung|The pickleball courts. Behind the dump. Barely a soul in town knows about them.": "v06.mp3", "Meow Tse Tung|Who showed you those courts, Dao?": "v07.mp3", "Janet|You said you found those.": "v08.mp3", "Dao|There’s never a wait, Janet!": "v09.mp3", "Meow Tse Tung|“I’ll owe you one, Meow Tse Tung.” Your words.": "v10.mp3", "Meow Tse Tung|And you know what?": "v11.mp3", "Meow Tse Tung|I’LL HAVE THE CAT!": "v12.mp3", "Janet & Dao|FRIDA!": "v13.mp3", "Dao|Noooooooo!": "v14.mp3", "Dao|We have to get that cat back.": "v15.mp3", "Janet|We'll do whatever it takes.": "v16.mp3", "Dao|There's just one thing we can't do…": "v17.mp3", "stamp|DON'T TELL RACHEL!!": "v18.mp3", "Janet|I'll be back… with Frida.": "v19.mp3", "Dao|They drew first blood. Well… first fur.": "v20.mp3", "Janet|What’s in there?": "v21.mp3", "Dao|Options.": "v22.mp3", "Janet|LET’S F*&!ING GOOOOO!": "v23.mp3", "Dao|We did it!": "v24.mp3", "Janet|Too easy.": "v25.mp3", "Janet|Nice teamwork!": "v26.mp3", "Janet|Why are there pizza boxes sitting around our driveway??": "v27.mp3", "Janet|It's a clue.": "v28.mp3", "Dao|Yeah… looks like we’re having pizza…": "v29.mp3", "Dao|…for dinner.": "v30.mp3", "Dao|Hello, beautiful.": "v31.mp3", "Dao|We're taking the M4.": "v32.mp3", "Janet|But I'll drive.": "v33.mp3", "Dao|But—": "v34.mp3", "Janet|Since I have the keys.": "v35.mp3", "Janet|There’s Mista Mike’s… looks closed…": "v36.mp3", "Dao|We’ll have to sneak in.": "v37.mp3", "Dao|Mista Mike’s. Still the best pizza in the Adirondacks.": "v38.mp3", "Janet|Oh, that’s good.": "v39.mp3", "Janet|What happened?": "v40.mp3", "Dao|Looks like the power’s out.": "v41.mp3", "Janet|NOT AGAIN!!": "v42.mp3", "Dao|It’s quiet.": "v43.mp3", "Janet|Too quiet.": "v44.mp3", "Dao|…Mista Mike! Have you seen Frida?!": "v45.mp3", "Janet|Down where?": "v46.mp3", "Janet|Of course it is.": "v47.mp3", "Dao|Is it too late to pick Basement?": "v48.mp3", "Janet|Press it.": "v49.mp3", "Meow Tse Tung|Continue the research.": "v50.mp3", "Meow Tse Tung|Brushing. Don’t be ridiculous. Try harder!": "v51.mp3", "Meow Tse Tung|HOW CAN SHE BE SO PERRRRRRfect?!": "v52.mp3", "Janet & Dao|Hi.": "v53.mp3", "Janet|We’re here for Frida.": "v54.mp3", "Meow Tse Tung|You lived! Good. Now I get to watch you suffer. Minion Kitties…": "v55.mp3", "Meow Tse Tung|ATTACK!": "v56.mp3", "Dao|There’s TOOO many!!!": "v57.mp3", "Janet|Who wants the shiny?": "v58.mp3", "Dao|Not the M4 keys!": "v59.mp3", "Meow Tse Tung|*Sigh*… so easily distracted.": "v60.mp3", "Meow Tse Tung|You want her so badly? Catch.": "v61.mp3", "Dao|FRIDA!": "v62.mp3", "Meow Tse Tung|Who is THAT?": "v63.mp3", "Janet & Dao|Who are you, mysterious, beautiful, amazing hero?": "v64.mp3", "Janet & Dao|RACHEL?!": "v65.mp3", "Rachel|Hi, Mom. Hi, Dad.": "v66.mp3", "Janet|How did you find us?": "v67.mp3", "Rachel|I didn’t. I found her.": "v68.mp3", "Rachel|AirTag.": "v69.mp3", "Rachel|I know. They did try their best.": "v70.mp3", "Rachel|Thanks for taking care of the cat. I gotta get back to work. Taking the car, byeeeeee!": "v71.mp3", "Rachel|Since I have the keys.": "v72.mp3", "Rachel|Um… he’s getting away.": "v73.mp3", "Meow Tse Tung|…I don’t care for her.": "v74.mp3", "Janet|He can fly.": "v75.mp3", "Dao|Don’t worry. I brought…": "v76.mp3", "Janet & Dao|GOOOO!": "v77.mp3", "Meow Tse Tung|Noooo… my powerrrrs… I’m shrinking… meow meow": "v78.mp3", "Meow Tse Tung|Do your worst.": "v79.mp3", "Dao|Brushing number one.": "v80.mp3", "Meow|…Mew.": "v81.mp3", "Janet|Frida… Meow Tse Tung… did the man feed you?": "v82.mp3", "Meow|Mew.": "v83.mp3"};
+const VOX = { on: true, cur: null };
+try { VOX.on = localStorage.getItem('dk-voices') !== 'off'; } catch (e) {}
+function voStop() { if (VOX.cur) { try { VOX.cur.pause(); } catch (e) {} VOX.cur = null; } if (MZ.vd !== 1) { MZ.vd = 1; musicRefresh(); } }
+function voPlay(key) {
+  const f = VO[key]; if (!f || !VOX.on || ST.skip) return null;
+  voStop(); const a = new Audio('vo/' + f + '?v=1'); a.volume = 1; VOX.cur = a;
+  MZ.vd = .4; musicRefresh();
+  a.addEventListener('ended', () => { if (VOX.cur === a) voStop(); });
+  a.play().catch(() => { if (VOX.cur === a) voStop(); });
+  return a;
+}
+function voDone(a) { return new Promise(r => { if (!a || a.ended || a.paused || ST.skip) return r(); const fin = () => { ST.adv = null; r(); }; a.addEventListener('ended', fin, { once: true }); a.addEventListener('pause', fin, { once: true }); ST.adv = () => { voStop(); fin(); }; }); }
+function toggleVoices() { VOX.on = !VOX.on; try { localStorage.setItem('dk-voices', VOX.on ? 'on' : 'off'); } catch (e) {} if (!VOX.on) voStop(); document.querySelectorAll('.voiceBtn').forEach(b => b.textContent = 'Voices: ' + (VOX.on ? 'on' : 'off')); toast('Voices ' + (VOX.on ? 'on' : 'off')); }
 const SPK = { Meow: '#c84bff', Rachel: '#ffb347', Kittens: '#c9a6ff', 'Wizard kitten 1': '#c9a6ff', 'Wizard kitten 2': '#c9a6ff', 'Wizard kitten 3': '#c9a6ff', 'Janet & Dao': '#e8436f', Janet: '#ff6fa8', Dao: '#25a9b3', Frida: '#3a8ed8', 'Meow Tse Tung': '#d8203a', '???': '#d8203a', Mike: '#5fc46e' };
 async function say(who, text) {
   const c = $('cap'); c.classList.add('on');
   const tag = '<b style="display:block;font-size:.72em;letter-spacing:.04em;color:' + (SPK[who] || '#fff4df') + '">' + who + '</b>';
-  for (let i = 1; i <= text.length && !ST.skip; i++) { c.innerHTML = tag + text.slice(0, i).replace(/</g, '&lt;'); if (i % 3 === 1 && /\w/.test(text[i - 1])) sfx.voice(who); await new Promise(r => setTimeout(r, 22)); }
+  const vo = voPlay(who + '|' + text);
+  for (let i = 1; i <= text.length && !ST.skip; i++) { c.innerHTML = tag + text.slice(0, i).replace(/</g, '&lt;'); if (!vo && i % 3 === 1 && /\w/.test(text[i - 1])) sfx.voice(who); await new Promise(r => setTimeout(r, 22)); }
   c.innerHTML = tag + text.replace(/</g, '&lt;');
+  if (vo) await voDone(vo);
 }
 function shake(px, ms) { stage.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% - ${px}px),calc(-50% + ${px * .6}px))` }, { transform: `translate(calc(-50% + ${px}px),calc(-50% - ${px * .6}px))` }, { transform: 'translate(-50%,-50%)' }], { duration: ms / 2, iterations: 2 }); }
 function redPulse() { const r = el('div', 'shade', { zIndex: 6, background: 'radial-gradient(ellipse at 50% 40%,rgba(255,40,60,.0),rgba(120,0,20,.55))', opacity: 0 }); anim(r, [{ opacity: 0 }, { opacity: 1 }, { opacity: .35 }], 1400); }
 function stamp(txt, leftPct, col, topPct = 50, size = 'clamp(40px,7vw,120px)') {
   const s = el('div', 'stamp', { zIndex: 9, left: leftPct + '%', top: topPct + '%', transform: 'translate(-50%,-50%)', font: '400 ' + size + ' "Luckiest Guy",sans-serif', color: '#fff', textShadow: `0 6px 0 ${col}, 0 0 40px rgba(0,0,0,.8)`, whiteSpace: 'nowrap', pointerEvents: 'none' });
-  s.textContent = txt;
+  s.textContent = txt; voPlay('stamp|' + txt);
   anim(s, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(2.4) rotate(-6deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' }], 260, { easing: 'cubic-bezier(.2,1.4,.4,1)' });
   sfx.hiss();
 }
 $('story').addEventListener('click', e => { if (e.target.id !== 'skip') ST.adv?.(); });
-$('skip').onclick = () => { ST.skip = true; ST.adv?.(); };
-addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
+$('skip').onclick = () => { ST.skip = true; voStop(); ST.adv?.(); };
+addEventListener('keydown', e => { if ($('story').classList.contains('hidden')) return; if (e.key === 'Escape') { ST.skip = true; voStop(); ST.adv?.(); } else if (e.key === ' ' || e.key === 'Enter') ST.adv?.(); }, true);
 
 /* ---------- sound kit: synthesized voices and effects with a little room echo ---------- */
 const SX = {};
@@ -2975,6 +2993,7 @@ function gameFrame() { return S.phase === 'chase' || S.prevPhase === 'chase' ? c
 function pauseGame() { if (!['play', 'intro', 'chase', 'lake'].includes(S.phase)) return; MZ.duck = .35; musicRefresh(); S.prevPhase = S.phase; S.phase = 'paused'; gameFrame()?.contentWindow?.postMessage({ t: 'pause', on: true }, '*'); show('pause', true); document.body.classList.remove('aiming'); }
 function resumeGame() { if (S.phase !== 'paused') return; MZ.duck = 1; musicRefresh(); const fr = gameFrame(); S.phase = S.prevPhase === 'intro' ? 'play' : S.prevPhase; if (fr) fr.contentWindow?.postMessage({ t: 'pause', on: false }, '*'); else if (!S.wave) startWave(1); show('pause', false); document.body.classList.add('aiming'); }
 $('resume').onclick = resumeGame;
+document.querySelectorAll('.voiceBtn').forEach(b => { b.textContent = 'Voices: ' + (VOX.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleVoices(); }; });
 document.querySelectorAll('.musicBtn').forEach(b => { b.textContent = 'Music: ' + (MZ.on ? 'on' : 'off'); b.onclick = e => { e.stopPropagation(); toggleMusic(); if (MZ.on && !MZ.cur) music('caper'); }; });
 
 $('recal').onclick = () => { if (S.mode === 'phone' && ['chase', 'lake'].includes(S.prevPhase)) { show('pause', false); quickCenter(S.prevPhase).then(() => { S.phase = 'paused'; resumeGame(); }); return; }
@@ -3059,7 +3078,7 @@ function loop(now) {
   drawFx(dt);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__dk = { calFx, S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
+if (/[?&]debug/.test(location.search)) window.__dk = { calFx, playStory, VOX, MZ, S, startChase, goChapter3, startKidnap, showLevelEnd, hudOn, LV: () => LV, kittens, spawn, startWave, startGame, setLevel, players, fire, VIEW, playStory2, ST, pickups, spawnPickup, kRect, playStory4, goChapter4, litK, startPizza, pizzas, playStory4b, goChapter5, playStory5, keysCutscene, playStory5b, startKeys, spawnBoss, startKidnap, goChapter6, startMeow, playStory6, playStory, playStory3, driveOutro };
 }
 </script>
 <script>
